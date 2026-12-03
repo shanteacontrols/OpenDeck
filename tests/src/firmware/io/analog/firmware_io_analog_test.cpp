@@ -82,7 +82,7 @@ namespace
     class FakeScanDriver : public io::analog::drivers::ScanDriverBase<FakeScanDriver>
     {
         public:
-        static constexpr size_t INPUT_COUNT = 3;
+        static constexpr size_t INPUT_COUNT = io::analog::Frame{}.size();
 
         bool init_driver()
         {
@@ -327,41 +327,26 @@ TEST(AnalogDriverBufferTest, KeepsNewestEightFrames)
 
 TEST(AnalogDriverScanTest, PublishesFullFrames)
 {
-    if (FakeScanDriver::INPUT_COUNT < 3)
-    {
-        return;
-    }
-
     FakeScanDriver       driver;
-    io::analog::ScanMask mask = {};
+    io::analog::ScanMask mask         = {};
+    io::analog::Frame    first_frame  = {};
+    io::analog::Frame    second_frame = {};
 
-    for (size_t i = 0; i < FakeScanDriver::INPUT_COUNT; i++)
+    for (size_t i = 0; i < first_frame.size(); i++)
     {
-        mask[i] = true;
-    }
+        first_frame[i]  = static_cast<uint16_t>(100 + i);
+        second_frame[i] = static_cast<uint16_t>(200 + i);
 
-    driver.samples[0] = { 10, 10, 30, 30 };
-    driver.samples[1] = { 20, 20, 40, 40 };
-    driver.samples[2] = { 50, 50, 60, 60 };
+        // Each scan discards the settling sample before storing the next conversion.
+        driver.samples[i] = { 0, first_frame[i], 0, second_frame[i] };
+    }
 
     ASSERT_TRUE(driver.init());
+    mask.fill(true);
     driver.set_scan_mask(mask);
 
-    auto frame = driver.read();
-    ASSERT_TRUE(frame.has_value());
-    EXPECT_EQ(10, frame->at(0));
-    EXPECT_EQ(20, frame->at(1));
-    EXPECT_EQ(50, frame->at(2));
-    EXPECT_EQ((std::vector<size_t>{ 0, 1, 2 }), driver.selected_inputs);
-
-    driver.selected_inputs.clear();
-
-    frame = driver.read();
-    ASSERT_TRUE(frame.has_value());
-    EXPECT_EQ(30, frame->at(0));
-    EXPECT_EQ(40, frame->at(1));
-    EXPECT_EQ(60, frame->at(2));
-    EXPECT_EQ((std::vector<size_t>{ 0, 1, 2 }), driver.selected_inputs);
+    EXPECT_EQ(first_frame, driver.read());
+    EXPECT_EQ(second_frame, driver.read());
 }
 
 TEST(AnalogDriverScanTest, SkipsMaskedChannels)
@@ -767,7 +752,7 @@ TEST_F(AnalogTest, SwitchForwarding)
     }
 
     // configure one analog component to be switch type
-    static constexpr size_t  SWITCH_INDEX        = 1;
+    static constexpr size_t  SWITCH_INDEX        = io::analog::Collection::size(io::analog::GroupAnalogInputs) - 1;
     static constexpr uint8_t SWITCH_MIDI_CHANNEL = 2;
     static constexpr uint8_t SWITCH_VELOCITY     = 100;
 
