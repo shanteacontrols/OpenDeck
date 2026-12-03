@@ -1,44 +1,24 @@
 manifest:
+  self:
+    import: zephyr/west
+
   remotes:
-    - name: zephyrproject-rtos
-      url-base: https://github.com/zephyrproject-rtos
-    - name: paradajz
-      url-base: https://github.com/paradajz
+    - name: somemisopaste
+      url-base: https://github.com/somemisopaste
     - name: olikraus
       url-base: https://github.com/olikraus
     - name: stm32duino
       url-base: https://github.com/stm32duino
 
   projects:
-    - name: zephyr
-      remote: zephyrproject-rtos
-      revision: 70be2ff0b565a3313128f5577f51cfeb3ebcf602
-      import:
-        name-allowlist:
-          - cmsis
-          - cmsis_6
-          - hal_atmel
-          - hal_espressif
-          - hal_nordic
-          - hal_nxp
-          - hal_rpi_pico
-          - hal_st
-          - hal_stm32
-          - hal_xtensa
-          - libmetal
-          - mcuboot
-          - mbedtls
-          - open-amp
-          - picolibc
-          - tf-psa-crypto
     - name: u8g2
       remote: olikraus
       revision: 8430f65c9e2bc7ca393bf0e9d8cf58a84ae081d7
       path: modules/u8g2
       submodules: true
     - name: zlibs
-      remote: paradajz
-      revision: 13c8abf1f2bff7379d32f495d634466e445a8cdf
+      remote: somemisopaste
+      revision: 49e9d1bf16c38a3b08be034e09802611638973d5
       path: modules/zlibs
     - name: vl53l4cx
       remote: stm32duino

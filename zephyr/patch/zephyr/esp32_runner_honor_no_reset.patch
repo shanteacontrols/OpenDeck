@@ -1,0 +1,34 @@
+diff --git a/scripts/west_commands/runners/esp32.py b/scripts/west_commands/runners/esp32.py
+index cd9d6b6..9d83e90 100644
+--- a/scripts/west_commands/runners/esp32.py
++++ b/scripts/west_commands/runners/esp32.py
+@@ -174,6 +174,8 @@ class Esp32BinaryRunner(ZephyrBinaryRunner):
+                 '--reset-type is ignored because reset is disabled (--no-reset)')
+         if self.reset:
+             cmd_flash.extend(['--after', self.reset_type or 'hard-reset'])
++        else:
++            cmd_flash.extend(['--after', 'no-reset'])
+         cmd_flash.extend(['write-flash', '-u'])
+         cmd_flash.extend(['--flash-mode', self.flash_mode])
+         cmd_flash.extend(['--flash-freq', self.flash_freq])
+diff --git a/scripts/west_commands/tests/test_esp32.py b/scripts/west_commands/tests/test_esp32.py
+index 2f84d7c..5e4032b 100644
+--- a/scripts/west_commands/tests/test_esp32.py
++++ b/scripts/west_commands/tests/test_esp32.py
+@@ -55,14 +55,14 @@ def test_flash_after(cc, req, runner_config, reset_type, expected):
+ @patch('runners.core.ZephyrBinaryRunner.require', side_effect=require_esptool)
+ @patch('runners.core.ZephyrBinaryRunner.check_call')
+ def test_no_reset_ignores_reset_type(cc, req, runner_config, caplog, reset_type):
+-    '''--no-reset drops --after and warns for any explicit --reset-type.'''
++    '''--no-reset keeps the device in the bootloader despite an explicit --reset-type.'''
+     args = parse_args('--no-reset', '--reset-type', reset_type)
+     runner = Esp32BinaryRunner.create(runner_config, args)
+     with caplog.at_level(logging.WARNING, logger='runners.esp32'):
+         runner.run('flash')
+ 
+     cmd = cc.call_args_list[-1].args[0]
+-    assert '--after' not in cmd
++    assert after_value(cmd) == 'no-reset'
+     assert 'write-flash' in cmd
+     assert any('reset is disabled' in r.message for r in caplog.records)
+ 

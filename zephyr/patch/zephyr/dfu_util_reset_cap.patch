@@ -1,80 +1,70 @@
 diff --git a/scripts/west_commands/runners/dfu.py b/scripts/west_commands/runners/dfu.py
-index 30f895e0806..c295918a383 100644
+index 5a9521c..a5fd662 100644
 --- a/scripts/west_commands/runners/dfu.py
 +++ b/scripts/west_commands/runners/dfu.py
-@@ -17,7 +17,7 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
-     '''Runner front-end for dfu-util.'''
- 
-     def __init__(self, cfg, dev_id, alt, img, exe='dfu-util',
--                 dfuse_config=None):
-+                 dfuse_config=None, reset=False):
- 
-         super().__init__(cfg)
-         self.dev_id = dev_id # Used only for error checking in do_run
-@@ -34,7 +34,8 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
-         else:
-             self.dfuse = True
-         self.dfuse_config = dfuse_config
--        self.reset = False
-+        self.reset = bool(reset)
-+        self.waited_for_dfu = False
- 
-     @classmethod
-     def name(cls):
-@@ -42,7 +43,8 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
+@@ -42,7 +42,7 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
  
      @classmethod
      def capabilities(cls):
 -        return RunnerCaps(commands={'flash'}, dev_id=True, flash_addr=True)
-+        return RunnerCaps(commands={'flash'}, dev_id=True, flash_addr=True,
-+                          reset=True)
++        return RunnerCaps(commands={'flash'}, dev_id=True, flash_addr=True, reset=True)
  
      @classmethod
      def dev_id_help(cls) -> str:
-@@ -90,13 +92,14 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
-             dcfg = None
+@@ -87,6 +87,13 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
+         if args.img is None:
+             args.img = cfg.bin_file
  
-         ret = DfuUtilBinaryRunner(cfg, args.dev_id, args.alt, args.img,
--                                  exe=args.dfu_util, dfuse_config=dcfg)
-+                                  exe=args.dfu_util, dfuse_config=dcfg,
-+                                  reset=args.reset)
-         ret.ensure_device()
++        stay_in_dfu = args.dfuse and args.reset is False
++        if stay_in_dfu:
++            # West is about to write another image through the same DFU device.
++            args.dfuse_modifiers = ':'.join(
++                m for m in args.dfuse_modifiers.split(':') if m != 'leave'
++            )
++
+         if args.dfuse:
+             args.dt_flash = True  # --dfuse implies --dt-flash.
+             build_conf = BuildConfiguration(cfg.build_dir)
+@@ -103,14 +110,14 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
+             args.img,
+             exe=args.dfu_util,
+             dfuse_config=dcfg,
+-            detach=args.detach,
++            detach=args.detach and not stay_in_dfu,
+         )
+-        ret.ensure_device()
++        ret.ensure_device(prompt_after_download=not stay_in_dfu)
          return ret
  
-     def ensure_device(self):
+-    def ensure_device(self):
++    def ensure_device(self, prompt_after_download=True):
          if not self.find_device():
 -            self.reset = True
-+            self.waited_for_dfu = True
++            self.reset = prompt_after_download
              print('Please reset your board to switch to DFU mode...')
              while not self.find_device():
                  time.sleep(0.1)
-@@ -118,20 +121,20 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
-             raise RuntimeError('device not found')
- 
-         cmd = list(self.cmd)
-+        performed_reset = False
+@@ -136,7 +143,9 @@ class DfuUtilBinaryRunner(ZephyrBinaryRunner):
          if self.dfuse:
              # http://dfu-util.sourceforge.net/dfuse.html
              dcfg = self.dfuse_config
 -            addr_opts = hex(dcfg.address) + ':' + dcfg.options
-+            dfuse_options = [opt for opt in dcfg.options.split(':') if opt and opt != 'leave']
-+
-+            if self.reset:
-+                dfuse_options.append('leave')
-+
-+            addr_opts = hex(dcfg.address) + ':' + ':'.join(dfuse_options)
++            addr_opts = hex(dcfg.address)
++            if dcfg.options:
++                addr_opts += ':' + dcfg.options
              cmd.extend(['-s', addr_opts])
-+            performed_reset = self.reset
          cmd.extend(['-a', self.alt, '-D', self.img])
          self.check_call(cmd)
- 
--        if self.dfuse and 'leave' in dcfg.options.split(':'):
--            # Normal DFU devices generally need to be reset to switch
--            # back to the flashed program.
--            #
--            # DfuSe targets do as well, except when 'leave' is given
--            # as an option.
--            self.reset = False
--        if self.reset:
-+        if self.waited_for_dfu and not performed_reset:
-             print('Now reset your board again to switch back to runtime mode.')
+diff --git a/scripts/west_commands/tests/test_dfu_util.py b/scripts/west_commands/tests/test_dfu_util.py
+index 2f5c1ae..5ca09e4 100644
+--- a/scripts/west_commands/tests/test_dfu_util.py
++++ b/scripts/west_commands/tests/test_dfu_util.py
+@@ -24,7 +24,7 @@ TEST_DFUSE_OPTS = 'test-dfuse-opt'
+ TEST_DCFG_OPT = DfuSeConfig(address=TEST_DFUSE_ADDR, options='test-dfuse-opt')
+ TEST_DCFG_OPT_RES = '{}:{}'.format(hex(TEST_DFUSE_ADDR), TEST_DFUSE_OPTS)
+ TEST_DCFG_NOPT = DfuSeConfig(address=TEST_DFUSE_ADDR, options='')
+-TEST_DCFG_NOPT_RES = '{}:'.format(hex(TEST_DFUSE_ADDR))
++TEST_DCFG_NOPT_RES = hex(TEST_DFUSE_ADDR)
+ # A map from a test case to the expected dfu-util call.
+ # Test cases are (alt, exe, img, dfuse) tuples.
+ EXPECTED_COMMAND = {

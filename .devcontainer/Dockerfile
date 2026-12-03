@@ -1,4 +1,4 @@
-FROM ghcr.io/paradajz/zenv:4448e095d154e18822a8f86f53522c1e63dabf11
+FROM ghcr.io/somemisopaste/zenv:f160ee58c61eda0e72f391f87ba77f5a15ac3795
 
 ARG project_dir=project
 ARG jlink_version=V926
@@ -105,9 +105,9 @@ sudo rm -rf /var/lib/apt/lists/* && \
 cd /home/ubuntu && \
 git clone --branch openocd-cubeide-r7 https://github.com/STMicroelectronics/OpenOCD.git ST_OpenOCD && \
 cd ST_OpenOCD && \
-git submodule update --init --recursive && \
-./bootstrap && \
-./configure --prefix=/opt/toolchains/st-openocd --enable-stlink --enable-cmsis-dap --enable-jlink --enable-ftdi --enable-dummy && \
+git submodule update --init jimtcl && \
+./bootstrap nosubmodule && \
+./configure --prefix=/opt/toolchains/st-openocd --disable-werror --enable-stlink --enable-cmsis-dap --enable-jlink --enable-ftdi --enable-dummy && \
 make -j$(nproc) && \
 ./src/openocd --version && \
 sudo make install && \
@@ -120,6 +120,7 @@ RUN nrfutil install device
 
 RUN mkdir -p ${ZEPHYR_WS}/${project_dir}
 COPY --chown=ubuntu:ubuntu west.yml ${ZEPHYR_WS}/${project_dir}/west.yml
+COPY --chown=ubuntu:ubuntu zephyr/west/ ${ZEPHYR_WS}/${project_dir}/zephyr/west/
 RUN \
 . ${ZEPHYR_WS}/.venv/bin/activate && \
 cd ${ZEPHYR_WS}/${project_dir} && \

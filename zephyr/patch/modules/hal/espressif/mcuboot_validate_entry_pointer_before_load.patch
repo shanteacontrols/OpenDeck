@@ -1,0 +1,33 @@
+diff --git a/zephyr/port/boot/esp_image_loader.c b/zephyr/port/boot/esp_image_loader.c
+index 25edd26..765d129 100644
+--- a/zephyr/port/boot/esp_image_loader.c
++++ b/zephyr/port/boot/esp_image_loader.c
+@@ -5,7 +5,6 @@
+  */
+ 
+ #include <string.h>
+-#include <assert.h>
+ 
+ #include <bootutil/fault_injection_hardening.h>
+ 
+@@ -103,6 +102,12 @@ void esp_app_image_load(int image_index, int slot,
+     int area_id;
+     int rc;
+ 
++    /* The next image may overwrite libc and its assertion handler. */
++    if (entry_addr == NULL) {
++        ESP_EARLY_LOGE(TAG, "Missing image entry address output");
++        FIH_PANIC;
++    }
++
+     area_id = flash_area_id_from_multi_image_slot(image_index, slot);
+     rc = flash_area_open(area_id, &fap);
+     if (rc != 0) {
+@@ -223,7 +228,6 @@ void esp_app_image_load(int image_index, int slot,
+ 
+     uart_tx_wait_idle(0);
+ 
+-    assert(entry_addr != NULL);
+     *entry_addr = load_header.entry_addr;
+ }
+ 
