@@ -23,11 +23,6 @@ namespace opendeck::firmware::io::analog::drivers
     class ScanDriverBase : public Hwa
     {
         public:
-        /**
-         * @brief Constructs the scan driver base.
-         */
-        ScanDriverBase() = default;
-
         ~ScanDriverBase() override = default;
 
         /**
@@ -119,6 +114,10 @@ namespace opendeck::firmware::io::analog::drivers
         }
 
         private:
+        friend T;
+
+        ScanDriverBase() = default;
+
         bool     _initialized = false;
         ScanMask _scan_mask   = {};
     };

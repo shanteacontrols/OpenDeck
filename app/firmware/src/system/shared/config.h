@@ -188,8 +188,8 @@ namespace opendeck::firmware::sys
             ActivePreset                          = static_cast<uint8_t>(database::Config::CommonSetting::ActivePreset),
             PresetPreserve                        = static_cast<uint8_t>(database::Config::CommonSetting::PresetPreserve),
             DisableForcedRefreshAfterPresetChange = static_cast<uint8_t>(database::Config::CommonSetting::CustomCommonSettingStart),
-            EnablePresetChangeWithProgramChangeIn,
-            Count
+            EnablePresetChangeWithProgramChangeIn = DisableForcedRefreshAfterPresetChange + 1,
+            Count                                 = EnablePresetChangeWithProgramChangeIn + 1
         };
 
         /**
@@ -205,21 +205,21 @@ namespace opendeck::firmware::sys
              */
             enum
             {
-                Request,               // 0x00
-                Ack,                   // 0x01
-                ErrorStatus,           // 0x02
-                ErrorConnection,       // 0x03
-                ErrorWish,             // 0x04
-                ErrorAmount,           // 0x05
-                ErrorBlock,            // 0x06
-                ErrorSection,          // 0x07
-                ErrorPart,             // 0x08
-                ErrorIndex,            // 0x09
-                ErrorNewValue,         // 0x0A
-                ErrorMessageLength,    // 0x0B
-                ErrorWrite,            // 0x0C
-                ErrorNotSupported,     // 0x0D
-                ErrorRead,             // 0x0E
+                Request                        = 0x00,
+                Ack                            = 0x01,
+                ErrorStatus                    = 0x02,
+                ErrorConnection                = 0x03,
+                ErrorWish                      = 0x04,
+                ErrorAmount                    = 0x05,
+                ErrorBlock                     = 0x06,
+                ErrorSection                   = 0x07,
+                ErrorPart                      = 0x08,
+                ErrorIndex                     = 0x09,
+                ErrorNewValue                  = 0x0A,
+                ErrorMessageLength             = 0x0B,
+                ErrorWrite                     = 0x0C,
+                ErrorNotSupported              = 0x0D,
+                ErrorRead                      = 0x0E,
                 SerialPeripheralAllocatedError = 80,
             };
         };

@@ -52,12 +52,14 @@ bool Mdns::init()
         return false;
     }
 
-    LOG_INF("mDNS DFU service: %.*s.%s %.*s.%s port %u",
+    LOG_INF("mDNS DFU service: %.*s.%.*s %.*s.%.*s port %u",
             static_cast<int>(hostname.size()),
             hostname.data(),
+            static_cast<int>(opendeck::common::protocols::mdns::LOCAL_DOMAIN.size()),
             opendeck::common::protocols::mdns::LOCAL_DOMAIN.data(),
             static_cast<int>(DFU_SERVICE.size()),
             DFU_SERVICE.data(),
+            static_cast<int>(opendeck::common::protocols::mdns::TCP_PROTOCOL.size()),
             opendeck::common::protocols::mdns::TCP_PROTOCOL.data(),
             opendeck::common::protocols::websockets::DEFAULT_PORT);
 

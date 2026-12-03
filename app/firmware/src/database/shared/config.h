@@ -169,12 +169,12 @@ namespace opendeck::firmware::database
          */
         enum class CommonSetting : uint8_t
         {
-            ActivePreset,
-            PresetPreserve,
-            CustomCommonSettingStart,
-            CustomCommonSettingEnd = CustomCommonSettingStart + MAX_CUSTOM_COMMON_SETTINGS,
-            Uid,
-            Count
+            ActivePreset             = 0,
+            PresetPreserve           = 1,
+            CustomCommonSettingStart = 2,
+            CustomCommonSettingEnd   = CustomCommonSettingStart + MAX_CUSTOM_COMMON_SETTINGS,
+            Uid                      = CustomCommonSettingEnd + 1,
+            Count                    = Uid + 1
         };
     };
 }    // namespace opendeck::firmware::database

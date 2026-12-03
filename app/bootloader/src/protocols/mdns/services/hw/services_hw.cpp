@@ -19,6 +19,8 @@ namespace
     char     dfu_instance[NET_HOSTNAME_SIZE] = CONFIG_NET_HOSTNAME;
     uint16_t dfu_port                        = 0;
 
+    // The label views span entire null-terminated string literals.
+    // NOLINTBEGIN(bugprone-suspicious-stringview-data-usage)
     DNS_SD_REGISTER_SERVICE(opendeck_dfu,
                             dfu_instance,
                             DFU_SERVICE.data(),
@@ -26,6 +28,7 @@ namespace
                             opendeck::common::protocols::mdns::LOCAL_DOMAIN.data(),
                             DFU_TXT,
                             &dfu_port);
+    // NOLINTEND(bugprone-suspicious-stringview-data-usage)
 }    // namespace
 
 opendeck::common::protocols::mdns::Service ServicesHw::dfu()

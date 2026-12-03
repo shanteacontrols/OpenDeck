@@ -131,7 +131,7 @@ void I2c::update_peripheral(PeripheralState& state, int64_t now_ms)
 
             if (!address_index.has_value())
             {
-                LOG_DBG("I2C peripheral %s not found", peripheral->name().data());
+                LOG_DBG("I2C peripheral %.*s not found", static_cast<int>(peripheral->name().size()), peripheral->name().data());
                 return;
             }
 
@@ -145,7 +145,8 @@ void I2c::update_peripheral(PeripheralState& state, int64_t now_ms)
                 return;
             }
 
-            LOG_INF("I2C peripheral %s initialized at address 0x%02x",
+            LOG_INF("I2C peripheral %.*s initialized at address 0x%02x",
+                    static_cast<int>(peripheral->name().size()),
                     peripheral->name().data(),
                     address_at(*peripheral, state.address_index));
             return;
@@ -166,7 +167,9 @@ void I2c::update_peripheral(PeripheralState& state, int64_t now_ms)
 
     if (!peripheral->update())
     {
-        LOG_WRN("I2C peripheral %s update failed, deinitializing", peripheral->name().data());
+        LOG_WRN("I2C peripheral %.*s update failed, deinitializing",
+                static_cast<int>(peripheral->name().size()),
+                peripheral->name().data());
         peripheral->deinit();
         state.initialized    = false;
         state.next_probe_ms  = now_ms + DEVICE_PROBE_INTERVAL_MS;

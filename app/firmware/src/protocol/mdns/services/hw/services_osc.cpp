@@ -18,6 +18,8 @@ namespace
     char     osc_instance[NET_HOSTNAME_SIZE] = CONFIG_NET_HOSTNAME;
     uint16_t osc_port                        = 0;
 
+    // The label views span entire null-terminated string literals.
+    // NOLINTBEGIN(bugprone-suspicious-stringview-data-usage)
     DNS_SD_REGISTER_SERVICE(opendeck_osc,
                             osc_instance,
                             opendeck::firmware::protocol::mdns::OSC_SERVICE.data(),
@@ -25,6 +27,7 @@ namespace
                             opendeck::common::protocols::mdns::LOCAL_DOMAIN.data(),
                             opendeck::firmware::protocol::mdns::OSC_TXT,
                             &osc_port);
+    // NOLINTEND(bugprone-suspicious-stringview-data-usage)
 }    // namespace
 
 OscService::OscService()
