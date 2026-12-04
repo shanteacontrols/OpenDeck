@@ -88,6 +88,8 @@ namespace opendeck::firmware::io::i2c
         private:
         static_assert(DT_NODE_EXISTS(DT_NODELABEL(opendeck_i2c)), "OpenDeck I2C node must exist.");
         static_assert(DT_NODE_HAS_PROP(DT_NODELABEL(opendeck_i2c), bus), "OpenDeck I2C node must define a bus phandle.");
+        static_assert(!DT_PROP_OR(DT_PHANDLE(DT_NODELABEL(opendeck_i2c), bus), zephyr_deferred_init, false),
+                      "OpenDeck I2C requires boot-time initialization; remove zephyr,deferred-init from the bus controller");
 
         const device* const _i2c_device = DEVICE_DT_GET(DT_PHANDLE(DT_NODELABEL(opendeck_i2c), bus));
     };
