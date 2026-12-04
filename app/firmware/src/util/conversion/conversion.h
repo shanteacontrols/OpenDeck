@@ -88,9 +88,9 @@ namespace opendeck::firmware::util
          *
          * @return Matching database-config section.
          */
-        static constexpr database::Config::Section::Outputs sys_2_db_section(sys::Config::Section::Outputs section)
+        static constexpr database::Config::Section::BasicOutputs sys_2_db_section(sys::Config::Section::BasicOutputs section)
         {
-            return SYSEX_2_DB_OUTPUTS[static_cast<uint8_t>(section)];
+            return SYSEX_2_DB_BASIC_OUTPUTS[static_cast<uint8_t>(section)];
         }
 
         /**
@@ -165,15 +165,15 @@ namespace opendeck::firmware::util
             database::Config::Section::Analog::UpperOffset,
         };
 
-        static constexpr database::Config::Section::Outputs SYSEX_2_DB_OUTPUTS[static_cast<uint8_t>(sys::Config::Section::Outputs::Count)] = {
-            database::Config::Section::Outputs::Count,
-            database::Config::Section::Outputs::Count,
-            database::Config::Section::Outputs::Global,
-            database::Config::Section::Outputs::ActivationId,
-            database::Config::Section::Outputs::Count,
-            database::Config::Section::Outputs::ControlType,
-            database::Config::Section::Outputs::ActivationValue,
-            database::Config::Section::Outputs::Channel,
+        static constexpr database::Config::Section::BasicOutputs SYSEX_2_DB_BASIC_OUTPUTS[static_cast<uint8_t>(sys::Config::Section::BasicOutputs::Count)] = {
+            database::Config::Section::BasicOutputs::Count,
+            database::Config::Section::BasicOutputs::Count,
+            database::Config::Section::BasicOutputs::Global,
+            database::Config::Section::BasicOutputs::ActivationId,
+            database::Config::Section::BasicOutputs::Count,
+            database::Config::Section::BasicOutputs::ControlType,
+            database::Config::Section::BasicOutputs::ActivationValue,
+            database::Config::Section::BasicOutputs::Channel,
         };
 
         static constexpr database::Config::Section::I2c SYSEX_2_DB_I2C[static_cast<uint8_t>(sys::Config::Section::I2c::Count)] = {

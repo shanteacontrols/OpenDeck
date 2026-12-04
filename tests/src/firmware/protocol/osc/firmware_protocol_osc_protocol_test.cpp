@@ -381,7 +381,7 @@ TEST_F(OscProtocolTest, ReceivesOutputCommand)
     protocol::osc::PacketBuffer packet = {};
     const auto                  size   = protocol::osc::make_packet(packet,
                                                                     protocol::osc::OscIndexedAddress{
-                                                                        .prefix = protocol::osc::paths::OUTPUT.c_str(),
+                                                                        .prefix = protocol::osc::paths::BASIC_OUTPUT.c_str(),
                                                                         .index  = 5,
                                                                     },
                                                                     protocol::osc::OscInt32{ 64 });
@@ -395,7 +395,7 @@ TEST_F(OscProtocolTest, ReceivesOutputCommand)
     const auto signals = collector.signals();
     ASSERT_EQ(signals.size(), 1U);
 
-    EXPECT_EQ(signals.front().source, signaling::IoEventSource::Output);
+    EXPECT_EQ(signals.front().source, signaling::IoEventSource::BasicOutput);
     EXPECT_EQ(signals.front().component_index, 5U);
     ASSERT_TRUE(signals.front().int32_value.has_value());
     EXPECT_EQ(*signals.front().int32_value, 64);
@@ -536,7 +536,7 @@ TEST_F(OscProtocolTest, RestrictsIncomingPacketsToConfiguredDestinationIp)
     protocol::osc::PacketBuffer packet = {};
     const auto                  size   = protocol::osc::make_packet(packet,
                                                                     protocol::osc::OscIndexedAddress{
-                                                                        .prefix = protocol::osc::paths::OUTPUT.c_str(),
+                                                                        .prefix = protocol::osc::paths::BASIC_OUTPUT.c_str(),
                                                                         .index  = 5,
                                                                     },
                                                                     protocol::osc::OscInt32{ 1 });
@@ -567,7 +567,7 @@ TEST_F(OscProtocolTest, RestrictsIncomingPacketsToAnyConfiguredDestinationIp)
     protocol::osc::PacketBuffer packet = {};
     const auto                  size   = protocol::osc::make_packet(packet,
                                                                     protocol::osc::OscIndexedAddress{
-                                                                        .prefix = protocol::osc::paths::OUTPUT.c_str(),
+                                                                        .prefix = protocol::osc::paths::BASIC_OUTPUT.c_str(),
                                                                         .index  = 5,
                                                                     },
                                                                     protocol::osc::OscInt32{ 1 });

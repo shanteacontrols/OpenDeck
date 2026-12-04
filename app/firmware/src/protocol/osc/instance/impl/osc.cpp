@@ -892,12 +892,12 @@ void Osc::reset_send_state()
 
 bool Osc::handle_message(std::string_view address, int32_t value)
 {
-    const auto index = paths::parse_indexed(address, paths::OUTPUT.c_str());
+    const auto index = paths::parse_indexed(address, paths::BASIC_OUTPUT.c_str());
 
     if (index)
     {
         signaling::publish(signaling::OscIoSignal{
-            .source          = signaling::IoEventSource::Output,
+            .source          = signaling::IoEventSource::BasicOutput,
             .component_index = *index,
             .int32_value     = value,
             .direction       = signaling::SignalDirection::In,

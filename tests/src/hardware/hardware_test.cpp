@@ -405,24 +405,24 @@ TEST_F(HWTest, DatabaseInitialValues)
 
     // output block
     //----------------------------------
-    for (size_t i = 0; i < static_cast<uint8_t>(io::outputs::Setting::Count); i += PARAM_SKIP)
+    for (size_t i = 0; i < static_cast<uint8_t>(io::outputs::basic::Setting::Count); i += PARAM_SKIP)
     {
-        ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Outputs::Global, i));
+        ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::Global, i));
     }
 
-    for (size_t group = 0; group < io::outputs::Collection::groups(); group++)
+    for (size_t group = 0; group < io::outputs::basic::Collection::groups(); group++)
     {
-        for (size_t i = 0; i < io::outputs::Collection::size(group); i += PARAM_SKIP)
+        for (size_t i = 0; i < io::outputs::basic::Collection::size(group); i += PARAM_SKIP)
         {
-            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::Outputs::ActivationId, i + io::outputs::Collection::start_index(group)));
+            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ActivationId, i + io::outputs::basic::Collection::start_index(group)));
         }
     }
 
-    for (size_t i = 0; i < io::outputs::Collection::size(); i += PARAM_SKIP)
+    for (size_t i = 0; i < io::outputs::basic::Collection::size(); i += PARAM_SKIP)
     {
-        ASSERT_EQ(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteMultiVal), _helper.database_read_from_system_via_sysex(sys::Config::Section::Outputs::ControlType, i));
-        ASSERT_EQ(127, _helper.database_read_from_system_via_sysex(sys::Config::Section::Outputs::ActivationValue, i));
-        ASSERT_EQ(1, _helper.database_read_from_system_via_sysex(sys::Config::Section::Outputs::Channel, i));
+        ASSERT_EQ(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteMultiVal), _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ControlType, i));
+        ASSERT_EQ(127, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ActivationValue, i));
+        ASSERT_EQ(1, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::Channel, i));
     }
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_I2C

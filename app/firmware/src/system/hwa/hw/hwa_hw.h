@@ -17,7 +17,7 @@
 #include "firmware/src/io/touchscreen/builder/builder.h"
 #include "firmware/src/io/i2c/builder/builder.h"
 #include "firmware/src/io/indicators/builder/builder.h"
-#include "firmware/src/io/outputs/builder/builder.h"
+#include "firmware/src/io/outputs/basic/builder/builder.h"
 
 namespace opendeck::firmware::sys
 {
@@ -80,7 +80,7 @@ namespace opendeck::firmware::sys
         database::Admin&               _database            = database::Builder::instance();
         io::digital::Builder           _builder_digital     = io::digital::Builder(_database);
         io::analog::Builder            _builder_analog      = io::analog::Builder(_database);
-        io::outputs::Builder           _builder_outputs     = io::outputs::Builder(_database);
+        io::outputs::basic::Builder    _builder_basic_outputs = io::outputs::basic::Builder(_database);
         io::touchscreen::Builder       _builder_touchscreen = io::touchscreen::Builder(_database);
         io::i2c::Builder               _builder_i2c         = io::i2c::Builder(_database);
         io::indicators::Builder        _builder_indicators  = io::indicators::Builder(_database);
@@ -91,7 +91,7 @@ namespace opendeck::firmware::sys
         IoCollection                   _io           = {
             &_builder_digital.instance(),
             &_builder_analog.instance(),
-            &_builder_outputs.instance(),
+            &_builder_basic_outputs.instance(),
             &_builder_i2c.instance(),
             &_builder_touchscreen.instance(),
             &_builder_indicators.instance(),

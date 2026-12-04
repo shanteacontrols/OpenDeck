@@ -34,8 +34,8 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
     target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_analog)
 endif()
 
-if(CONFIG_PROJECT_TARGET_SUPPORT_OUTPUTS)
-    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_outputs)
+if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_outputs_basic)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_TOUCHSCREEN)

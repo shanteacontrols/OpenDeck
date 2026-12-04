@@ -10,7 +10,7 @@
 #include "firmware/src/io/digital/switches/shared/common.h"
 #include "firmware/src/io/digital/encoders/shared/common.h"
 #include "firmware/src/io/analog/shared/common.h"
-#include "firmware/src/io/outputs/shared/common.h"
+#include "firmware/src/io/outputs/basic/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/protocol/midi/instance/impl/midi.h"
@@ -299,37 +299,37 @@ TEST_F(DatabaseTest, ReadInitialValues)
         //----------------------------------
         // global section
         // all values should be set to 0
-        for (int i = 0; i < static_cast<uint8_t>(io::outputs::Setting::Count); i++)
+        for (int i = 0; i < static_cast<uint8_t>(io::outputs::basic::Setting::Count); i++)
         {
-            DB_READ_VERIFY(0, database::Config::Section::Outputs::Global, i);
+            DB_READ_VERIFY(0, database::Config::Section::BasicOutputs::Global, i);
         }
 
         // activation id section
         // all values should be set to 0; grouped defaults are provided by the output module
-        for (size_t i = 0; i < io::outputs::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
         {
-            DB_READ_VERIFY(0, database::Config::Section::Outputs::ActivationId, i);
+            DB_READ_VERIFY(0, database::Config::Section::BasicOutputs::ActivationId, i);
         }
 
         // control type section
         // all values should be set to 0; output control defaults are provided by the output module
-        for (size_t i = 0; i < io::outputs::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
         {
-            DB_READ_VERIFY(0, database::Config::Section::Outputs::ControlType, i);
+            DB_READ_VERIFY(0, database::Config::Section::BasicOutputs::ControlType, i);
         }
 
         // activation value section
         // all values should be set to 127
-        for (size_t i = 0; i < io::outputs::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
         {
-            DB_READ_VERIFY(127, database::Config::Section::Outputs::ActivationValue, i);
+            DB_READ_VERIFY(127, database::Config::Section::BasicOutputs::ActivationValue, i);
         }
 
         // midi channel section
         // all values should be set to 1
-        for (size_t i = 0; i < io::outputs::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
         {
-            DB_READ_VERIFY(1, database::Config::Section::Outputs::Channel, i);
+            DB_READ_VERIFY(1, database::Config::Section::BasicOutputs::Channel, i);
         }
 
 #ifdef PROJECT_TARGET_SUPPORT_I2C

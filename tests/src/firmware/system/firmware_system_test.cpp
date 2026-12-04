@@ -19,7 +19,7 @@
 #include "firmware/src/io/i2c/peripherals/sensor_cap1188/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l4cx/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l5cx/shared/common.h"
-#include "firmware/src/io/outputs/shared/common.h"
+#include "firmware/src/io/outputs/basic/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/protocol/midi/shared/common.h"
 #include "firmware/src/protocol/osc/shared/common.h"
@@ -280,29 +280,29 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
         }
 #endif
 
-#ifdef CONFIG_PROJECT_TARGET_SUPPORT_OUTPUTS
-        for (int i = 0; i < static_cast<uint8_t>(io::outputs::Setting::Count); i++)
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS
+        for (int i = 0; i < static_cast<uint8_t>(io::outputs::basic::Setting::Count); i++)
         {
-            verify(0, database::Config::Section::Outputs::Global, i);
+            verify(0, database::Config::Section::BasicOutputs::Global, i);
         }
 
-        for (size_t group = 0; group < io::outputs::Collection::groups(); group++)
+        for (size_t group = 0; group < io::outputs::basic::Collection::groups(); group++)
         {
-            for (size_t i = 0; i < io::outputs::Collection::size(group); i++)
+            for (size_t i = 0; i < io::outputs::basic::Collection::size(group); i++)
             {
-                const auto index = i + io::outputs::Collection::start_index(group);
+                const auto index = i + io::outputs::basic::Collection::start_index(group);
 
-                verify(i, database::Config::Section::Outputs::ActivationId, index);
+                verify(i, database::Config::Section::BasicOutputs::ActivationId, index);
                 verify(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteMultiVal),
-                       database::Config::Section::Outputs::ControlType,
+                       database::Config::Section::BasicOutputs::ControlType,
                        index);
             }
         }
 
-        for (size_t i = 0; i < io::outputs::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
         {
-            verify(127, database::Config::Section::Outputs::ActivationValue, i);
-            verify(1, database::Config::Section::Outputs::Channel, i);
+            verify(127, database::Config::Section::BasicOutputs::ActivationValue, i);
+            verify(1, database::Config::Section::BasicOutputs::Channel, i);
         }
 #endif
 

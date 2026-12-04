@@ -743,9 +743,9 @@ namespace opendeck::tests
         }
 
         /** @brief Maps an output section enum to its SysEx configuration block. */
-        static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Outputs)
+        static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::BasicOutputs)
         {
-            return opendeck::firmware::sys::Config::Block::Outputs;
+            return opendeck::firmware::sys::Config::Block::BasicOutputs;
         }
 
         /** @brief Maps an I2C section enum to its SysEx configuration block. */

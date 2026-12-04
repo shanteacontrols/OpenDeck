@@ -392,7 +392,7 @@ TEST(OscPacketTest, RejectsExtraTrailingBytes)
 
 TEST(OscAddressTest, ParsesIndexedAddress)
 {
-    const auto index = paths::parse_indexed("/opendeck/output/42", paths::OUTPUT.c_str());
+    const auto index = paths::parse_indexed("/opendeck/output/42", paths::BASIC_OUTPUT.c_str());
 
     ASSERT_TRUE(index);
     EXPECT_EQ(*index, 42);
@@ -400,7 +400,7 @@ TEST(OscAddressTest, ParsesIndexedAddress)
 
 TEST(OscAddressTest, RejectsInvalidIndexedAddress)
 {
-    EXPECT_FALSE(paths::parse_indexed("/opendeck/output", paths::OUTPUT.c_str()));
-    EXPECT_FALSE(paths::parse_indexed("/opendeck/output/foo", paths::OUTPUT.c_str()));
-    EXPECT_FALSE(paths::parse_indexed("/opendeck/switch/1", paths::OUTPUT.c_str()));
+    EXPECT_FALSE(paths::parse_indexed("/opendeck/output", paths::BASIC_OUTPUT.c_str()));
+    EXPECT_FALSE(paths::parse_indexed("/opendeck/output/foo", paths::BASIC_OUTPUT.c_str()));
+    EXPECT_FALSE(paths::parse_indexed("/opendeck/switch/1", paths::BASIC_OUTPUT.c_str()));
 }

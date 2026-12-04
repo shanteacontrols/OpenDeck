@@ -21,7 +21,7 @@ namespace opendeck::firmware::io
     {
         Digital,
         Analog,
-        Outputs,
+        BasicOutputs,
         I2c,
         Touchscreen,
         Indicators,

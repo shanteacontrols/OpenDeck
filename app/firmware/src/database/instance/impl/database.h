@@ -285,9 +285,9 @@ namespace opendeck::firmware::database
          *
          * @return Database block containing the section.
          */
-        static constexpr Config::Block block([[maybe_unused]] Config::Section::Outputs section)
+        static constexpr Config::Block block([[maybe_unused]] Config::Section::BasicOutputs section)
         {
-            return Config::Block::Outputs;
+            return Config::Block::BasicOutputs;
         }
 
         /**

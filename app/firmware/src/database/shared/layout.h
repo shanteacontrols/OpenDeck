@@ -10,7 +10,7 @@
 #include "firmware/src/io/digital/switches/shared/common.h"
 #include "firmware/src/io/digital/encoders/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
-#include "firmware/src/io/outputs/shared/common.h"
+#include "firmware/src/io/outputs/basic/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/shared/common.h"
@@ -333,33 +333,33 @@ namespace opendeck::firmware::database
                     0),
         });
 
-        inline static constexpr auto OUTPUT_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
+        inline static constexpr auto BASIC_OUTPUT_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
             // Global
-            Section(static_cast<size_t>(io::outputs::Setting::Count),
+            Section(static_cast<size_t>(io::outputs::basic::Setting::Count),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // ActivationId
-            Section(io::outputs::Collection::size(),
+            Section(io::outputs::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // ControlType
-            Section(io::outputs::Collection::size(),
+            Section(io::outputs::basic::Collection::size(),
                     SectionParameterType::HalfByte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // ActivationValue
-            Section(io::outputs::Collection::size(),
+            Section(io::outputs::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     127),
             // Channel
-            Section(io::outputs::Collection::size(),
+            Section(io::outputs::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
@@ -467,7 +467,7 @@ namespace opendeck::firmware::database
             Block(SWITCH_SECTIONS),
             Block(ENCODER_SECTIONS),
             Block(ANALOG_SECTIONS),
-            Block(OUTPUT_SECTIONS),
+            Block(BASIC_OUTPUT_SECTIONS),
             Block(I2C_SECTIONS),
             Block(TOUCHSCREEN_SECTIONS),
         });

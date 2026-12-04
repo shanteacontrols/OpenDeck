@@ -36,9 +36,9 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
     list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_analog)
 endif()
 
-if(CONFIG_PROJECT_TARGET_SUPPORT_OUTPUTS)
-    add_subdirectory(src/io/outputs)
-    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_outputs)
+if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
+    add_subdirectory(src/io/outputs/basic)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_outputs_basic)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_TOUCHSCREEN)

@@ -33,7 +33,7 @@ namespace opendeck::firmware::database
             Switches,
             Encoders,
             Analog,
-            Outputs,
+            BasicOutputs,
             I2c,
             Touchscreen,
             Count
@@ -120,9 +120,9 @@ namespace opendeck::firmware::database
             };
 
             /**
-             * @brief Identifies sections stored in the output preset block.
+             * @brief Identifies sections stored in the basic output preset block.
              */
-            enum class Outputs : uint8_t
+            enum class BasicOutputs : uint8_t
             {
                 Global,
                 ActivationId,

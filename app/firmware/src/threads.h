@@ -17,9 +17,6 @@ namespace opendeck::firmware::threads
     /** @brief Stack size, in bytes, assigned to analog input processing. */
     constexpr inline size_t ANALOG_THREAD_STACK_SIZE = 6144;
 
-    /** @brief Stack size, in bytes, assigned to output state processing. */
-    constexpr inline size_t OUTPUTS_THREAD_STACK_SIZE = 2048;
-
     /** @brief Stack size, in bytes, assigned to touchscreen event processing. */
     constexpr inline size_t TOUCHSCREEN_THREAD_STACK_SIZE = 2048;
 
@@ -51,13 +48,6 @@ namespace opendeck::firmware::threads
     using AnalogThread = zlibs::utils::threads::UserThread<zlibs::utils::misc::StringLiteral{ "io_analog" },
                                                            K_PRIO_PREEMPT(1),
                                                            ANALOG_THREAD_STACK_SIZE>;
-
-    /**
-     * @brief Thread type used for output state processing.
-     */
-    using OutputsThread = zlibs::utils::threads::UserThread<zlibs::utils::misc::StringLiteral{ "io_outputs" },
-                                                            K_PRIO_PREEMPT(1),
-                                                            OUTPUTS_THREAD_STACK_SIZE>;
 
     /**
      * @brief Thread type used for touchscreen event processing.

@@ -98,7 +98,7 @@ namespace opendeck::firmware::signaling
         AnalogSwitch,
         Encoder,
         TouchscreenSwitch,
-        Output,
+        BasicOutput,
     };
 
     /**

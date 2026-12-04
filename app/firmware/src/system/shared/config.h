@@ -47,7 +47,7 @@ namespace opendeck::firmware::sys
             Switches,
             Encoders,
             Analog,
-            Outputs,
+            BasicOutputs,
             I2c,
             Touchscreen,
             Count
@@ -133,9 +133,9 @@ namespace opendeck::firmware::sys
             };
 
             /**
-             * @brief Identifies output SysEx configuration sections.
+             * @brief Identifies SysEx configuration sections for basic outputs.
              */
-            enum class Outputs : uint8_t
+            enum class BasicOutputs : uint8_t
             {
                 State,
                 TestPulse,

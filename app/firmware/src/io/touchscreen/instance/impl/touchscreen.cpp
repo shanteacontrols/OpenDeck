@@ -4,7 +4,7 @@
  */
 
 #include "firmware/src/io/touchscreen/instance/impl/touchscreen.h"
-#include "firmware/src/io/outputs/shared/common.h"
+#include "firmware/src/io/outputs/basic/common.h"
 #include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/util/configurable/configurable.h"
 
@@ -51,7 +51,7 @@ Touchscreen::Touchscreen(Hwa&      hwa,
                 return;
             }
 
-            if (signal.source != signaling::IoEventSource::Output)
+            if (signal.source != signaling::IoEventSource::BasicOutput)
             {
                 return;
             }
@@ -61,7 +61,7 @@ Touchscreen::Touchscreen(Hwa&      hwa,
                 return;
             }
 
-            constexpr size_t TOUCHSCREEN_OUTPUT_START = outputs::Collection::start_index(outputs::GroupTouchscreenComponents);
+            constexpr size_t TOUCHSCREEN_OUTPUT_START = outputs::basic::Collection::start_index(outputs::basic::GroupTouchscreenComponents);
 
             if (signal.component_index < TOUCHSCREEN_OUTPUT_START)
             {

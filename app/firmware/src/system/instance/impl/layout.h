@@ -9,7 +9,7 @@
 #include "firmware/src/io/digital/switches/shared/common.h"
 #include "firmware/src/io/digital/encoders/shared/common.h"
 #include "firmware/src/io/analog/shared/common.h"
-#include "firmware/src/io/outputs/shared/common.h"
+#include "firmware/src/io/outputs/basic/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/shared/common.h"
@@ -36,7 +36,7 @@ namespace opendeck::firmware::sys
         static constexpr size_t SWITCH_SECTION_COUNT      = 5;
         static constexpr size_t ENCODER_SECTION_COUNT     = 13;
         static constexpr size_t ANALOG_SECTION_COUNT      = 12;
-        static constexpr size_t OUTPUT_SECTION_COUNT      = 8;
+        static constexpr size_t BASIC_OUTPUT_SECTION_COUNT = 8;
         static constexpr size_t I2C_SECTION_COUNT         = 6;
         static constexpr size_t TOUCHSCREEN_SECTION_COUNT = 9;
         static constexpr size_t BLOCK_COUNT               = 7;
@@ -45,7 +45,7 @@ namespace opendeck::firmware::sys
         static constexpr size_t SWITCH_BLOCK_INDEX        = 1;
         static constexpr size_t ENCODER_BLOCK_INDEX       = 2;
         static constexpr size_t ANALOG_BLOCK_INDEX        = 3;
-        static constexpr size_t OUTPUT_BLOCK_INDEX        = 4;
+        static constexpr size_t BASIC_OUTPUT_BLOCK_INDEX   = 4;
         static constexpr size_t I2C_BLOCK_INDEX           = 5;
         static constexpr size_t TOUCHSCREEN_BLOCK_INDEX   = 6;
 
@@ -237,24 +237,24 @@ namespace opendeck::firmware::sys
                                               100),
         });
 
-        static constexpr auto OUTPUT_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, OUTPUT_SECTION_COUNT>{
+        static constexpr auto BASIC_OUTPUT_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, BASIC_OUTPUT_SECTION_COUNT>{
             // output state section
-            zlibs::utils::sysex_conf::Section(io::outputs::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
                                               0,
                                               1),
 
             // output pulse test section
-            zlibs::utils::sysex_conf::Section(io::outputs::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
                                               0,
                                               1),
 
             // global parameters section
-            zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::outputs::Setting::Count),
+            zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::outputs::basic::Setting::Count),
                                               0,
                                               0),
 
             // activation id section
-            zlibs::utils::sysex_conf::Section(io::outputs::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
                                               0,
                                               127),
 
@@ -264,17 +264,17 @@ namespace opendeck::firmware::sys
                                               0),
 
             // output control type section
-            zlibs::utils::sysex_conf::Section(io::outputs::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
                                               0,
                                               static_cast<uint16_t>(io::outputs::ControlType::Count) - 1),
 
             // single output activation value section
-            zlibs::utils::sysex_conf::Section(io::outputs::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
                                               0,
                                               127),
 
             // channel section
-            zlibs::utils::sysex_conf::Section(io::outputs::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
                                               1,
                                               17),
         });
@@ -363,7 +363,7 @@ namespace opendeck::firmware::sys
             zlibs::utils::sysex_conf::Block(SWITCH_SECTIONS),
             zlibs::utils::sysex_conf::Block(ENCODER_SECTIONS),
             zlibs::utils::sysex_conf::Block(ANALOG_SECTIONS),
-            zlibs::utils::sysex_conf::Block(OUTPUT_SECTIONS),
+            zlibs::utils::sysex_conf::Block(BASIC_OUTPUT_SECTIONS),
             zlibs::utils::sysex_conf::Block(I2C_SECTIONS),
             zlibs::utils::sysex_conf::Block(TOUCHSCREEN_SECTIONS),
         });
@@ -457,8 +457,8 @@ namespace opendeck::firmware::sys
                 return ENCODER_SECTIONS.size();
             case ANALOG_BLOCK_INDEX:
                 return ANALOG_SECTIONS.size();
-            case OUTPUT_BLOCK_INDEX:
-                return OUTPUT_SECTIONS.size();
+            case BASIC_OUTPUT_BLOCK_INDEX:
+                return BASIC_OUTPUT_SECTIONS.size();
             case I2C_BLOCK_INDEX:
                 return I2C_SECTIONS.size();
             case TOUCHSCREEN_BLOCK_INDEX:

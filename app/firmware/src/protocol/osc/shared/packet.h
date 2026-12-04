@@ -57,7 +57,7 @@ namespace opendeck::firmware::protocol::osc
     /**
      * @brief OSC address made from a fixed prefix and numeric component index.
      *
-     * For example, `{ paths::OUTPUT.c_str(), 3 }` becomes `/opendeck/output/3`.
+     * For example, `{ paths::BASIC_OUTPUT.c_str(), 3 }` becomes `/opendeck/output/3`.
      */
     struct OscIndexedAddress
     {

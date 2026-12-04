@@ -51,12 +51,12 @@ namespace
 
     constexpr std::array BACKUP_SKIPPED_SECTIONS = {
         SkipBackupSection{
-            static_cast<uint8_t>(sys::Config::Block::Outputs),
-            static_cast<uint8_t>(sys::Config::Section::Outputs::State),
+            static_cast<uint8_t>(sys::Config::Block::BasicOutputs),
+            static_cast<uint8_t>(sys::Config::Section::BasicOutputs::State),
         },
         SkipBackupSection{
-            static_cast<uint8_t>(sys::Config::Block::Outputs),
-            static_cast<uint8_t>(sys::Config::Section::Outputs::TestPulse),
+            static_cast<uint8_t>(sys::Config::Block::BasicOutputs),
+            static_cast<uint8_t>(sys::Config::Section::BasicOutputs::TestPulse),
         },
         SkipBackupSection{
             static_cast<uint8_t>(sys::Config::Block::Global),
@@ -301,7 +301,7 @@ bool System::init()
     LOG_INF("Switches: %u", static_cast<unsigned>(io::switches::Collection::size(io::switches::GroupDigitalInputs)));
     LOG_INF("Encoders: %u", static_cast<unsigned>(io::encoders::Collection::size()));
     LOG_INF("Analog: %u", static_cast<unsigned>(io::analog::Collection::size()));
-    LOG_INF("Outputs: %u", static_cast<unsigned>(io::outputs::Collection::size()));
+    LOG_INF("Basic outputs: %u", static_cast<unsigned>(io::outputs::basic::Collection::size()));
     LOG_INF("Touchscreen components: %u", static_cast<unsigned>(io::touchscreen::Collection::size()));
     LOG_INF("DIN MIDI supported: %s", IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_DIN_MIDI) ? "Yes" : "No");
     LOG_INF("BLE MIDI supported: %s", IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_BLE) ? "Yes" : "No");
@@ -896,7 +896,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         custom_response.append(switches::Collection::size());
         custom_response.append(encoders::Collection::size());
         custom_response.append(analog::Collection::size());
-        custom_response.append(outputs::Collection::size());
+        custom_response.append(outputs::basic::Collection::size());
         custom_response.append(touchscreen::Collection::size());
     }
     break;

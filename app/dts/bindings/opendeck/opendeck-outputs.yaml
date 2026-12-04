@@ -1,4 +1,4 @@
-description: OpenDeck output inventory and topology
+description: OpenDeck basic output inventory and topology
 
 compatible: "opendeck,outputs"
 

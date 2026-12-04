@@ -41,9 +41,9 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
     )
 endif()
 
-if(CONFIG_PROJECT_TARGET_SUPPORT_OUTPUTS)
+if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
     opendeck_test_add_modules(
-        opendeck_firmware_io_outputs "app/firmware/src/io/outputs"
+        opendeck_firmware_io_outputs_basic "app/firmware/src/io/outputs/basic"
     )
 endif()
 

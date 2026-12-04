@@ -15,7 +15,7 @@ config PROJECT_TARGET_ANALOG_DISABLED
     bool
     default y if !$(dt_path_enabled,$(OPENDECK_ANALOG_NODE))
 
-config PROJECT_TARGET_OUTPUTS_DISABLED
+config PROJECT_TARGET_BASIC_OUTPUTS_DISABLED
     bool
     default y if !$(dt_path_enabled,$(OPENDECK_OUTPUTS_NODE))
 
@@ -107,7 +107,7 @@ config PROJECT_TARGET_SUPPORT_TOUCHSCREEN
       present on this target when the chosen OpenDeck touchscreen
       devicetree node exists.
 
-config PROJECT_TARGET_SUPPORT_OUTPUTS
+config PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS
     bool
     default y if $(dt_path_enabled,$(OPENDECK_OUTPUTS_NODE))
     default y if $(dt_path_enabled,$(OPENDECK_TOUCHSCREEN_NODE))
@@ -246,7 +246,7 @@ config PROJECT_TARGET_ANALOG_LOGICAL_COUNT
     help
       Hidden resolved logical analog input count for the selected target.
 
-config PROJECT_TARGET_OUTPUT_PHYSICAL_COUNT
+config PROJECT_TARGET_BASIC_OUTPUT_PHYSICAL_COUNT
     int
     default $(dt_node_prop_len,$(OPENDECK_OUTPUTS_NODE),native-gpios) if PROJECT_TARGET_DRIVER_DIGITAL_OUTPUT_NATIVE
     default $(dt_node_prop_len,$(OPENDECK_OUTPUTS_NODE),pwms) if PROJECT_TARGET_DRIVER_DIGITAL_OUTPUT_PWM
@@ -257,17 +257,17 @@ config PROJECT_TARGET_OUTPUT_PHYSICAL_COUNT
     help
       Hidden resolved physical output count for the selected target.
 
-config PROJECT_TARGET_OUTPUT_HAS_REMAP
+config PROJECT_TARGET_BASIC_OUTPUT_HAS_REMAP
     int
     default 1 if $(dt_node_has_prop,$(OPENDECK_OUTPUTS_NODE),index-remap)
     default 0
     help
       Hidden resolved output remap presence for the selected target.
 
-config PROJECT_TARGET_OUTPUT_LOGICAL_COUNT
+config PROJECT_TARGET_BASIC_OUTPUT_LOGICAL_COUNT
     int
     default $(dt_node_prop_len,$(OPENDECK_OUTPUTS_NODE),index-remap) if $(dt_node_has_prop,$(OPENDECK_OUTPUTS_NODE),index-remap)
-    default PROJECT_TARGET_OUTPUT_PHYSICAL_COUNT
+    default PROJECT_TARGET_BASIC_OUTPUT_PHYSICAL_COUNT
     help
       Hidden resolved logical output count for the selected target.
 
