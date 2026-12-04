@@ -56,9 +56,14 @@
             <&pwm 22 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
             <&pwm 21 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
             <&pwm 20 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
-            <&pwm 19 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
-            <&pwm 18 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+            <&pwm 19 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
     };
+
+    opendeck_strips: opendeck-strips {
+        compatible = "opendeck,strips";
+        strip = <&strip0>;
+    };
+
     opendeck_touchscreen: opendeck-touchscreen {
         compatible = "opendeck,touchscreen";
         component-count = <64>;
@@ -93,8 +98,7 @@
                      <PWM_3A_P22>,
                      <PWM_2B_P21>,
                      <PWM_2A_P20>,
-                     <PWM_1B_P19>,
-                     <PWM_1A_P18>;
+                     <PWM_1B_P19>;
         };
     };
 };

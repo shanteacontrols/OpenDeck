@@ -1,0 +1,47 @@
+diff --git a/drivers/led_strip/ws2812_rpi_pico_pio.c b/drivers/led_strip/ws2812_rpi_pico_pio.c
+--- a/drivers/led_strip/ws2812_rpi_pico_pio.c
++++ b/drivers/led_strip/ws2812_rpi_pico_pio.c
+@@ -136,7 +136,7 @@
+ 
+ #if defined(CONFIG_DMA)
+ 
+-static int ws2812_led_strip_dma_setup(const struct device *dev);
++static int ws2812_led_strip_dma_setup(const struct device *dev, size_t num_pixels);
+ 
+ static int ws2812_led_strip_start_dma_put(const struct device *dev, struct led_rgb *pixels,
+ 					  size_t num_pixels)
+@@ -145,11 +145,15 @@
+ 	struct ws2812_led_strip_data *data = dev->data;
+ 	int err;
+ 
++	if (num_pixels == 0) {
++		return 0;
++	}
++
+ 	for (size_t i = 0; i < num_pixels; i++) {
+ 		data->dma_data->pixel_buf[i] = ws2812_led_strip_map_color(dev, &pixels[i]);
+ 	}
+ 
+-	err = ws2812_led_strip_dma_setup(dev);
++	err = ws2812_led_strip_dma_setup(dev, num_pixels);
+ 
+ 	if (err < 0) {
+ 		dma_stop(dev_cfg->dma_config.dev, dev_cfg->dma_config.tx_channel);
+@@ -193,7 +197,7 @@
+ 	}
+ }
+ 
+-static int ws2812_led_strip_dma_setup(const struct device *dev)
++static int ws2812_led_strip_dma_setup(const struct device *dev, size_t num_pixels)
+ {
+ 	struct ws2812_led_strip_data *data = dev->data;
+ 	const struct ws2812_led_strip_config *dev_cfg = dev->config;
+@@ -218,7 +222,7 @@
+ 	/* in pio_get_dreq, true => tx */
+ 	dma_cfg->dma_slot = RPI_PICO_DMA_DREQ_TO_SLOT(pio_get_dreq(pio, data->sm, true));
+ 
+-	block_cfg->block_size = dev_cfg->length;
++	block_cfg->block_size = num_pixels * sizeof(data->dma_data->pixel_buf[0]);
+ 	dma_cfg->dma_callback = ws2812_led_strip_dma_callback;
+ 
+ 	block_cfg->dest_address = (uint32_t)&pio->txf[data->sm];

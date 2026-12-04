@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "firmware/src/database/shared/config.h"
 #include "firmware/src/io/outputs/shared/common.h"
 #include "firmware/src/io/outputs/shared/midi_output_value.h"
 #include "firmware/src/protocol/midi/shared/common.h"
@@ -80,6 +81,52 @@ namespace opendeck::firmware::io::outputs
             }
         }
 
+        /** @brief Returns the MIDI message produced by a local control that can drive outputs. */
+        static std::optional<protocol::midi::Message> local_message(const signaling::MidiIoSignal& signal)
+        {
+            switch (signal.source)
+            {
+            case signaling::IoEventSource::Switch:
+            case signaling::IoEventSource::Analog:
+            case signaling::IoEventSource::AnalogSwitch:
+            case signaling::IoEventSource::Encoder:
+                return protocol::midi::Message{ .type = signal.message, .channel = signal.channel, .data1 = signal.index, .data2 = signal.value };
+
+            default:
+                return {};
+            }
+        }
+
+        /** @brief Returns the configured global MIDI channel override, if enabled. */
+        template<typename Database>
+        static std::optional<uint8_t> global_channel(Database& db)
+        {
+            if (db.read(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::UseGlobalChannel))
+            {
+                return db.read(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::GlobalChannel);
+            }
+
+            return {};
+        }
+
+        /**
+         * @brief Determines the level of a program or preset indicator.
+         *
+         * @param activation_id Program number assigned to the output.
+         * @param program Selected program or preset.
+         * @param offset Optional offset applied to the assignment within the seven-bit MIDI range.
+         * @return Full brightness for a matching assignment, otherwise zero.
+         */
+        static uint8_t program_level(uint8_t activation_id, uint16_t program, std::optional<uint8_t> offset)
+        {
+            if (offset)
+            {
+                activation_id = (activation_id + *offset) & zlibs::utils::midi::MIDI_DATA_BYTE_MASK;
+            }
+
+            return activation_id == program ? OUTPUT_LEVEL_MAX : OUTPUT_LEVEL_MIN;
+        }
+
         /**
          * @brief Maps this message using one output's MIDI binding.
          *
@@ -108,15 +155,11 @@ namespace opendeck::firmware::io::outputs
                 return std::nullopt;
             }
 
-            uint8_t activation_id = database.read(Section::ActivationId, index);
+            const uint8_t activation_id = database.read(Section::ActivationId, index);
 
             if (binding_mode == Mode::ProgramChange)
             {
-                if (program_offset)
-                {
-                    activation_id = (activation_id + *program_offset) & zlibs::utils::midi::MIDI_DATA_BYTE_MASK;
-                }
-                return Action{ .level = activation_id == _id ? OUTPUT_LEVEL_MAX : OUTPUT_LEVEL_MIN };
+                return Action{ .level = program_level(activation_id, _id, program_offset) };
             }
 
             if (activation_id != _id)
@@ -145,6 +188,12 @@ namespace opendeck::firmware::io::outputs
             ProgramChange    ///< Turn the output on for its assigned program and off for other programs.
         };
 
+        const uint8_t  _channel;
+        const uint16_t _id;
+        const uint16_t _value;
+        ControlType    _single = ControlType::Count;
+        ControlType    _multi  = ControlType::Count;
+
         /**
          * @brief Checks whether the configured control type accepts this message type and direction.
          *
@@ -165,11 +214,5 @@ namespace opendeck::firmware::io::outputs
 
             return type == _multi ? Mode::MultiValue : Mode::Ignore;
         }
-
-        const uint8_t  _channel;
-        const uint16_t _id;
-        const uint16_t _value;
-        ControlType    _single = ControlType::Count;
-        ControlType    _multi  = ControlType::Count;
     };
 }    // namespace opendeck::firmware::io::outputs

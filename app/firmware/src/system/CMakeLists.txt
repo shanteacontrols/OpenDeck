@@ -38,6 +38,10 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
     target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_outputs_basic)
 endif()
 
+if(CONFIG_PROJECT_TARGET_SUPPORT_STRIPS)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_outputs_strips)
+endif()
+
 if(CONFIG_PROJECT_TARGET_SUPPORT_TOUCHSCREEN)
     target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_touchscreen)
 endif()

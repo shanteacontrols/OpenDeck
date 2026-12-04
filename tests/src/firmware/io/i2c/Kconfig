@@ -28,6 +28,10 @@ config PROJECT_TARGET_BASIC_OUTPUT_LOGICAL_COUNT
     int
     default 3
 
+config PROJECT_TARGET_STRIP_MAX_LENGTH
+    int
+    default 0
+
 config PROJECT_TARGET_TOUCHSCREEN_COMPONENT_COUNT
     int
     default 64

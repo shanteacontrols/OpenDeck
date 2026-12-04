@@ -1,0 +1,14 @@
+description: Addressable RGB strip connected to an OpenDeck target
+
+compatible: "opendeck,strips"
+
+properties:
+  strip:
+    type: phandle
+    required: true
+    description: Zephyr LED strip device providing the board's hardware route.
+
+  chain-length:
+    type: int
+    required: false
+    description: Factory pixel count for each preset. Defaults to the referenced strip device's chain-length.

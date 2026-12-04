@@ -1,0 +1,96 @@
+diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
+--- a/drivers/led_strip/ws2812_spi.c
++++ b/drivers/led_strip/ws2812_spi.c
+@@ -54,6 +54,7 @@
+ 	const uint8_t *color_mapping;
+ 	size_t length;
+ 	uint16_t reset_delay;
++	size_t reset_bytes;
+ };
+ 
+ static const struct ws2812_spi_cfg *dev_cfg(const struct device *dev)
+@@ -128,13 +129,13 @@
+ 	const size_t buf_len = DIV_ROUND_UP(total_bits, SPI_FRAME_BITS);
+ 	struct spi_buf buf = {
+ 		.buf = cfg->px_buf,
+-		.len = buf_len,
++		.len = buf_len + 2 * cfg->reset_bytes,
+ 	};
+ 	const struct spi_buf_set tx = {
+ 		.buffers = &buf,
+ 		.count = 1
+ 	};
+-	uint8_t *px_buf = cfg->px_buf;
++	uint8_t *px_buf = cfg->px_buf + cfg->reset_bytes;
+ 	uint8_t bit_mask = BIT(SPI_FRAME_BITS - 1);
+ 	size_t i;
+ 	int rc;
+@@ -178,11 +179,18 @@
+ 		*px_buf &= ~((bit_mask << 1) - 1);
+ 	}
+ 
++	if (cfg->reset_bytes) {
++		/* The active pixel count, and therefore the end of the frame, can change. */
++		memset(cfg->px_buf + cfg->reset_bytes + buf_len, 0, cfg->reset_bytes);
++	}
++
+ 	/*
+ 	 * Display the pixel data.
+ 	 */
+ 	rc = spi_write_dt(&cfg->bus, &tx);
+-	ws2812_reset_delay(cfg->reset_delay);
++	if (!cfg->reset_bytes) {
++		ws2812_reset_delay(cfg->reset_delay);
++	}
+ 
+ 	return rc;
+ }
+@@ -219,6 +227,9 @@
+ 		}
+ 	}
+ 
++	/* The leading reset bytes are never overwritten by the pixel encoder. */
++	memset(cfg->px_buf, 0, cfg->reset_bytes);
++
+ 	return 0;
+ }
+ 
+@@ -237,10 +248,15 @@
+ 	(DT_INST_PROP(idx, bits_per_symbol))
+ #define WS2812_NUM_COLORS(idx) \
+ 	(DT_INST_PROP_LEN(idx, color_mapping))
++#define WS2812_SPI_RESET_BYTES(idx) \
++	(DT_INST_PROP(idx, spi_clock_reset) ? \
++	 DIV_ROUND_UP((uint64_t)DT_INST_PROP(idx, spi_max_frequency) * DT_INST_PROP(idx, reset_delay), \
++		      SPI_FRAME_BITS * USEC_PER_SEC) : 0U)
+ #define WS2812_SPI_BUFSZ(idx) \
+-	DIV_ROUND_UP(WS2812_NUM_COLORS(idx) * BITS_PER_COLOR_CHANNEL * \
++	(2 * WS2812_SPI_RESET_BYTES(idx) + \
++	 DIV_ROUND_UP(WS2812_NUM_COLORS(idx) * BITS_PER_COLOR_CHANNEL * \
+ 		     WS2812_SPI_NUM_PIXELS(idx) * \
+-		     WS2812_SPI_BITS_PER_SYMBOL(idx), SPI_FRAME_BITS)
++		     WS2812_SPI_BITS_PER_SYMBOL(idx), SPI_FRAME_BITS))
+ 
+ /*
+  * Retrieve the channel to color mapping (e.g. RGB, BGR, GRB, ...) from the
+@@ -273,6 +289,7 @@
+ 		.num_colors = WS2812_NUM_COLORS(idx),				\
+ 		.color_mapping = ws2812_spi_##idx##_color_mapping,		\
+ 		.length = WS2812_SPI_NUM_PIXELS(idx),                           \
++		.reset_bytes = WS2812_SPI_RESET_BYTES(idx),			\
+ 		.reset_delay = WS2812_RESET_DELAY(idx),				\
+ 	};									\
+ 										\
+diff --git a/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml b/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml
+--- a/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml
++++ b/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml
+@@ -49,3 +49,9 @@
+       Must be between 3 and 8. The default value of 8 maintains backwards
+       compatibility, as the driver originally mapped each data bit to a full
+       8-bit SPI frame.
++
++  spi-clock-reset:
++    type: boolean
++    description: |
++      Clock zeros onto MOSI for reset-delay microseconds before and after the
++      pixel data. Use this on SPI controllers that idle with MOSI high.

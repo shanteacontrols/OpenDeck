@@ -21,6 +21,7 @@ namespace opendeck::firmware::protocol::osc::paths
     constexpr inline auto ENCODER_COMPONENT      = misc::StringLiteral{ "/encoder" };
     constexpr inline auto ANALOG_COMPONENT       = misc::StringLiteral{ "/analog" };
     constexpr inline auto BASIC_OUTPUT_COMPONENT = misc::StringLiteral{ "/output" };
+    constexpr inline auto STRIP_COMPONENT        = misc::StringLiteral{ "/strip" };
     constexpr inline auto SENSORS_COMPONENT      = misc::StringLiteral{ "/sensors" };
     constexpr inline auto APDS9960               = misc::StringLiteral{ "/apds9960" };
     constexpr inline auto BNO085                 = misc::StringLiteral{ "/bno085" };
@@ -51,6 +52,7 @@ namespace opendeck::firmware::protocol::osc::paths
     constexpr inline auto ENCODER                       = misc::string_join(ROOT, ENCODER_COMPONENT);
     constexpr inline auto ANALOG                        = misc::string_join(ROOT, ANALOG_COMPONENT);
     constexpr inline auto BASIC_OUTPUT                  = misc::string_join(ROOT, BASIC_OUTPUT_COMPONENT);
+    constexpr inline auto STRIP                         = misc::string_join(ROOT, STRIP_COMPONENT);
     constexpr inline auto SENSORS                       = misc::string_join(ROOT, SENSORS_COMPONENT);
     constexpr inline auto SENSOR_APDS9960               = misc::string_join(SENSORS, APDS9960);
     constexpr inline auto SENSOR_APDS9960_PROXIMITY     = misc::string_join(SENSOR_APDS9960, PROXIMITY);

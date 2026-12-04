@@ -36,6 +36,7 @@ namespace opendeck::firmware::database
             BasicOutputs,
             I2c,
             Touchscreen,
+            Strips,
             Count
         };
 
@@ -123,6 +124,19 @@ namespace opendeck::firmware::database
              * @brief Identifies sections stored in the basic output preset block.
              */
             enum class BasicOutputs : uint8_t
+            {
+                Global,
+                ActivationId,
+                ControlType,
+                ActivationValue,
+                Channel,
+                Count
+            };
+
+            /**
+             * @brief Identifies addressable strip configuration sections.
+             */
+            enum class Strips : uint8_t
             {
                 Global,
                 ActivationId,

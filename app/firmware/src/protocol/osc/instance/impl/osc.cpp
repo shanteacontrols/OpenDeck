@@ -6,6 +6,7 @@
 #include "firmware/src/protocol/osc/instance/impl/osc.h"
 #include "firmware/src/protocol/osc/packet/packet.h"
 #include "firmware/src/protocol/osc/shared/paths.h"
+#include "firmware/src/io/outputs/shared/common.h"
 #include "firmware/src/util/configurable/configurable.h"
 #include "firmware/src/util/conversion/conversion.h"
 
@@ -17,6 +18,7 @@
 #include <zephyr/net/socket.h>
 #include <zephyr/sys/byteorder.h>
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cstddef>
@@ -827,15 +829,7 @@ bool Osc::receive_packet(int listen_sock)
         return true;
     }
 
-    const auto value = message->arg<OscInt32>(0);
-
-    if (!value)
-    {
-        LOG_WRN_ONCE("Ignoring malformed OSC packet");
-        return true;
-    }
-
-    if (handle_message(message->address(), *value))
+    if (handle_message(*message))
     {
         signaling::publish(signaling::TrafficSignal{
             .transport = signaling::TrafficTransport::Network,
@@ -890,17 +884,47 @@ void Osc::reset_send_state()
     _queue.reset();
 }
 
-bool Osc::handle_message(std::string_view address, int32_t value)
+bool Osc::handle_message(const OscMessageView& message)
 {
-    const auto index = paths::parse_indexed(address, paths::BASIC_OUTPUT.c_str());
-
-    if (index)
+    if (const auto basic_output_index = paths::parse_indexed(message.address(), paths::BASIC_OUTPUT.c_str()))
     {
+        const auto value = message.arg<OscInt32>(0);
+
+        if (!value)
+        {
+            LOG_WRN_ONCE("Ignoring malformed OSC packet");
+            return false;
+        }
+
         signaling::publish(signaling::OscIoSignal{
             .source          = signaling::IoEventSource::BasicOutput,
-            .component_index = *index,
+            .component_index = *basic_output_index,
             .int32_value     = value,
             .direction       = signaling::SignalDirection::In,
+        });
+
+        return true;
+    }
+
+    if (const auto strip_index = paths::parse_indexed(message.address(), paths::STRIP.c_str()))
+    {
+        if (message.type_tags() != ",iiii")
+        {
+            LOG_WRN_ONCE("Ignoring malformed OSC strip command");
+            return false;
+        }
+
+        const auto argument = [&message](size_t position, uint8_t maximum)
+        {
+            return static_cast<uint8_t>(std::clamp<int32_t>(*message.arg<OscInt32>(position), 0, maximum));
+        };
+
+        signaling::publish(signaling::OscStripSignal{
+            .index      = *strip_index,
+            .red        = argument(0, UINT8_MAX),
+            .green      = argument(1, UINT8_MAX),
+            .blue       = argument(2, UINT8_MAX),
+            .brightness = argument(3, io::outputs::OUTPUT_LEVEL_MAX),
         });
 
         return true;

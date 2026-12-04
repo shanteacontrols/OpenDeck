@@ -1,6 +1,7 @@
 OPENDECK_SWITCHES_NODE := $(dt_nodelabel_path,opendeck_switches)
 OPENDECK_ANALOG_NODE := $(dt_nodelabel_path,opendeck_analog)
 OPENDECK_OUTPUTS_NODE := $(dt_nodelabel_path,opendeck_outputs)
+OPENDECK_STRIPS_NODE := $(dt_nodelabel_path,opendeck_strips)
 OPENDECK_TOUCHSCREEN_NODE := $(dt_nodelabel_path,opendeck_touchscreen)
 OPENDECK_TRAFFIC_INDICATORS_NODE := $(dt_nodelabel_path,opendeck_traffic_indicators)
 OPENDECK_I2C_NODE := $(dt_nodelabel_path,opendeck_i2c)
@@ -114,6 +115,31 @@ config PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS
     help
       Hidden compatibility symbol indicating output support is present on
       this target when the chosen OpenDeck output devicetree node exists.
+
+config PROJECT_TARGET_SUPPORT_STRIPS
+    bool
+    default y if $(dt_path_enabled,$(OPENDECK_STRIPS_NODE))
+    select LED_STRIP
+    select DMA if DT_HAS_WORLDSEMI_WS2812_RPI_PICO_PIO_ENABLED
+    select SPI_STM32_DMA if SOC_FAMILY_STM32 && DT_HAS_WORLDSEMI_WS2812_SPI_ENABLED
+    help
+      Enable addressable strip output on targets with an OpenDeck strip.
+      The Pico PIO driver uses DMA to feed its transmit FIFO.
+
+config PROJECT_TARGET_STRIP_MAX_LENGTH
+    int
+    default $(dt_node_int_prop_int,$(dt_node_ph_prop_path,$(OPENDECK_STRIPS_NODE),strip),chain-length) if PROJECT_TARGET_SUPPORT_STRIPS
+    default 0
+    help
+      Maximum number of pixels supported by the selected strip device.
+
+config PROJECT_TARGET_STRIP_DEFAULT_LENGTH
+    int
+    default $(dt_node_int_prop_int,$(OPENDECK_STRIPS_NODE),chain-length) if PROJECT_TARGET_SUPPORT_STRIPS && $(dt_node_has_prop,$(OPENDECK_STRIPS_NODE),chain-length)
+    default PROJECT_TARGET_STRIP_MAX_LENGTH
+    help
+      Factory chain length for each preset. The OpenDeck target can override
+      the chain length supplied by the selected Zephyr strip device.
 
 config PROJECT_TARGET_SUPPORT_DIGITAL_OUTPUTS
     bool

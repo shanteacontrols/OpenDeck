@@ -405,7 +405,7 @@ TEST_F(BasicOutputsTest, MultiValue)
     }
 }
 
-TEST(MidiOutputValueTest, DecodesEveryV7PaletteEntry)
+TEST(MidiOutputValueTest, DecodesEveryPaletteEntry)
 {
     using io::outputs::MidiColor;
     using io::outputs::PulseSpeed;

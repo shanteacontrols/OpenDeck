@@ -11,6 +11,7 @@
 #include "firmware/src/io/digital/encoders/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/shared/common.h"
@@ -366,6 +367,39 @@ namespace opendeck::firmware::database
                     1),
         });
 
+        inline static constexpr auto STRIP_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
+            // Global
+            Section(static_cast<size_t>(io::outputs::strips::Setting::Count),
+                    SectionParameterType::Word,
+                    PreserveSetting::Disable,
+                    AutoIncrementSetting::Disable,
+                    0),
+            // ActivationId
+            Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH,
+                    SectionParameterType::Byte,
+                    PreserveSetting::Disable,
+                    AutoIncrementSetting::Disable,
+                    0),
+            // ControlType
+            Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH,
+                    SectionParameterType::HalfByte,
+                    PreserveSetting::Disable,
+                    AutoIncrementSetting::Disable,
+                    static_cast<uint8_t>(io::outputs::ControlType::MidiInNoteMultiVal)),
+            // ActivationValue
+            Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH,
+                    SectionParameterType::Byte,
+                    PreserveSetting::Disable,
+                    AutoIncrementSetting::Disable,
+                    127),
+            // Channel
+            Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH,
+                    SectionParameterType::Byte,
+                    PreserveSetting::Disable,
+                    AutoIncrementSetting::Disable,
+                    1),
+        });
+
         inline static constexpr auto I2C_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
             // Display
             Section(
@@ -470,6 +504,7 @@ namespace opendeck::firmware::database
             Block(BASIC_OUTPUT_SECTIONS),
             Block(I2C_SECTIONS),
             Block(TOUCHSCREEN_SECTIONS),
+            Block(STRIP_SECTIONS),
         });
     };
 }    // namespace opendeck::firmware::database

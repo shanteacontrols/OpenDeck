@@ -10,6 +10,8 @@
 #include "firmware/src/io/digital/encoders/shared/common.h"
 #include "firmware/src/io/analog/shared/common.h"
 #include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/outputs/strips/common.h"
+#include "firmware/src/io/outputs/shared/midi_output_value.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/shared/common.h"
@@ -39,7 +41,8 @@ namespace opendeck::firmware::sys
         static constexpr size_t BASIC_OUTPUT_SECTION_COUNT = 8;
         static constexpr size_t I2C_SECTION_COUNT          = 6;
         static constexpr size_t TOUCHSCREEN_SECTION_COUNT  = 9;
-        static constexpr size_t BLOCK_COUNT                = 7;
+        static constexpr size_t STRIP_SECTION_COUNT        = 6;
+        static constexpr size_t BLOCK_COUNT                = 8;
         static constexpr size_t CUSTOM_REQUEST_COUNT       = 14;
         static constexpr size_t GLOBAL_BLOCK_INDEX         = 0;
         static constexpr size_t SWITCH_BLOCK_INDEX         = 1;
@@ -48,6 +51,7 @@ namespace opendeck::firmware::sys
         static constexpr size_t BASIC_OUTPUT_BLOCK_INDEX   = 4;
         static constexpr size_t I2C_BLOCK_INDEX            = 5;
         static constexpr size_t TOUCHSCREEN_BLOCK_INDEX    = 6;
+        static constexpr size_t STRIP_BLOCK_INDEX          = 7;
 
         static constexpr auto GLOBAL_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, GLOBAL_SECTION_COUNT>{
             // midi settings section
@@ -279,6 +283,21 @@ namespace opendeck::firmware::sys
                                               17),
         });
 
+        static constexpr auto STRIP_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, STRIP_SECTION_COUNT>{
+            // Test color
+            zlibs::utils::sysex_conf::Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 0, static_cast<uint16_t>(io::outputs::MidiColor::White)),
+            // Global settings use individual value limits in the strip handler.
+            zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::outputs::strips::Setting::Count), 0, 0),
+            // ActivationId
+            zlibs::utils::sysex_conf::Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 0, 127),
+            // ControlType
+            zlibs::utils::sysex_conf::Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 0, static_cast<uint16_t>(io::outputs::ControlType::Count) - 1),
+            // ActivationValue
+            zlibs::utils::sysex_conf::Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 0, 127),
+            // Channel
+            zlibs::utils::sysex_conf::Section(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 1, 17),
+        });
+
         static constexpr auto I2C_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, I2C_SECTION_COUNT>{
             // display section
             zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::i2c::display::Setting::Count),
@@ -366,6 +385,7 @@ namespace opendeck::firmware::sys
             zlibs::utils::sysex_conf::Block(BASIC_OUTPUT_SECTIONS),
             zlibs::utils::sysex_conf::Block(I2C_SECTIONS),
             zlibs::utils::sysex_conf::Block(TOUCHSCREEN_SECTIONS),
+            zlibs::utils::sysex_conf::Block(STRIP_SECTIONS),
         });
 
         static constexpr std::array<zlibs::utils::sysex_conf::CustomRequest, CUSTOM_REQUEST_COUNT> CUSTOM_REQUESTS = { {
@@ -463,6 +483,8 @@ namespace opendeck::firmware::sys
                 return I2C_SECTIONS.size();
             case TOUCHSCREEN_BLOCK_INDEX:
                 return TOUCHSCREEN_SECTIONS.size();
+            case STRIP_BLOCK_INDEX:
+                return STRIP_SECTIONS.size();
             default:
                 return 0;
             }

@@ -10,21 +10,12 @@
 using namespace opendeck::firmware::io::outputs::basic;
 using namespace opendeck::firmware;
 
-namespace zmidi = zlibs::utils::midi;
-
 Mapper::Result Mapper::midi_result(const protocol::midi::Message& message, signaling::SignalDirection direction)
 {
-    Result result = {};
-
     using Section = database::Config::Section::BasicOutputs;
 
-    std::optional<uint8_t> global_channel;
-
-    if (_database.read(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::UseGlobalChannel))
-    {
-        global_channel = _database.read(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::GlobalChannel);
-    }
-
+    Result                 result         = {};
+    const auto             global_channel = MidiMatcher::global_channel(_database);
     std::optional<uint8_t> program_offset;
 
     if (message.type == protocol::midi::MessageType::ProgramChange && _database.read(Section::Global, Setting::UseMidiProgramOffset))
@@ -48,7 +39,13 @@ Mapper::Result Mapper::midi_result(const protocol::midi::Message& message, signa
 
 Mapper::Result Mapper::preset_result(uint8_t preset)
 {
-    Result result = {};
+    Result                 result = {};
+    std::optional<uint8_t> program_offset;
+
+    if (_database.read(database::Config::Section::BasicOutputs::Global, Setting::UseMidiProgramOffset))
+    {
+        program_offset = MidiProgram.offset();
+    }
 
     for (size_t i = 0; i < Collection::size(); i++)
     {
@@ -59,16 +56,9 @@ Mapper::Result Mapper::preset_result(uint8_t preset)
             continue;
         }
 
-        uint8_t activation_id = _database.read(database::Config::Section::BasicOutputs::ActivationId, i);
-
-        if (_database.read(database::Config::Section::BasicOutputs::Global, Setting::UseMidiProgramOffset))
-        {
-            activation_id += MidiProgram.offset();
-            activation_id &= zmidi::MIDI_DATA_BYTE_MASK;
-        }
-
-        result[i].level_command = Action::LevelCommand::Set;
-        result[i].level         = activation_id == preset ? OUTPUT_LEVEL_MAX : OUTPUT_LEVEL_MIN;
+        const auto activation_id = _database.read(database::Config::Section::BasicOutputs::ActivationId, i);
+        result[i].level_command  = Action::LevelCommand::Set;
+        result[i].level          = MidiMatcher::program_level(activation_id, preset, program_offset);
     }
 
     return result;

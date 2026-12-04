@@ -44,11 +44,18 @@ namespace opendeck::firmware::io::outputs
          * @brief Clears the local tick counts and returns all rates to the lit phase.
          *
          * Each rate stays lit until its full toggle interval has elapsed.
+         *
+         * @return The lit phase for every timed rate.
          */
-        void reset()
+        Changes reset()
         {
             _ticks.fill(0);
             _phase.fill(true);
+
+            Changes changes;
+            changes.fill(true);
+
+            return changes;
         }
 
         /**

@@ -5,6 +5,7 @@
 
 #include "firmware/src/io/outputs/basic/instance/impl/basic_outputs.h"
 #include "firmware/src/signaling/signaling.h"
+#include "firmware/src/io/outputs/shared/midi_matcher.h"
 #include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/util/configurable/configurable.h"
 
@@ -180,28 +181,11 @@ BasicOutputs::BasicOutputs(Hwa& hwa, Database& database)
                 return;
             }
 
-            switch (signal.source)
+            if (const auto message = MidiMatcher::local_message(signal))
             {
-            case signaling::IoEventSource::Switch:
-            case signaling::IoEventSource::Analog:
-            case signaling::IoEventSource::AnalogSwitch:
-            case signaling::IoEventSource::Encoder:
-                break;
-
-            default:
-                return;
+                const zmisc::LockGuard lock(_state_mutex);
+                apply_mapper_result(_mapper.midi_result(*message, signaling::SignalDirection::Out));
             }
-
-            const zmisc::LockGuard lock(_state_mutex);
-
-            apply_mapper_result(_mapper.midi_result(
-                {
-                    .type    = signal.message,
-                    .channel = signal.channel,
-                    .data1   = signal.index,
-                    .data2   = signal.value,
-                },
-                signaling::SignalDirection::Out));
         });
 
     signaling::subscribe<signaling::InternalProgram>(

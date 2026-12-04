@@ -34,6 +34,10 @@ OpenDeck supports the following peripherals:
 * Potentiometers
 * FSRs (force-sensitive resistors)
 
+### LED strips
+
+* [WS2812-compatible RGB LED strips](https://github.com/shanteacontrols/OpenDeck/wiki/LED-strips) controllable via MIDI and OSC
+
 ### Displays
 
 * [Nextion HMI](https://nextion.tech/) touchscreen displays

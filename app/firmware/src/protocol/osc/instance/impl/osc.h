@@ -253,12 +253,11 @@ namespace opendeck::firmware::protocol::osc
         /**
          * @brief Dispatches one decoded OSC message.
          *
-         * @param address OSC address pattern.
-         * @param value Integer argument value.
+         * @param message Parsed OSC address and arguments.
          *
          * @return `true` when the message matched a supported command.
          */
-        bool handle_message(std::string_view address, int32_t value);
+        bool handle_message(const OscMessageView& message);
 
         /**
          * @brief Serves SysEx configuration reads for OSC settings.

@@ -50,6 +50,7 @@ namespace opendeck::firmware::sys
             BasicOutputs,
             I2c,
             Touchscreen,
+            Strips,
             Count
         };
 
@@ -142,6 +143,20 @@ namespace opendeck::firmware::sys
                 Global,
                 ActivationId,
                 Reserved2,
+                ControlType,
+                ActivationValue,
+                Channel,
+                Count
+            };
+
+            /**
+             * @brief Identifies addressable strip configuration sections.
+             */
+            enum class Strips : uint8_t
+            {
+                TestColor,
+                Global,
+                ActivationId,
                 ControlType,
                 ActivationValue,
                 Channel,

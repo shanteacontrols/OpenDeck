@@ -5,7 +5,7 @@
 
 /**
  * @file
- * @brief OpenDeck v7 multi-value MIDI mapping for outputs.
+ * @brief Multi-value MIDI mapping for outputs.
  */
 
 #pragma once
@@ -35,7 +35,8 @@ namespace opendeck::firmware::io::outputs
         Blue,
         Magenta,
         Cyan,
-        White
+        White,
+        Custom    ///< SysEx readback for an RGB color outside the MIDI palette.
     };
 
     /** @brief Color, brightness, and pulse rate selected by one multi-value Note or CC. */
@@ -47,7 +48,7 @@ namespace opendeck::firmware::io::outputs
     };
 
     /**
-     * @brief Decodes the v7 palette shared by incoming and local MIDI controls.
+     * @brief Decodes the palette shared by incoming and local MIDI controls.
      *
      * @param value Note velocity or CC value.
      * @return Values 0–15 select off. Each subsequent 16-value color group contains

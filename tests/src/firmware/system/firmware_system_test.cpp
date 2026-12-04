@@ -10,6 +10,7 @@
 #endif
 #include "tests/shared/helpers/misc.h"
 #include "firmware/src/database/shared/layout.h"
+#include "firmware/src/global/midi_program.h"
 #include "firmware/src/io/analog/shared/common.h"
 #include "firmware/src/io/digital/encoders/shared/common.h"
 #include "firmware/src/io/digital/switches/shared/common.h"
@@ -20,6 +21,7 @@
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l4cx/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l5cx/shared/common.h"
 #include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/protocol/midi/shared/common.h"
 #include "firmware/src/protocol/osc/shared/common.h"
@@ -118,6 +120,93 @@ namespace
     };
 }    // namespace
 
+TEST_F(SystemTest, InitializesRegisteredStripHandler)
+{
+    auto* strips = _system._hwa.io().at(static_cast<size_t>(io::Io::Strips));
+    ASSERT_EQ(strips, &_system._hwa._builder_strips.instance());
+
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_STRIPS
+    ASSERT_TRUE(_system._hwa.database().init(_database_handlers));
+    EXPECT_CALL(_system._hwa._builder_strips._hwa, write(_)).Times(2).WillRepeatedly(Return(true));
+    EXPECT_CALL(_system._hwa._builder_strips._hwa, init())
+        .WillOnce(::testing::Return(true))
+        .WillOnce(::testing::Return(false));
+    EXPECT_TRUE(strips->init());
+#endif
+    EXPECT_FALSE(strips->init());
+}
+
+#if defined(CONFIG_PROJECT_TARGET_SUPPORT_STRIPS) && defined(CONFIG_PROJECT_TARGET_SUPPORT_OSC)
+TEST_F(SystemTest, OscStripPacketReplacesMidiPulseAndUpdatesOnePixel)
+{
+    using namespace protocol::osc;
+    using namespace zlibs::utils::midi::midi1;
+    using Section      = database::Config::Section::Strips;
+    using StripSetting = io::outputs::strips::Setting;
+    if (CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH < 2)
+    {
+        GTEST_SKIP() << "Requires two configurable pixels";
+    }
+
+    auto& db     = _system._hwa.database();
+    auto& strips = _system._hwa._builder_strips;
+    auto& osc    = _system._hwa._builder_osc;
+    ASSERT_TRUE(db.init(_database_handlers));
+    ASSERT_TRUE(db.update(Section::Global, StripSetting::ChainLength, 2));
+    ASSERT_TRUE(db.update(Section::Global, StripSetting::PulseWithMidiClock, 1));
+    ASSERT_TRUE(db.update(Section::ControlType, 0, io::outputs::ControlType::MidiInCcMultiVal));
+    ASSERT_TRUE(db.update(Section::Channel, 0, 1));
+    ASSERT_TRUE(db.update(Section::ActivationId, 0, 7));
+    ASSERT_TRUE(db.update(Section::ControlType, 1, io::outputs::ControlType::Static));
+    EXPECT_CALL(strips._hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(strips._hwa, write(_)).Times(4).WillRepeatedly(Return(true));
+    ASSERT_TRUE(strips.instance().init());
+    io::Base::resume();
+
+    // Put pixel 0 in the dark phase of its 12-tick pulse.
+    const auto ticks = [](size_t count)
+    {
+        for (size_t i = 0; i < count; i++)
+        {
+            ASSERT_TRUE(signaling::publish(signaling::UmpSignal{ .direction = signaling::SignalDirection::In, .packet = timing_clock(0) }));
+        }
+        ASSERT_TRUE(zlibs::utils::signaling::drain());
+    };
+    ASSERT_TRUE(signaling::publish(signaling::UmpSignal{ .direction = signaling::SignalDirection::In, .packet = control_change(0, 0, 7, 105) }));
+    ticks(12);
+
+    struct k_sem written;
+    k_sem_init(&written, 0, 1);
+    EXPECT_CALL(strips._hwa, write(_)).WillOnce([&](std::span<led_rgb> pixels)
+                                                {
+                                                    using Rgb = std::array<uint8_t, 3>;
+                                                    std::vector<Rgb> frame;
+                                                    for (const auto& pixel : pixels)
+                                                    {
+                                                        frame.push_back({ pixel.r, pixel.g, pixel.b });
+                                                    }
+                                                    EXPECT_THAT(frame, ::testing::ElementsAre(Rgb{ 62, 62, 63 }, Rgb{ 255, 255, 255 }));
+                                                    k_sem_give(&written);
+                                                    return true;
+                                                });
+
+    PacketBuffer packet = {};
+    const auto   size   = make_packet(packet, "/opendeck/strip/0", OscInt32{ 123 }, OscInt32{ 124 }, OscInt32{ 125 }, OscInt32{ 50 });
+    ASSERT_TRUE(size);
+    osc._hwa.push_received(std::span(packet).first(*size), {});
+    ASSERT_TRUE(osc.instance().init());
+    const auto result = k_sem_take(&written, K_MSEC(1000));
+    EXPECT_TRUE(osc.instance().deinit());
+    ASSERT_EQ(result, 0);
+
+    ASSERT_TRUE(signaling::publish(signaling::OscStripSignal{ .index = 2, .brightness = 100 }));
+    ticks(24);
+    uint16_t color = 0;
+    ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.get(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::TestColor), 0, color));
+    EXPECT_EQ(color, static_cast<uint16_t>(io::outputs::MidiColor::Custom));
+}
+#endif
+
 TEST_F(SystemTest, FirstBootDatabaseInitializationCompletesComponentInitialization)
 {
     size_t init_complete_cnt = 0;
@@ -189,6 +278,12 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
         }
 
         verify_common(expected_signature, database::Config::CommonSetting::Uid);
+
+        using StripSetting = io::outputs::strips::Setting;
+        verify(0, database::Config::Section::Strips::Global, StripSetting::PulseWithMidiClock);
+        verify(0, database::Config::Section::Strips::Global, StripSetting::UseStartupAnimation);
+        verify(0, database::Config::Section::Strips::Global, StripSetting::UseMidiProgramOffset);
+        verify(CONFIG_PROJECT_TARGET_STRIP_DEFAULT_LENGTH, database::Config::Section::Strips::Global, StripSetting::ChainLength);
 
         for (int i = 0; i < static_cast<uint8_t>(protocol::midi::Setting::Count); i++)
         {
@@ -630,6 +725,386 @@ TEST_F(SystemTest, ProgramIndicatedOnStartup)
 }
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_CONFIG_INTERFACE_USB_MIDI
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_STRIPS
+TEST_F(SystemTest, MidiMessagesWriteOneStripFrameForAllMatchingPixels)
+{
+    using Section = database::Config::Section::Strips;
+    using Setting = io::outputs::strips::Setting;
+    using Control = io::outputs::ControlType;
+    using Rgb     = std::array<uint8_t, 3>;
+    if (CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH < 3)
+    {
+        GTEST_SKIP() << "Requires three configurable pixels";
+    }
+
+    auto& db     = _system._hwa.database();
+    auto& strips = _system._hwa._builder_strips;
+    ASSERT_TRUE(db.init(_database_handlers));
+    ASSERT_TRUE(db.update(Section::Global, Setting::ChainLength, 3));
+    ASSERT_TRUE(db.update(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::UseGlobalChannel, 1));
+    ASSERT_TRUE(db.update(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::GlobalChannel, 3));
+
+    for (size_t i = 0; i < 3; i++)
+    {
+        ASSERT_TRUE(db.update(Section::ActivationId, i, 7));
+        ASSERT_TRUE(db.update(Section::Channel, i, 1));
+        ASSERT_TRUE(db.update(Section::ControlType, i, i == 1 ? Control::LocalNoteSingleVal : Control::MidiInCcMultiVal));
+    }
+    ASSERT_TRUE(db.update(Section::ActivationValue, 1, 127));
+
+    EXPECT_CALL(strips._hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(strips._hwa, write(_)).Times(2).WillRepeatedly(Return(true));
+    ASSERT_TRUE(strips.instance().init());
+    io::Base::resume();
+
+    struct k_sem frame_written;
+    k_sem_init(&frame_written, 0, 1);
+    std::vector<Rgb> frame;
+    EXPECT_CALL(strips._hwa, write(_)).Times(4).WillRepeatedly([&](std::span<led_rgb> pixels)
+                                                               {
+                                                                   frame.clear();
+                                                                   for (auto& pixel : pixels)
+                                                                   {
+                                                                       frame.push_back({ pixel.r, pixel.g, pixel.b });
+                                                                       pixel = {};    // Zephyr drivers may overwrite the transfer buffer.
+                                                                   }
+                                                                   k_sem_give(&frame_written);
+                                                                   return true;
+                                                               });
+
+    const Rgb off   = {};
+    const Rgb red   = { 128, 0, 0 };
+    const Rgb white = { 255, 255, 255 };
+
+    // CC value 29 selects steady red at half brightness. Only the incoming bindings respond.
+    ASSERT_TRUE(signaling::publish(signaling::UmpSignal{
+        .direction = signaling::SignalDirection::In,
+        .packet    = zlibs::utils::midi::midi1::control_change(0, 2, 7, 29),
+    }));
+    ASSERT_EQ(0, k_sem_take(&frame_written, K_MSEC(500)));
+    EXPECT_EQ(frame, (std::vector<Rgb>{ red, off, red }));
+
+    signaling::MidiIoSignal local_note = {
+        .source  = signaling::IoEventSource::Switch,
+        .channel = 3,
+        .index   = 7,
+        .value   = 127,
+        .message = protocol::midi::MessageType::NoteOn,
+    };
+    ASSERT_TRUE(signaling::publish(local_note));
+    ASSERT_EQ(0, k_sem_take(&frame_written, K_MSEC(500)));
+    EXPECT_EQ(frame, (std::vector<Rgb>{ red, white, red }));
+
+    ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.set(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::Global), static_cast<size_t>(Setting::ChainLength), 2));
+    ASSERT_EQ(0, k_sem_take(&frame_written, K_MSEC(500)));
+    EXPECT_EQ(frame, std::vector<Rgb>(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off));
+
+    local_note.message = protocol::midi::MessageType::NoteOff;
+    local_note.value   = 0;
+    ASSERT_TRUE(signaling::publish(local_note));
+    ASSERT_EQ(0, k_sem_take(&frame_written, K_MSEC(500)));
+    EXPECT_EQ(frame, (std::vector<Rgb>{ off, off }));
+}
+
+namespace
+{
+    class StripFrameTest : public SystemTest
+    {
+        protected:
+        using Section = database::Config::Section::Strips;
+        using Setting = io::outputs::strips::Setting;
+        using Control = io::outputs::ControlType;
+        using Rgb     = std::array<uint8_t, 3>;
+        using Frame   = std::vector<Rgb>;
+
+        void SetUp() override
+        {
+            SystemTest::SetUp();
+            if (CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH < 2)
+            {
+                GTEST_SKIP() << "Requires two configurable pixels";
+            }
+            ASSERT_TRUE(db.init(_database_handlers));
+            ASSERT_TRUE(db.update(Section::Global, Setting::ChainLength, 2));
+            EXPECT_CALL(strips._hwa, init()).WillOnce(Return(true));
+            EXPECT_CALL(strips._hwa, write(_)).WillRepeatedly([this](std::span<led_rgb> pixels)
+                                                              {
+                                                                  auto& frame = frames.emplace_back();
+                                                                  for (const auto& pixel : pixels)
+                                                                  {
+                                                                      frame.push_back({ pixel.r, pixel.g, pixel.b });
+                                                                  }
+                                                                  return true;
+                                                              });
+            io::Base::resume();
+        }
+
+        void TearDown() override
+        {
+            MidiProgram.set_offset(previous_offset);
+            ASSERT_TRUE(zlibs::utils::signaling::drain());
+            SystemTest::TearDown();
+        }
+
+        void send(const midi_ump& packet, size_t count = 1)
+        {
+            for (size_t i = 0; i < count; i++)
+            {
+                ASSERT_TRUE(signaling::publish(signaling::UmpSignal{ .direction = signaling::SignalDirection::In, .packet = packet }));
+            }
+            ASSERT_TRUE(zlibs::utils::signaling::drain());
+        }
+
+        static constexpr Rgb          off    = {};
+        static constexpr Rgb          white  = { 255, 255, 255 };
+        database::Admin&              db     = _system._hwa.database();
+        io::outputs::strips::Builder& strips = _system._hwa._builder_strips;
+        std::vector<Frame>            frames;
+        const uint8_t                 previous_offset = MidiProgram.offset();
+    };
+}    // namespace
+
+TEST_F(StripFrameTest, FailedStartupClearRetriesTheFullStrip)
+{
+    EXPECT_CALL(strips._hwa, write(_)).WillOnce(Return(false)).RetiresOnSaturation();
+    EXPECT_FALSE(strips.instance().init());
+    EXPECT_THAT(frames, ::testing::ElementsAre(Frame(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off)));
+}
+
+TEST_F(StripFrameTest, ExtendingChainTurnsOffExistingAndNewPixels)
+{
+    ASSERT_TRUE(db.update(Section::Global, Setting::ChainLength, 1));
+    ASSERT_TRUE(db.update(Section::ControlType, 0, Control::Static));
+    ASSERT_TRUE(db.update(Section::ControlType, 1, Control::Static));
+    ASSERT_TRUE(strips.instance().init());
+    ASSERT_THAT(frames, ::testing::ElementsAre(Frame(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off), Frame{ white }));
+
+    frames.clear();
+    ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.set(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::Global), static_cast<size_t>(Setting::ChainLength), 2));
+    EXPECT_THAT(frames, ::testing::ElementsAre(Frame(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off)));
+}
+
+TEST_F(StripFrameTest, RetryingFailedResizeClearsTheBoardMaximumOnce)
+{
+    ASSERT_TRUE(strips.instance().init());
+    frames.clear();
+    auto set_length = [&](uint16_t length)
+    {
+        return ConfigHandler.set(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::Global), static_cast<size_t>(Setting::ChainLength), length);
+    };
+
+    EXPECT_CALL(strips._hwa, write(_)).WillOnce(Return(false)).RetiresOnSaturation();
+    EXPECT_EQ(sys::Config::Status::ErrorWrite, set_length(1));
+    EXPECT_EQ(2, db.read(Section::Global, Setting::ChainLength));
+
+    ASSERT_EQ(sys::Config::Status::Ack, set_length(1));
+    ASSERT_EQ(sys::Config::Status::Ack, set_length(1));
+    EXPECT_THAT(frames, ::testing::ElementsAre(Frame(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off)));
+}
+
+TEST_F(StripFrameTest, PulseUpdatesOneFramePerEdgeAndRestoresStoredColor)
+{
+    using namespace zlibs::utils::midi::midi1;
+    ASSERT_TRUE(db.update(Section::Global, Setting::PulseWithMidiClock, 1));
+    for (size_t i = 0; i < 2; i++)
+    {
+        ASSERT_TRUE(db.update(Section::ControlType, i, Control::MidiInCcMultiVal));
+        ASSERT_TRUE(db.update(Section::Channel, i, 1));
+        ASSERT_TRUE(db.update(Section::ActivationId, i, 7));
+    }
+    ASSERT_TRUE(strips.instance().init());
+    frames.clear();
+    const Frame lit(2, Rgb{ 0, 128, 128 });    // CC 105 selects half-bright cyan and a 12-tick pulse.
+    const Frame dark(2, off);
+
+    send(control_change(0, 0, 7, 105));
+    send(timing_clock(0), 11);
+    EXPECT_THAT(frames, ::testing::ElementsAre(lit));
+    send(timing_clock(0));
+    send(start(0));
+    send(timing_clock(0), 12);
+    EXPECT_THAT(frames, ::testing::ElementsAre(lit, dark, lit, dark));
+
+    ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.set(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::Global), static_cast<size_t>(Setting::PulseWithMidiClock), 0));
+    send(timing_clock(0), 24);
+    EXPECT_THAT(frames, ::testing::ElementsAre(lit, dark, lit, dark, lit));
+}
+
+TEST_F(StripFrameTest, ProgramAndPresetIndicatorsUseTheConfiguredOffset)
+{
+    using namespace zlibs::utils::midi::midi1;
+    MidiProgram.set_offset(1);
+    ASSERT_TRUE(db.update(Section::Global, Setting::UseMidiProgramOffset, 1));
+    ASSERT_TRUE(db.update(Section::ControlType, 0, Control::Preset));
+    ASSERT_TRUE(db.update(Section::ControlType, 1, Control::PcSingleVal));
+    ASSERT_TRUE(db.update(Section::ActivationId, 0, 127));
+    ASSERT_TRUE(db.update(Section::ActivationId, 1, 127));
+    ASSERT_TRUE(db.update(Section::Channel, 1, 3));
+    ASSERT_TRUE(strips.instance().init());
+    ASSERT_THAT(frames, ::testing::ElementsAre(Frame(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off), Frame({ white, off })));
+    frames.clear();
+    send(program_change(0, 1, 0));
+    EXPECT_TRUE(frames.empty());
+    send(program_change(0, 2, 0));
+    ASSERT_TRUE(signaling::publish(signaling::InternalProgram{ .channel = 3, .index = 1 }));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    EXPECT_THAT(frames, ::testing::ElementsAre(Frame({ white, white }), Frame({ white, off })));
+}
+
+TEST_F(StripFrameTest, StartupAnimationFinishesOnPresetAndStaticIndicators)
+{
+    ASSERT_TRUE(db.update(Section::ControlType, 0, Control::Static));
+    ASSERT_TRUE(db.update(Section::ControlType, 1, Control::Preset));
+    ASSERT_TRUE(db.update(Section::ActivationId, 1, 0));
+    ASSERT_TRUE(db.update(Section::Global, Setting::UseStartupAnimation, 1));
+    ASSERT_TRUE(strips.instance().init());
+    EXPECT_THAT(frames, ::testing::ElementsAre(Frame(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, off), Frame(2, Rgb{ 64, 0, 0 }), Frame(2, Rgb{ 0, 64, 0 }), Frame(2, Rgb{ 0, 0, 64 }), Frame(2, white)));
+
+    ASSERT_TRUE(db.update(Section::ActivationId, 1, 1));
+    frames.clear();
+    ASSERT_TRUE(signaling::publish(signaling::SystemSignal{ .system_event = signaling::SystemEvent::PresetChanged, .value = db.current_preset() }));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    EXPECT_THAT(frames, ::testing::ElementsAre(Frame({ white, off })));
+}
+
+TEST_F(SystemTest, StripTestColorWritesAndReadsTheLivePaletteViaSysEx)
+{
+    using Section = sys::Config::Section::Strips;
+    auto& hwa     = _system._hwa._builder_strips._hwa;
+    ON_CALL(hwa, init()).WillByDefault(Return(true));
+    ON_CALL(hwa, write(_)).WillByDefault(Return(true));
+    init_initialized_system();
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::Global, io::outputs::strips::Setting::ChainLength, 1));
+
+    constexpr std::array<std::array<uint8_t, 3>, 8> rgb = { {
+        { 0, 0, 0 },
+        { 255, 0, 0 },
+        { 0, 255, 0 },
+        { 255, 255, 0 },
+        { 0, 0, 255 },
+        { 255, 0, 255 },
+        { 0, 255, 255 },
+        { 255, 255, 255 },
+    } };
+    for (size_t color = 0; color < rgb.size(); color++)
+    {
+        EXPECT_CALL(hwa, write(_)).WillOnce([&](std::span<led_rgb> pixels)
+                                            {
+                                                EXPECT_EQ(pixels.size(), 1);
+                                                const auto& pixel = pixels.front();
+                                                EXPECT_EQ(rgb[color], (std::array<uint8_t, 3>{ pixel.r, pixel.g, pixel.b }));
+                                                return true;
+                                            });
+        ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::TestColor, 0, color));
+        EXPECT_EQ(color, _helper.database_read_from_system_via_sysex(Section::TestColor, 0));
+    }
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::TestColor, 0, rgb.size()));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::TestColor, 1, 2));
+    EXPECT_CALL(hwa, write(_)).WillOnce(Return(false));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::TestColor, 0, 1));
+    EXPECT_EQ(7, _helper.database_read_from_system_via_sysex(Section::TestColor, 0));
+
+    EXPECT_CALL(hwa, write(_)).WillOnce(Return(true));
+    ASSERT_TRUE(signaling::publish(signaling::OscStripSignal{ .index = 0, .red = 123, .green = 124, .blue = 125, .brightness = 50 }));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    EXPECT_EQ(static_cast<uint16_t>(io::outputs::MidiColor::Custom), _helper.database_read_from_system_via_sysex(Section::TestColor, 0));
+}
+
+TEST_F(SystemTest, StripSettingsAndReportedLengthFollowThePreset)
+{
+    using Section = sys::Config::Section::Strips;
+    using Setting = io::outputs::strips::Setting;
+    init_initialized_system();
+
+    auto check_length = [&](uint16_t expected)
+    {
+        ASSERT_EQ(expected, _helper.database_read_from_system_via_sysex(Section::Global, Setting::ChainLength));
+        EXPECT_EQ(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, _helper.database_read_from_system_via_sysex(Section::Global, Setting::MaxChainLength));
+        const auto response = _helper.send_raw_sysex_to_stub({ 0xF0, 0x00, 0x53, 0x43, 0x00, 0x00, SYSEX_CR_MAX_COMPONENTS, 0xF7 });
+        ASSERT_EQ(20, response.size());    // Seven header bytes, six 14-bit counts and the terminator.
+        EXPECT_EQ(expected, util::Conversion::Merge14Bit(response[17], response[18]).value());
+    };
+    check_length(CONFIG_PROJECT_TARGET_STRIP_DEFAULT_LENGTH);
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::ChainLength, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::ChainLength, 0));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::ChainLength, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH + 1));
+    check_length(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH);
+
+    for (auto setting : { Setting::PulseWithMidiClock, Setting::UseStartupAnimation, Setting::UseMidiProgramOffset })
+    {
+        ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::Global, setting, 1));
+        EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, setting, 2));
+        EXPECT_EQ(1, _helper.database_read_from_system_via_sysex(Section::Global, setting));
+    }
+
+    auto& db = _system._hwa.database();
+    if (db.supported_presets() > 1)
+    {
+        ASSERT_TRUE(db.set_preset(1));
+        check_length(CONFIG_PROJECT_TARGET_STRIP_DEFAULT_LENGTH);
+        EXPECT_EQ(0, _helper.database_read_from_system_via_sysex(Section::Global, Setting::PulseWithMidiClock));
+        ASSERT_TRUE(db.set_preset(0));
+        check_length(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH);
+    }
+}
+
+TEST_F(SystemTest, StripBulkMappingsCoverCapacityWithOneActivePixel)
+{
+    using Section = sys::Config::Section::Strips;
+    using namespace zlibs::utils::sysex_conf;
+    init_initialized_system();
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::Global, io::outputs::strips::Setting::ChainLength, 1));
+
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, io::outputs::strips::Setting::MaxChainLength, 1));
+    EXPECT_EQ(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, _helper.database_read_from_system_via_sysex(Section::Global, io::outputs::strips::Setting::MaxChainLength));
+
+    constexpr size_t last_pixel = CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH - 1;
+    constexpr size_t last_part  = last_pixel / PARAMS_PER_MESSAGE;
+    constexpr size_t part_size  = last_pixel % PARAMS_PER_MESSAGE + 1;
+    EXPECT_EQ(last_pixel % 128, _helper.database_read_from_system_via_sysex(Section::ActivationId, last_pixel));
+    EXPECT_EQ(127, _helper.database_read_from_system_via_sysex(Section::ActivationValue, last_pixel));
+    EXPECT_EQ(static_cast<uint16_t>(io::outputs::ControlType::MidiInNoteMultiVal),
+              _helper.database_read_from_system_via_sysex(Section::ControlType, last_pixel));
+
+    auto get                                        = _helper.generate_sysex_get_req(Section::Channel, 0);
+    get[static_cast<size_t>(ByteOrder::PartByte)]   = last_part;
+    get[static_cast<size_t>(ByteOrder::AmountByte)] = static_cast<uint8_t>(Amount::All);
+
+    auto set                                      = get;
+    set[static_cast<size_t>(ByteOrder::WishByte)] = static_cast<uint8_t>(Wish::Set);
+    set.resize(static_cast<size_t>(ByteOrder::IndexByte));
+    for (size_t i = 0; i < part_size; ++i)
+    {
+        set.push_back(0);
+        set.push_back(17);
+    }
+    set.push_back(0xF7);
+    ASSERT_EQ(sys::Config::Status::Ack, _helper.send_raw_sysex_to_stub(set).at(static_cast<size_t>(ByteOrder::StatusByte)));
+
+    const auto response = _helper.send_raw_sysex_to_stub(get);
+    ASSERT_EQ(get.size() + part_size * BYTES_PER_VALUE, response.size());
+    EXPECT_EQ(sys::Config::Status::Ack, response.at(static_cast<size_t>(ByteOrder::StatusByte)));
+    EXPECT_EQ(17, _helper.database_read_from_system_via_sysex(Section::Channel, last_pixel));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Channel, last_pixel + 1, 1));
+}
+#else
+TEST_F(SystemTest, StripBlockHasZeroPixelsOnTargetWithoutStrips)
+{
+    init_initialized_system();
+    const auto counts = _helper.send_raw_sysex_to_stub({ 0xF0, 0x00, 0x53, 0x43, 0x00, 0x00, SYSEX_CR_MAX_COMPONENTS, 0xF7 });
+    ASSERT_EQ(20, counts.size());
+    EXPECT_EQ(0, util::Conversion::Merge14Bit(counts[17], counts[18]).value());
+
+    const auto global_request  = _helper.generate_sysex_get_req(sys::Config::Section::Strips::Global, io::outputs::strips::Setting::ChainLength);
+    const auto global_response = _helper.send_raw_sysex_to_stub(global_request);
+    EXPECT_EQ(sys::Config::Status::ErrorNotSupported, global_response.at(static_cast<size_t>(zlibs::utils::sysex_conf::ByteOrder::StatusByte)));
+
+    auto       request  = _helper.generate_sysex_get_req(sys::Config::Section::Strips::Channel, 0);
+    const auto response = _helper.send_raw_sysex_to_stub(request);
+    ASSERT_EQ(sys::Config::Status::ErrorIndex, response.at(static_cast<size_t>(zlibs::utils::sysex_conf::ByteOrder::StatusByte)));
+}
+#endif
+
 TEST_F(SystemTest, SerialNumberCustomRequestReturnsHwaSerial)
 {
     init_initialized_system();

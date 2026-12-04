@@ -47,6 +47,12 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
     )
 endif()
 
+if(CONFIG_PROJECT_TARGET_SUPPORT_STRIPS)
+    opendeck_test_add_modules(
+        opendeck_firmware_io_outputs_strips "app/firmware/src/io/outputs/strips"
+    )
+endif()
+
 if(CONFIG_PROJECT_TARGET_SUPPORT_TOUCHSCREEN)
     opendeck_test_add_modules(
         opendeck_firmware_io_touchscreen "app/firmware/src/io/touchscreen"

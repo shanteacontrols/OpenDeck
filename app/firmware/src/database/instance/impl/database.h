@@ -291,6 +291,18 @@ namespace opendeck::firmware::database
         }
 
         /**
+         * @brief Maps a strip section to its preset database block.
+         *
+         * @param section Strip section selector.
+         *
+         * @return Strip database block.
+         */
+        static constexpr Config::Block block([[maybe_unused]] Config::Section::Strips section)
+        {
+            return Config::Block::Strips;
+        }
+
+        /**
          * @brief Maps an I2c section enum to its containing database block.
          *
          * @param section I2c section selector.

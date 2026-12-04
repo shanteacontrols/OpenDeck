@@ -59,6 +59,10 @@ namespace
             static_cast<uint8_t>(sys::Config::Section::BasicOutputs::TestPulse),
         },
         SkipBackupSection{
+            static_cast<uint8_t>(sys::Config::Block::Strips),
+            static_cast<uint8_t>(sys::Config::Section::Strips::TestColor),
+        },
+        SkipBackupSection{
             static_cast<uint8_t>(sys::Config::Block::Global),
             static_cast<uint8_t>(sys::Config::Section::Global::ConfigUnlock),
         },
@@ -898,6 +902,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         custom_response.append(analog::Collection::size());
         custom_response.append(outputs::basic::Collection::size());
         custom_response.append(touchscreen::Collection::size());
+        custom_response.append(_system._hwa.database().read(database::Config::Section::Strips::Global, outputs::strips::Setting::ChainLength));
     }
     break;
 

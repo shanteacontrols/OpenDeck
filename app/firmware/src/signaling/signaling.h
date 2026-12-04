@@ -119,6 +119,18 @@ namespace opendeck::firmware::signaling
     };
 
     /**
+     * @brief Sets the steady RGB color and percentage brightness of one strip pixel from OSC.
+     */
+    struct OscStripSignal
+    {
+        size_t  index      = 0;
+        uint8_t red        = 0;
+        uint8_t green      = 0;
+        uint8_t blue       = 0;
+        uint8_t brightness = 0;
+    };
+
+    /**
      * @brief Identifies a decoded APDS9960 gesture direction.
      */
     enum class OscSensorApds9960Gesture : uint8_t
@@ -571,6 +583,7 @@ namespace opendeck::firmware::signaling
             []()
             {
                 SignalRegistry<OscIoSignal>::instance().clear();
+                SignalRegistry<OscStripSignal>::instance().clear();
                 SignalRegistry<OscSensorSignal>::instance().clear();
                 SignalRegistry<MidiIoSignal>::instance().clear();
                 SignalRegistry<InternalProgram>::instance().clear();

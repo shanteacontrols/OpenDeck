@@ -1,6 +1,14 @@
+#include <zephyr/dt-bindings/dma/rpi-pico-dma-rp2350.h>
+#include <zephyr/dt-bindings/led/led.h>
 #include <zephyr/dt-bindings/pinctrl/rpi-pico-rp2350a-pinctrl.h>
 
 &pinctrl {
+    ws2812_default: ws2812-default {
+        group1 {
+            pinmux = <PIO0_P18>;
+        };
+    };
+
     uart1_touchscreen_default: uart1_touchscreen_default {
         group1 {
             pinmux = <UART1_TX_P4>;
@@ -68,5 +76,32 @@
         zephyr,reference = "ADC_REF_INTERNAL";
         zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
         zephyr,resolution = <12>;
+    };
+};
+
+&dma {
+    status = "okay";
+};
+
+&pio0 {
+    status = "okay";
+
+    pio0_ws2812: pio-ws2812 {
+        compatible = "worldsemi,ws2812-rpi_pico-pio";
+        pinctrl-0 = <&ws2812_default>;
+        pinctrl-names = "default";
+        /* At 781250 bits/s, zero is high for 320 ns and one for 640 ns. */
+        bit-waveform = <2 2 4>;
+
+        /omit-if-no-ref/ strip0: ws2812 {
+            gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
+            chain-length = <128>;
+            dmas = <&dma 0 RPI_PICO_DMA_SLOT_PIO0_TX0 0>;
+            dma-names = "tx";
+            frequency = <781250>;
+            /* DMA completes before the PIO TX FIFO drains. Allow a full latch afterward. */
+            reset-delay = <600>;
+            color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        };
     };
 };

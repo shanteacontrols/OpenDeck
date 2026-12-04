@@ -41,6 +41,11 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
     list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_outputs_basic)
 endif()
 
+if(CONFIG_PROJECT_TARGET_SUPPORT_STRIPS)
+    add_subdirectory(src/io/outputs/strips)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_outputs_strips)
+endif()
+
 if(CONFIG_PROJECT_TARGET_SUPPORT_TOUCHSCREEN)
     add_subdirectory(src/io/touchscreen)
     list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_touchscreen)

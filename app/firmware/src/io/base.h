@@ -25,6 +25,7 @@ namespace opendeck::firmware::io
         I2c,
         Touchscreen,
         Indicators,
+        Strips,
         Count
     };
 

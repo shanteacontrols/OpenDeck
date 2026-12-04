@@ -748,6 +748,12 @@ namespace opendeck::tests
             return opendeck::firmware::sys::Config::Block::BasicOutputs;
         }
 
+        /** @brief Maps a strip section enum to its SysEx configuration block. */
+        static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Strips)
+        {
+            return opendeck::firmware::sys::Config::Block::Strips;
+        }
+
         /** @brief Maps an I2C section enum to its SysEx configuration block. */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::I2c)
         {

@@ -402,6 +402,51 @@ TEST_F(OscProtocolTest, ReceivesOutputCommand)
     EXPECT_EQ(signals.front().direction, signaling::SignalDirection::In);
 }
 
+TEST_F(OscProtocolTest, ReceivesStripCommandsWithFourIntegerArguments)
+{
+    using namespace protocol::osc;
+    publish_network_identity();
+
+    std::vector<signaling::OscStripSignal> pixels;
+    signaling::subscribe<signaling::OscStripSignal>(
+        [&](const signaling::OscStripSignal& signal)
+        {
+            pixels.push_back(signal);
+        });
+
+    const auto queue = [&](std::string_view address, const auto&... args)
+    {
+        PacketBuffer packet = {};
+        const auto   size   = make_packet(packet, address, args...);
+        ASSERT_TRUE(size);
+        _hwa.push_received(packet_span(packet, *size), endpoint(192, 168, 1, 10, 50000));
+    };
+
+    queue("/opendeck/strip/0", OscInt32{ 1 }, OscInt32{ 2 }, OscInt32{ 3 });
+    queue("/opendeck/strip/0", OscInt32{ 1 }, OscInt32{ 2 }, OscInt32{ 3 }, OscFloat32{ 0.5F });
+    queue("/opendeck/strip/0", OscInt32{ 1 }, OscInt32{ 2 }, OscInt32{ 3 }, OscInt32{ 4 }, OscInt32{ 5 });
+    queue("/opendeck/strip/5", OscInt32{ 255 }, OscInt32{ 64 }, OscInt32{ 9 }, OscInt32{ 50 });
+    queue("/opendeck/strip/0", OscInt32{ -1 }, OscInt32{ 256 }, OscInt32{ 0 }, OscInt32{ 101 });
+
+    // Wait for a subsequent command so rejected packets need no timeout.
+    RawIoCollector collector;
+    queue("/opendeck/output/0", OscInt32{ 0 });
+    ASSERT_TRUE(_osc.init());
+    ASSERT_TRUE(wait_for_raw_io(collector, 1));
+
+    ASSERT_EQ(pixels.size(), 2U);
+    EXPECT_EQ(pixels[0].index, 5U);
+    EXPECT_EQ(pixels[0].red, 255);
+    EXPECT_EQ(pixels[0].green, 64);
+    EXPECT_EQ(pixels[0].blue, 9);
+    EXPECT_EQ(pixels[0].brightness, 50);
+    EXPECT_EQ(pixels[1].index, 0U);
+    EXPECT_EQ(pixels[1].red, 0);
+    EXPECT_EQ(pixels[1].green, 255);
+    EXPECT_EQ(pixels[1].blue, 0);
+    EXPECT_EQ(pixels[1].brightness, 100);
+}
+
 TEST_F(OscProtocolTest, DiscoveryResponseUsesConfiguredDestinationPort)
 {
     publish_network_identity();

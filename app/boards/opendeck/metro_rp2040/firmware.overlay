@@ -53,10 +53,14 @@
         mode = "pwm";
         pwms =
             <&pwm 8 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
-            <&pwm 9 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
+            <&pwm 12 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
             <&pwm 10 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
-            <&pwm 11 PWM_MSEC(1) PWM_POLARITY_NORMAL>,
-            <&pwm 12 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+            <&pwm 11 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+    };
+
+    opendeck_strips: opendeck-strips {
+        compatible = "opendeck,strips";
+        strip = <&strip0>;
     };
 
     opendeck_i2c: opendeck-i2c {
@@ -85,10 +89,9 @@
     opendeck_pwm_default: opendeck_pwm_default {
         group1 {
             pinmux = <PWM_4A_P8>,
-                     <PWM_4B_P9>,
+                     <PWM_6A_P12>,
                      <PWM_5A_P10>,
-                     <PWM_5B_P11>,
-                     <PWM_6A_P12>;
+                     <PWM_5B_P11>;
         };
     };
 };

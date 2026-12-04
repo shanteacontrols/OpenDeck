@@ -94,6 +94,18 @@ namespace opendeck::firmware::util
         }
 
         /**
+         * @brief Converts a strip SysEx section into its database equivalent.
+         *
+         * @param section Strip SysEx section.
+         *
+         * @return Matching strip database section.
+         */
+        static constexpr database::Config::Section::Strips sys_2_db_section(sys::Config::Section::Strips section)
+        {
+            return SYSEX_2_DB_STRIPS[static_cast<uint8_t>(section)];
+        }
+
+        /**
          * @brief Converts an I2C system-config section into its database equivalent.
          *
          * @param section System-config I2C section.
@@ -174,6 +186,15 @@ namespace opendeck::firmware::util
             database::Config::Section::BasicOutputs::ControlType,
             database::Config::Section::BasicOutputs::ActivationValue,
             database::Config::Section::BasicOutputs::Channel,
+        };
+
+        static constexpr database::Config::Section::Strips SYSEX_2_DB_STRIPS[static_cast<uint8_t>(sys::Config::Section::Strips::Count)] = {
+            database::Config::Section::Strips::Count,    // TestColor is live state.
+            database::Config::Section::Strips::Global,
+            database::Config::Section::Strips::ActivationId,
+            database::Config::Section::Strips::ControlType,
+            database::Config::Section::Strips::ActivationValue,
+            database::Config::Section::Strips::Channel,
         };
 
         static constexpr database::Config::Section::I2c SYSEX_2_DB_I2C[static_cast<uint8_t>(sys::Config::Section::I2c::Count)] = {
