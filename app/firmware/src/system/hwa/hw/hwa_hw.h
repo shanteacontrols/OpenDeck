@@ -76,16 +76,16 @@ namespace opendeck::firmware::sys
 
         private:
         opendeck::common::mcu::Builder _builder_mcu;
-        opendeck::common::mcu::Hwa&    _mcu                 = _builder_mcu.instance();
-        database::Admin&               _database            = database::Builder::instance();
-        io::digital::Builder           _builder_digital     = io::digital::Builder(_database);
-        io::analog::Builder            _builder_analog      = io::analog::Builder(_database);
+        opendeck::common::mcu::Hwa&    _mcu                   = _builder_mcu.instance();
+        database::Admin&               _database              = database::Builder::instance();
+        io::digital::Builder           _builder_digital       = io::digital::Builder(_database);
+        io::analog::Builder            _builder_analog        = io::analog::Builder(_database);
         io::outputs::basic::Builder    _builder_basic_outputs = io::outputs::basic::Builder(_database);
-        io::touchscreen::Builder       _builder_touchscreen = io::touchscreen::Builder(_database);
-        io::i2c::Builder               _builder_i2c         = io::i2c::Builder(_database);
-        io::indicators::Builder        _builder_indicators  = io::indicators::Builder(_database);
-        protocol::midi::Builder        _builder_midi        = protocol::midi::Builder(_database);
-        protocol::osc::Builder         _builder_osc         = protocol::osc::Builder(_database);
+        io::touchscreen::Builder       _builder_touchscreen   = io::touchscreen::Builder(_database);
+        io::i2c::Builder               _builder_i2c           = io::i2c::Builder(_database);
+        io::indicators::Builder        _builder_indicators    = io::indicators::Builder(_database);
+        protocol::midi::Builder        _builder_midi          = protocol::midi::Builder(_database);
+        protocol::osc::Builder         _builder_osc           = protocol::osc::Builder(_database);
         protocol::websockets::Builder  _builder_websockets;
         protocol::mdns::Builder        _builder_mdns = protocol::mdns::Builder(_database, _mcu);
         IoCollection                   _io           = {

@@ -81,15 +81,15 @@ namespace opendeck::firmware::sys
         opendeck::common::mcu::Hwa&                                            _mcu   = _builder_mcu.instance();
         std::array<uint8_t, opendeck::common::mcu::SERIAL_NUMBER_BUFFER_SIZE>& serial = _builder_mcu._hwa.serial;
         database::Builder                                                      _builder_database;
-        database::Admin&                                                       _database            = _builder_database.instance();
-        io::digital::Builder                                                   _builder_digital     = io::digital::Builder(_database);
-        io::analog::Builder                                                    _builder_analog      = io::analog::Builder(_database);
+        database::Admin&                                                       _database              = _builder_database.instance();
+        io::digital::Builder                                                   _builder_digital       = io::digital::Builder(_database);
+        io::analog::Builder                                                    _builder_analog        = io::analog::Builder(_database);
         io::outputs::basic::Builder                                            _builder_basic_outputs = io::outputs::basic::Builder(_database);
-        io::touchscreen::Builder                                               _builder_touchscreen = io::touchscreen::Builder(_database);
-        io::i2c::Builder                                                       _builder_i2c         = io::i2c::Builder(_database);
-        io::indicators::Builder                                                _builder_indicators  = io::indicators::Builder(_database);
-        protocol::midi::Builder                                                _builder_midi        = protocol::midi::Builder(_database);
-        protocol::osc::Builder                                                 _builder_osc         = protocol::osc::Builder(_database);
+        io::touchscreen::Builder                                               _builder_touchscreen   = io::touchscreen::Builder(_database);
+        io::i2c::Builder                                                       _builder_i2c           = io::i2c::Builder(_database);
+        io::indicators::Builder                                                _builder_indicators    = io::indicators::Builder(_database);
+        protocol::midi::Builder                                                _builder_midi          = protocol::midi::Builder(_database);
+        protocol::osc::Builder                                                 _builder_osc           = protocol::osc::Builder(_database);
         protocol::websockets::Builder                                          _builder_websockets;
         protocol::mdns::Builder                                                _builder_mdns = protocol::mdns::Builder(_database);
         IoCollection                                                           _io           = {

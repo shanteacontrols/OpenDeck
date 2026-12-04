@@ -32,22 +32,22 @@ namespace opendeck::firmware::sys
     class Layout
     {
         private:
-        static constexpr size_t GLOBAL_SECTION_COUNT      = 6;
-        static constexpr size_t SWITCH_SECTION_COUNT      = 5;
-        static constexpr size_t ENCODER_SECTION_COUNT     = 13;
-        static constexpr size_t ANALOG_SECTION_COUNT      = 12;
+        static constexpr size_t GLOBAL_SECTION_COUNT       = 6;
+        static constexpr size_t SWITCH_SECTION_COUNT       = 5;
+        static constexpr size_t ENCODER_SECTION_COUNT      = 13;
+        static constexpr size_t ANALOG_SECTION_COUNT       = 12;
         static constexpr size_t BASIC_OUTPUT_SECTION_COUNT = 8;
-        static constexpr size_t I2C_SECTION_COUNT         = 6;
-        static constexpr size_t TOUCHSCREEN_SECTION_COUNT = 9;
-        static constexpr size_t BLOCK_COUNT               = 7;
-        static constexpr size_t CUSTOM_REQUEST_COUNT      = 14;
-        static constexpr size_t GLOBAL_BLOCK_INDEX        = 0;
-        static constexpr size_t SWITCH_BLOCK_INDEX        = 1;
-        static constexpr size_t ENCODER_BLOCK_INDEX       = 2;
-        static constexpr size_t ANALOG_BLOCK_INDEX        = 3;
+        static constexpr size_t I2C_SECTION_COUNT          = 6;
+        static constexpr size_t TOUCHSCREEN_SECTION_COUNT  = 9;
+        static constexpr size_t BLOCK_COUNT                = 7;
+        static constexpr size_t CUSTOM_REQUEST_COUNT       = 14;
+        static constexpr size_t GLOBAL_BLOCK_INDEX         = 0;
+        static constexpr size_t SWITCH_BLOCK_INDEX         = 1;
+        static constexpr size_t ENCODER_BLOCK_INDEX        = 2;
+        static constexpr size_t ANALOG_BLOCK_INDEX         = 3;
         static constexpr size_t BASIC_OUTPUT_BLOCK_INDEX   = 4;
-        static constexpr size_t I2C_BLOCK_INDEX           = 5;
-        static constexpr size_t TOUCHSCREEN_BLOCK_INDEX   = 6;
+        static constexpr size_t I2C_BLOCK_INDEX            = 5;
+        static constexpr size_t TOUCHSCREEN_BLOCK_INDEX    = 6;
 
         static constexpr auto GLOBAL_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, GLOBAL_SECTION_COUNT>{
             // midi settings section
