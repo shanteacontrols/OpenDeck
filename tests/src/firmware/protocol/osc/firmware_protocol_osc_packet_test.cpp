@@ -9,7 +9,9 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <span>
+#include <string>
 #include <string_view>
 
 using namespace opendeck;
@@ -422,4 +424,18 @@ TEST(OscAddressTest, RejectsInvalidIndexedAddress)
     EXPECT_FALSE(paths::parse_indexed("/opendeck/output", paths::BASIC_OUTPUT.c_str()));
     EXPECT_FALSE(paths::parse_indexed("/opendeck/output/foo", paths::BASIC_OUTPUT.c_str()));
     EXPECT_FALSE(paths::parse_indexed("/opendeck/switch/1", paths::BASIC_OUTPUT.c_str()));
+}
+
+TEST(OscAddressTest, ChecksIndexRangeForOutputsAndStrips)
+{
+    const auto maximum = std::numeric_limits<size_t>::max();
+
+    for (const auto* prefix :
+         { paths::BASIC_OUTPUT.c_str(), paths::STRIP.c_str() })
+    {
+        const auto address = std::string(prefix) + "/" + std::to_string(maximum);
+        EXPECT_EQ(paths::parse_indexed(address, prefix), maximum);
+        EXPECT_FALSE(paths::parse_indexed(address + "0", prefix));
+        EXPECT_FALSE(paths::parse_indexed(address + "x", prefix));
+    }
 }

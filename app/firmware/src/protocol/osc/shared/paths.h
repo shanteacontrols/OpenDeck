@@ -6,8 +6,8 @@
 #pragma once
 
 #include "zlibs/utils/misc/string.h"
-#include "zlibs/utils/misc/numeric.h"
 
+#include <charconv>
 #include <cstddef>
 #include <optional>
 #include <string_view>
@@ -85,7 +85,7 @@ namespace opendeck::firmware::protocol::osc::paths
      * @param address OSC address pattern.
      * @param prefix Address prefix ending before the component index.
      *
-     * @return Component index, or empty when the address does not match.
+     * @return Component index, or empty if the address does not match or the index is out of range.
      */
     inline std::optional<size_t> parse_indexed(std::string_view address, std::string_view prefix)
     {
@@ -96,18 +96,16 @@ namespace opendeck::firmware::protocol::osc::paths
             return {};
         }
 
-        size_t index = 0;
+        address.remove_prefix(prefix.size() + 1U);
 
-        for (size_t i = prefix.size() + 1U; i < address.size(); i++)
+        size_t     index        = 0;
+        const auto begin        = address.data();
+        const auto end          = begin + address.size();
+        const auto [ptr, error] = std::from_chars(begin, end, index);
+
+        if ((error != std::errc{}) || (ptr != end))
         {
-            const char c = address[i];
-
-            if ((c < '0') || (c > '9'))
-            {
-                return {};
-            }
-
-            index = (index * misc::DECIMAL_BASE) + static_cast<size_t>(c - '0');
+            return {};
         }
 
         return index;
