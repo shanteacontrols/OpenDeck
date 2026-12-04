@@ -420,7 +420,7 @@ TEST_F(HWTest, DatabaseInitialValues)
 
     for (size_t i = 0; i < io::outputs::basic::Collection::size(); i += PARAM_SKIP)
     {
-        ASSERT_EQ(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteMultiVal), _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ControlType, i));
+        ASSERT_EQ(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteSingleVal), _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ControlType, i));
         ASSERT_EQ(127, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ActivationValue, i));
         ASSERT_EQ(1, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::Channel, i));
     }

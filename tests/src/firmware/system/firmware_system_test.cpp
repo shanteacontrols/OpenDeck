@@ -388,7 +388,7 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
                 const auto index = i + io::outputs::basic::Collection::start_index(group);
 
                 verify(i, database::Config::Section::BasicOutputs::ActivationId, index);
-                verify(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteMultiVal),
+                verify(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteSingleVal),
                        database::Config::Section::BasicOutputs::ControlType,
                        index);
             }

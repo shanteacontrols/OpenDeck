@@ -485,6 +485,8 @@ TEST_F(BasicOutputsTest, MidiClockSwitchControlsPulsing)
     constexpr auto   VALUE        = 27;    // toggles every 12 MIDI clocks
     const auto       level        = expected_level(VALUE);
 
+    ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInNoteMultiVal));
+
     const auto tick  = zlibs::utils::midi::midi1::timing_clock(0);
     const auto start = zlibs::utils::midi::midi1::start(0);
 
@@ -525,6 +527,8 @@ TEST_F(BasicOutputsTest, DarkOutputRefreshesAtZeroAndRelightsOnNoteOn)
     constexpr size_t OUTPUT_INDEX = 0;
     constexpr auto   VALUE        = 27;    // toggles every 12 MIDI clocks
     const auto       level        = expected_level(VALUE);
+
+    ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInNoteMultiVal));
 
     std::vector<uint8_t> levels;
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, _))
@@ -580,6 +584,8 @@ TEST_F(BasicOutputsTest, PageChangeResendsDarkTouchscreenOutput)
     constexpr auto   CHANNEL      = MIDI_CHANNEL + 1;
     constexpr auto   VALUE        = 27;
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::Channel, OUTPUT_INDEX, CHANNEL));
+
+    ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInNoteMultiVal));
 
     std::vector<bool> states;
     signaling::subscribe<signaling::TouchscreenIconStateSignal>(
@@ -770,17 +776,16 @@ TEST_F(BasicOutputsTest, SingleOutputState)
 
     static constexpr size_t MIDI_ID = 0;
 
-    // By default, outputs are configured to react on MIDI Note On.
-    // Note 0 should turn the first output on
+    // The factory activation velocity is 127.
     EXPECT_CALL(_outputs._hwa, set_level(MIDI_ID, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
 
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, MIDI_ID, 127);
 
     EXPECT_CALL(_outputs._hwa, set_level(MIDI_ID, io::outputs::OUTPUT_LEVEL_MIN))
-        .Times(1);
+        .Times(2);
 
-    // now turn the output off
+    notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, MIDI_ID, 64);
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, MIDI_ID, 0);
 }
 

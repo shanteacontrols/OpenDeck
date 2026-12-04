@@ -48,13 +48,6 @@ BasicOutputs::BasicOutputs(Hwa& hwa, Database& database)
             return {};
         });
 
-    _database.register_layout_init_provider(
-        database::Config::Section::BasicOutputs::ControlType,
-        [](size_t) -> std::optional<uint32_t>
-        {
-            return static_cast<uint32_t>(ControlType::MidiInNoteMultiVal);
-        });
-
     signaling::subscribe<signaling::UmpSignal>(
         [this](const signaling::UmpSignal& signal)
         {

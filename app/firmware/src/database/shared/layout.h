@@ -352,7 +352,7 @@ namespace opendeck::firmware::database
                     SectionParameterType::HalfByte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
-                    0),
+                    static_cast<uint8_t>(io::outputs::ControlType::MidiInNoteSingleVal)),
             // ActivationValue
             Section(io::outputs::basic::Collection::size(),
                     SectionParameterType::Byte,
