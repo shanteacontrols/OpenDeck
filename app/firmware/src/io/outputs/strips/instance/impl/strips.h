@@ -44,6 +44,19 @@ namespace opendeck::firmware::io::outputs::strips
          */
         void deinit() override;
 
+        /**
+         * @brief Returns the number of active pixels that can report their state over OSC.
+         */
+        size_t refreshable_components() const override;
+
+        /**
+         * @brief Publishes the RGB color and visible brightness of each active pixel in the range.
+         *
+         * @param start_index First pixel index to refresh.
+         * @param count Number of pixels to refresh.
+         */
+        void force_refresh(size_t start_index, size_t count) override;
+
         private:
         struct Pixel
         {
@@ -55,7 +68,7 @@ namespace opendeck::firmware::io::outputs::strips
 
         Hwa&                                                        _hwa;
         Database&                                                   _database;
-        zlibs::utils::misc::Mutex                                   _state_mutex;
+        mutable zlibs::utils::misc::Mutex                           _state_mutex;
         std::array<Pixel, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH>   _pixels = {};
         std::array<led_rgb, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH> _frame  = {};
         size_t                                                      _length = 0;

@@ -864,6 +864,47 @@ namespace
     };
 }    // namespace
 
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_OSC
+TEST_F(StripFrameTest, RefreshReportsActivePixelsAtVisibleBrightnessWithoutWritingAFrame)
+{
+    using namespace zlibs::utils::midi::midi1;
+    ASSERT_TRUE(db.update(Section::Global, Setting::PulseWithMidiClock, 1));
+    ASSERT_TRUE(db.update(Section::ControlType, 0, Control::MidiInCcMultiVal));
+    ASSERT_TRUE(db.update(Section::Channel, 0, 1));
+    ASSERT_TRUE(db.update(Section::ActivationId, 0, 7));
+    ASSERT_TRUE(strips.instance().init());
+    ASSERT_EQ(strips.instance().refreshable_components(), 2U);
+
+    send(control_change(0, 0, 7, 105));
+    send(timing_clock(0), 12);
+    ASSERT_TRUE(signaling::publish(signaling::OscStripSignal{ .index = 1, .red = 123, .green = 124, .blue = 125, .brightness = 50 }));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+
+    std::vector<signaling::OscStripSignal> feedback;
+    signaling::subscribe<signaling::OscStripSignal>(
+        [&](const signaling::OscStripSignal& signal)
+        {
+            feedback.push_back(signal);
+        });
+    frames.clear();
+    strips.instance().force_refresh(0, 1);
+    strips.instance().force_refresh(1, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH);
+    strips.instance().force_refresh(2, 1);
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+
+    ASSERT_EQ(feedback.size(), 2U);
+    EXPECT_EQ(feedback[0].index, 0U);
+    EXPECT_EQ(feedback[0].direction, signaling::SignalDirection::Out);
+    EXPECT_EQ((Rgb{ feedback[0].red, feedback[0].green, feedback[0].blue }), (Rgb{ 0, 255, 255 }));
+    EXPECT_EQ(feedback[0].brightness, 0);
+    EXPECT_EQ(feedback[1].index, 1U);
+    EXPECT_EQ(feedback[1].direction, signaling::SignalDirection::Out);
+    EXPECT_EQ((Rgb{ feedback[1].red, feedback[1].green, feedback[1].blue }), (Rgb{ 123, 124, 125 }));
+    EXPECT_EQ(feedback[1].brightness, 50);
+    EXPECT_TRUE(frames.empty());
+}
+#endif
+
 TEST_F(StripFrameTest, FailedStartupClearRetriesTheFullStrip)
 {
     EXPECT_CALL(strips._hwa, write(_)).WillOnce(Return(false)).RetiresOnSaturation();

@@ -546,10 +546,30 @@ TEST_F(BasicOutputsTest, DarkOutputRefreshesAtZeroAndRelightsOnNoteOn)
                                 active));
     EXPECT_EQ(active, 1);
 
+    std::vector<std::optional<int32_t>> feedback;
+    signaling::subscribe<signaling::OscIoSignal>(
+        [&](const signaling::OscIoSignal& signal)
+        {
+            if (signal.source == signaling::IoEventSource::BasicOutput && signal.direction == signaling::SignalDirection::Out)
+            {
+                feedback.push_back(signal.int32_value);
+            }
+        });
     levels.clear();
     _outputs._instance.force_refresh(OUTPUT_INDEX, 1);
+    wait_for_signal_dispatch();
+    EXPECT_TRUE(levels.empty());
+    if constexpr (IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC))
+    {
+        EXPECT_THAT(feedback, ::testing::ElementsAre(std::optional<int32_t>{ 0 }));
+    }
+    else
+    {
+        EXPECT_TRUE(feedback.empty());
+    }
+
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, OUTPUT_INDEX, VALUE);
-    EXPECT_THAT(levels, ::testing::ElementsAre(0, level));
+    EXPECT_THAT(levels, ::testing::ElementsAre(level));
 }
 #endif
 
@@ -582,7 +602,12 @@ TEST_F(BasicOutputsTest, PageChangeResendsDarkTouchscreenOutput)
     states.clear();
     ASSERT_TRUE(signaling::publish(signaling::TouchscreenScreenChangedSignal{}));
     wait_for_signal_dispatch();
-    EXPECT_THAT(states, ::testing::ElementsAre(false));
+    ASSERT_THAT(states, ::testing::ElementsAre(false));
+
+    states.clear();
+    _outputs._instance.force_refresh(OUTPUT_INDEX, 1);
+    wait_for_signal_dispatch();
+    EXPECT_TRUE(states.empty());
 }
 #endif
 
@@ -779,6 +804,49 @@ TEST_F(BasicOutputsTest, OscOutputLevel)
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
     notify_osc_output(OUTPUT_INDEX, 127);
+}
+
+TEST_F(BasicOutputsTest, ReportsOscLevelOnlyOnForcedRefresh)
+{
+    if constexpr (io::outputs::basic::Collection::size() == 0)
+    {
+        GTEST_SKIP() << "Requires a basic output";
+    }
+
+    constexpr size_t                    OUTPUT_INDEX = io::outputs::basic::Collection::size() - 1;
+    std::vector<signaling::OscIoSignal> feedback;
+    signaling::subscribe<signaling::OscIoSignal>(
+        [&](const signaling::OscIoSignal& signal)
+        {
+            if (signal.source == signaling::IoEventSource::BasicOutput && signal.direction == signaling::SignalDirection::Out)
+            {
+                feedback.push_back(signal);
+            }
+        });
+
+    if constexpr (io::outputs::basic::Collection::size(io::outputs::basic::GroupTouchscreenComponents) == 0)
+    {
+        EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, 75)).Times(1);
+    }
+
+    notify_osc_output(OUTPUT_INDEX, 75);
+    ASSERT_TRUE(signaling::publish(signaling::TouchscreenScreenChangedSignal{}));
+    wait_for_signal_dispatch();
+    EXPECT_TRUE(feedback.empty());
+
+    _outputs._instance.force_refresh(OUTPUT_INDEX, 1);
+    wait_for_signal_dispatch();
+    if constexpr (!IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC))
+    {
+        EXPECT_EQ(_outputs._instance.refreshable_components(), 0U);
+        EXPECT_TRUE(feedback.empty());
+        return;
+    }
+
+    ASSERT_EQ(_outputs._instance.refreshable_components(), io::outputs::basic::Collection::size());
+    ASSERT_EQ(feedback.size(), 1U);
+    EXPECT_EQ(feedback.front().component_index, OUTPUT_INDEX);
+    EXPECT_EQ(feedback.front().int32_value, 75);
 }
 
 TEST_F(BasicOutputsTest, SysExStateControlsOutput)

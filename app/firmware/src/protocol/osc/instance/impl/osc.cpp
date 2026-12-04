@@ -241,6 +241,12 @@ Osc::Osc(Hwa& hwa, Database& database)
             [[maybe_unused]] const auto ret = enqueue(event);
         });
 
+    signaling::subscribe<signaling::OscStripSignal>(
+        [this](const signaling::OscStripSignal& event)
+        {
+            [[maybe_unused]] const auto ret = enqueue(event);
+        });
+
     signaling::subscribe<signaling::OscSensorSignal>(
         [this](const signaling::OscSensorSignal& event)
         {
@@ -925,6 +931,7 @@ bool Osc::handle_message(const OscMessageView& message)
             .green      = argument(1, UINT8_MAX),
             .blue       = argument(2, UINT8_MAX),
             .brightness = argument(3, io::outputs::OUTPUT_LEVEL_MAX),
+            .direction  = signaling::SignalDirection::In,
         });
 
         return true;

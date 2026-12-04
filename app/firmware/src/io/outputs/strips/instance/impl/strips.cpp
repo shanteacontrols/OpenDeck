@@ -96,6 +96,11 @@ Strips::Strips(Hwa& hwa, Database& database)
     signaling::subscribe<signaling::OscStripSignal>(
         [this](const signaling::OscStripSignal& signal)
         {
+            if (signal.direction != signaling::SignalDirection::In)
+            {
+                return;
+            }
+
             const zlibs::utils::misc::LockGuard lock(_state_mutex);
 
             if (is_frozen() || signal.index >= _length)
@@ -179,6 +184,38 @@ void Strips::deinit()
     {
         clear_strip();
         _length = 0;
+    }
+}
+
+size_t Strips::refreshable_components() const
+{
+    const zlibs::utils::misc::LockGuard lock(_state_mutex);
+    return IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC) ? _length : 0;
+}
+
+void Strips::force_refresh(size_t start_index, size_t count)
+{
+    const zlibs::utils::misc::LockGuard lock(_state_mutex);
+
+    if (start_index >= _length)
+    {
+        return;
+    }
+
+    const auto end = start_index + std::min(count, _length - start_index);
+
+    for (size_t i = start_index; i < end; i++)
+    {
+        const auto& pixel = _pixels[i];
+
+        signaling::publish(signaling::OscStripSignal{
+            .index      = i,
+            .red        = pixel.color.r,
+            .green      = pixel.color.g,
+            .blue       = pixel.color.b,
+            .brightness = pixel.visible ? pixel.level : OUTPUT_LEVEL_MIN,
+            .direction  = signaling::SignalDirection::Out,
+        });
     }
 }
 

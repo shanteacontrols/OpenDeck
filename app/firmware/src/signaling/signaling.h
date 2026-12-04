@@ -119,15 +119,16 @@ namespace opendeck::firmware::signaling
     };
 
     /**
-     * @brief Sets the steady RGB color and percentage brightness of one strip pixel from OSC.
+     * @brief Carries the RGB color and percentage brightness of one strip pixel over OSC.
      */
     struct OscStripSignal
     {
-        size_t  index      = 0;
-        uint8_t red        = 0;
-        uint8_t green      = 0;
-        uint8_t blue       = 0;
-        uint8_t brightness = 0;
+        size_t          index      = 0;
+        uint8_t         red        = 0;
+        uint8_t         green      = 0;
+        uint8_t         blue       = 0;
+        uint8_t         brightness = 0;
+        SignalDirection direction  = SignalDirection::In;
     };
 
     /**

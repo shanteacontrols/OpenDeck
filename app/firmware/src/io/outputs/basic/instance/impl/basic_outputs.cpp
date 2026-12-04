@@ -255,12 +255,12 @@ void BasicOutputs::deinit()
 
 size_t BasicOutputs::refreshable_components() const
 {
-    return Collection::size();
+    return IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC) ? Collection::size() : 0;
 }
 
 void BasicOutputs::force_refresh(size_t start_index, size_t count)
 {
-    const auto total = Collection::size();
+    const auto total = refreshable_components();
 
     if (start_index >= total)
     {
@@ -273,7 +273,12 @@ void BasicOutputs::force_refresh(size_t start_index, size_t count)
 
     for (size_t i = start_index; i < end; i++)
     {
-        write_level(i);
+        signaling::publish(signaling::OscIoSignal{
+            .source          = signaling::IoEventSource::BasicOutput,
+            .component_index = i,
+            .int32_value     = _outputs[i].visible_level(),
+            .direction       = signaling::SignalDirection::Out,
+        });
     }
 }
 
@@ -433,8 +438,7 @@ void BasicOutputs::set_level(size_t index, uint8_t level)
 
 void BasicOutputs::write_level(size_t index)
 {
-    const auto& output = _outputs[index];
-    const auto  level  = output.visible ? output.level : OUTPUT_LEVEL_MIN;
+    const auto level = _outputs[index].visible_level();
 
     if (index < Collection::size(GroupDigitalOutputs))
     {

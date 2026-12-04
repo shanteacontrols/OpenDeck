@@ -214,6 +214,12 @@ namespace opendeck::firmware::protocol::osc
         }
         break;
 
+        case opendeck::firmware::signaling::IoEventSource::BasicOutput:
+        {
+            path = paths::BASIC_OUTPUT.c_str();
+        }
+        break;
+
         case opendeck::firmware::signaling::IoEventSource::Analog:
         {
             const auto address = OscIndexedAddress{
@@ -239,6 +245,20 @@ namespace opendeck::firmware::protocol::osc
                                .index  = signal.component_index,
                            },
                            OscInt32{ value });
+    }
+
+    /**
+     * @brief Builds one OSC strip pixel feedback packet.
+     *
+     * @param packet Packet buffer to fill.
+     * @param signal Pixel index, RGB color and visible brightness.
+     *
+     * @return Number of bytes written, or empty if the packet does not fit.
+     */
+    inline std::optional<size_t> make_packet(PacketBuffer& packet, const signaling::OscStripSignal& signal)
+    {
+        const auto address = OscIndexedAddress{ .prefix = paths::STRIP.c_str(), .index = signal.index };
+        return make_packet(packet, address, OscInt32{ signal.red }, OscInt32{ signal.green }, OscInt32{ signal.blue }, OscInt32{ signal.brightness });
     }
 
     /**

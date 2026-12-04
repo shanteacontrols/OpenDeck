@@ -47,12 +47,12 @@ namespace opendeck::firmware::io::outputs::basic
         void deinit() override;
 
         /**
-         * @brief Returns the number of refreshable logical outputs.
+         * @brief Returns the number of logical outputs that can report their level over OSC.
          */
         size_t refreshable_components() const override;
 
         /**
-         * @brief Republishes the current output state for a staged subset of logical outputs.
+         * @brief Reports the visible levels of the requested logical outputs over OSC.
          *
          * @param start_index First output index to refresh.
          * @param count Number of output indices to refresh.
@@ -79,6 +79,12 @@ namespace opendeck::firmware::io::outputs::basic
             uint8_t    level       = OUTPUT_LEVEL_MIN;
             PulseSpeed pulse_speed = PulseSpeed::NoPulse;
             bool       visible     = false;
+
+            /** @brief Returns the output level in percent for the current pulse phase. */
+            uint8_t visible_level() const
+            {
+                return visible ? level : OUTPUT_LEVEL_MIN;
+            }
         };
 
         static constexpr size_t STORAGE_SIZE = Collection::size() ? Collection::size() : 1;
@@ -147,9 +153,7 @@ namespace opendeck::firmware::io::outputs::basic
         /**
          * @brief Writes an effective level for one output.
          *
-         * Publishes and writes the level without changing cached state.
-         *
-         * @param index output index to update.
+         * @param index Output index to update.
          */
         void write_level(size_t index);
 

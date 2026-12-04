@@ -307,6 +307,30 @@ TEST_F(OscProtocolTest, SendsRawAnalogInputAsNormalizedFloatOscPacket)
     EXPECT_FLOAT_EQ(*message->arg<protocol::osc::OscFloat32>(0), 1.0F);
 }
 
+TEST_F(OscProtocolTest, SendsOnlyOutgoingStripFeedback)
+{
+    using namespace protocol::osc;
+    publish_network_identity();
+    ASSERT_TRUE(_osc.init());
+    ASSERT_TRUE(wait_for_sent_packets(1));
+    _hwa.clear_sent_packets();
+
+    signaling::publish(signaling::OscStripSignal{ .index = 0, .brightness = 100, .direction = signaling::SignalDirection::In });
+    signaling::publish(signaling::OscStripSignal{ .index = 3, .red = 123, .green = 124, .blue = 125, .brightness = 75, .direction = signaling::SignalDirection::Out });
+
+    ASSERT_TRUE(wait_for_sent_packets(1));
+    const auto sent = _hwa.sent_packets();
+    ASSERT_EQ(sent.size(), 1U);
+    const auto message = parse_message(sent.front().data);
+    ASSERT_TRUE(message);
+    EXPECT_EQ(message->address(), "/opendeck/strip/3");
+    EXPECT_EQ(message->type_tags(), ",iiii");
+    EXPECT_EQ(message->arg<OscInt32>(0), 123);
+    EXPECT_EQ(message->arg<OscInt32>(1), 124);
+    EXPECT_EQ(message->arg<OscInt32>(2), 125);
+    EXPECT_EQ(message->arg<OscInt32>(3), 75);
+}
+
 TEST_F(OscProtocolTest, SendsOutboundPacketsToAllConfiguredDestinations)
 {
     constexpr uint8_t  SECOND_DEST_OCTET_3 = 127;

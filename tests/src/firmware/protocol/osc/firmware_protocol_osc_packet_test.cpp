@@ -63,6 +63,25 @@ TEST(OscPacketTest, BuildsIndexedAddressPacket)
     EXPECT_EQ(*value, 1234);
 }
 
+TEST(OscPacketTest, BuildsBasicOutputLevelPacket)
+{
+    PacketBuffer packet = {};
+    const auto   size   = make_packet(packet,
+                                      firmware::signaling::OscIoSignal{
+                                          .source          = firmware::signaling::IoEventSource::BasicOutput,
+                                          .component_index = 3,
+                                          .int32_value     = 75,
+                                          .direction       = firmware::signaling::SignalDirection::Out,
+                                      });
+
+    ASSERT_TRUE(size);
+    const auto message = parse_message(packet_span(packet, *size));
+    ASSERT_TRUE(message);
+    EXPECT_EQ(message->address(), "/opendeck/output/3");
+    EXPECT_EQ(message->type_tags(), ",i");
+    EXPECT_EQ(message->arg<OscInt32>(0), 75);
+}
+
 TEST(OscPacketTest, BuildsTouchSensorPacket)
 {
     PacketBuffer packet = {};
