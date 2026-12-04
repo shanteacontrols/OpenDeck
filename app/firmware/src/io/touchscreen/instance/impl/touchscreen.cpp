@@ -4,7 +4,6 @@
  */
 
 #include "firmware/src/io/touchscreen/instance/impl/touchscreen.h"
-#include "firmware/src/io/outputs/basic/common.h"
 #include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/util/configurable/configurable.h"
 
@@ -43,39 +42,15 @@ Touchscreen::Touchscreen(Hwa&      hwa,
 {
     k_sem_init(&_update_semaphore, 0, K_SEM_MAX_LIMIT);
 
-    signaling::subscribe<signaling::OscIoSignal>(
-        [this](const signaling::OscIoSignal& signal)
+    signaling::subscribe<signaling::TouchscreenIconStateSignal>(
+        [this](const signaling::TouchscreenIconStateSignal& signal)
         {
-            if (is_frozen())
+            if (is_frozen() || signal.index >= Collection::size())
             {
                 return;
             }
 
-            if (signal.source != signaling::IoEventSource::BasicOutput)
-            {
-                return;
-            }
-
-            if (signal.direction != signaling::SignalDirection::Out)
-            {
-                return;
-            }
-
-            constexpr size_t TOUCHSCREEN_OUTPUT_START = outputs::basic::Collection::start_index(outputs::basic::GroupTouchscreenComponents);
-
-            if (signal.component_index < TOUCHSCREEN_OUTPUT_START)
-            {
-                return;
-            }
-
-            const size_t touchscreen_index = signal.component_index - TOUCHSCREEN_OUTPUT_START;
-
-            if (touchscreen_index >= Collection::size())
-            {
-                return;
-            }
-
-            set_icon_state(touchscreen_index, signal.int32_value.value_or(0) != 0);
+            set_icon_state(signal.index, signal.on);
             request_update();
         });
 

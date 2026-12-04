@@ -141,7 +141,12 @@ BasicOutputs::BasicOutputs(Hwa& hwa, Database& database)
                 return;
             }
 
-            force_refresh(Collection::start_index(GroupTouchscreenComponents), Collection::size(GroupTouchscreenComponents));
+            const zmisc::LockGuard lock(_state_mutex);
+
+            for (size_t i = Collection::start_index(GroupTouchscreenComponents); i < Collection::size(); i++)
+            {
+                write_level(i);
+            }
         });
 
     signaling::subscribe<signaling::OscIoSignal>(
@@ -431,16 +436,16 @@ void BasicOutputs::write_level(size_t index)
     const auto& output = _outputs[index];
     const auto  level  = output.visible ? output.level : OUTPUT_LEVEL_MIN;
 
-    signaling::publish(signaling::OscIoSignal{
-        .source          = signaling::IoEventSource::BasicOutput,
-        .component_index = index,
-        .int32_value     = static_cast<int32_t>(level),
-        .direction       = signaling::SignalDirection::Out,
-    });
-
     if (index < Collection::size(GroupDigitalOutputs))
     {
         _hwa.set_level(index, level);
+    }
+    else if constexpr (Collection::size(GroupTouchscreenComponents) > 0)
+    {
+        signaling::publish(signaling::TouchscreenIconStateSignal{
+            .index = index - Collection::start_index(GroupTouchscreenComponents),
+            .on    = level != OUTPUT_LEVEL_MIN,
+        });
     }
 }
 

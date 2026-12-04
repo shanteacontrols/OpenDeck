@@ -22,12 +22,12 @@ namespace
     class TouchscreenListener
     {
         public:
-        void on_message(const signaling::OscIoSignal& event)
+        void on_message(const signaling::TouchscreenIconStateSignal& event)
         {
             event_log.push_back(event);
         }
 
-        std::vector<signaling::OscIoSignal> event_log = {};
+        std::vector<signaling::TouchscreenIconStateSignal> event_log = {};
     };
 
     class BasicOutputsTest : public ::testing::Test
@@ -62,15 +62,10 @@ namespace
 
         void subscribe_touchscreen_listener()
         {
-            signaling::subscribe<signaling::OscIoSignal>(
-                [this](const signaling::OscIoSignal& dispatch_message)
+            signaling::subscribe<signaling::TouchscreenIconStateSignal>(
+                [this](const signaling::TouchscreenIconStateSignal& signal)
                 {
-                    if (dispatch_message.source != signaling::IoEventSource::BasicOutput)
-                    {
-                        return;
-                    }
-
-                    _touchscreen_listener.on_message(dispatch_message);
+                    _touchscreen_listener.on_message(signal);
                 });
 
             wait_for_signal_dispatch();
@@ -566,27 +561,28 @@ TEST_F(BasicOutputsTest, PageChangeResendsDarkTouchscreenOutput)
     constexpr auto   VALUE        = 27;
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::Channel, OUTPUT_INDEX, CHANNEL));
 
-    std::vector<int32_t> levels;
-    signaling::subscribe<signaling::OscIoSignal>([&levels](const signaling::OscIoSignal& signal)
-                                                 {
-                                                     if (signal.source == signaling::IoEventSource::BasicOutput && signal.direction == signaling::SignalDirection::Out &&
-                                                         signal.component_index == OUTPUT_INDEX && signal.int32_value.has_value())
-                                                     {
-                                                         levels.push_back(*signal.int32_value);
-                                                     }
-                                                 });
+    std::vector<bool> states;
+    signaling::subscribe<signaling::TouchscreenIconStateSignal>(
+        [&](const signaling::TouchscreenIconStateSignal& signal)
+        {
+            if (signal.index == 0)
+            {
+                states.push_back(signal.on);
+            }
+        });
+
     wait_for_signal_dispatch();
-    levels.clear();
+    states.clear();
 
     set_pulse_switch(1);
     notify_midi_in(protocol::midi::MessageType::NoteOn, CHANNEL, 0, VALUE);
     send_midi_packets(zlibs::utils::midi::midi1::timing_clock(0), 12);
-    ASSERT_THAT(levels, ::testing::ElementsAre(expected_level(VALUE), 0));
+    ASSERT_THAT(states, ::testing::ElementsAre(true, false));
 
-    levels.clear();
+    states.clear();
     ASSERT_TRUE(signaling::publish(signaling::TouchscreenScreenChangedSignal{}));
     wait_for_signal_dispatch();
-    EXPECT_THAT(levels, ::testing::ElementsAre(0));
+    EXPECT_THAT(states, ::testing::ElementsAre(false));
 }
 #endif
 
@@ -932,16 +928,13 @@ TEST_F(BasicOutputsTest, StaticOutputsOnInitially)
     if constexpr (io::outputs::basic::Collection::size(io::outputs::basic::GroupTouchscreenComponents) != 0 &&
                   io::outputs::basic::Collection::size(io::outputs::basic::GroupDigitalOutputs) == 0)
     {
-        constexpr size_t EXPECTED_COMPONENT_INDEX = io::outputs::basic::Collection::start_index(io::outputs::basic::GroupTouchscreenComponents) + OUTPUT_INDEX;
-
         wait_for_touchscreen_output_events(io::outputs::basic::Collection::size(io::outputs::basic::GroupTouchscreenComponents));
 
         const auto matching_event = std::find_if(_touchscreen_listener.event_log.begin(),
                                                  _touchscreen_listener.event_log.end(),
-                                                 [](const signaling::OscIoSignal& event)
+                                                 [](const signaling::TouchscreenIconStateSignal& event)
                                                  {
-                                                     return event.component_index == EXPECTED_COMPONENT_INDEX &&
-                                                            event.int32_value == static_cast<int32_t>(io::outputs::OUTPUT_LEVEL_MAX);
+                                                     return event.index == OUTPUT_INDEX && event.on;
                                                  });
 
         ASSERT_NE(_touchscreen_listener.event_log.end(), matching_event);

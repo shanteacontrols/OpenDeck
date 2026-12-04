@@ -346,6 +346,15 @@ namespace opendeck::firmware::signaling
     };
 
     /**
+     * @brief Selects the on or off image for a touchscreen icon by its touchscreen index.
+     */
+    struct TouchscreenIconStateSignal
+    {
+        size_t index = 0;
+        bool   on    = false;
+    };
+
+    /**
      * @brief Reports that the active touchscreen screen changed.
      */
     struct TouchscreenScreenChangedSignal
@@ -588,6 +597,7 @@ namespace opendeck::firmware::signaling
                 SignalRegistry<MidiIoSignal>::instance().clear();
                 SignalRegistry<InternalProgram>::instance().clear();
                 SignalRegistry<SystemSignal>::instance().clear();
+                SignalRegistry<TouchscreenIconStateSignal>::instance().clear();
                 SignalRegistry<TouchscreenScreenChangedSignal>::instance().clear();
                 SignalRegistry<UmpSignal>::instance().clear();
                 SignalRegistry<ConfigRequestSignal>::instance().clear();
