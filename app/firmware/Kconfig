@@ -120,11 +120,11 @@ config PROJECT_TARGET_SUPPORT_STRIPS
     bool
     default y if $(dt_path_enabled,$(OPENDECK_STRIPS_NODE))
     select LED_STRIP
-    select DMA if DT_HAS_WORLDSEMI_WS2812_RPI_PICO_PIO_ENABLED
+    select DMA if DT_HAS_WORLDSEMI_WS2812_RPI_PICO_PIO_ENABLED || DT_HAS_WORLDSEMI_WS2812_SPI_ENABLED
     select SPI_STM32_DMA if SOC_FAMILY_STM32 && DT_HAS_WORLDSEMI_WS2812_SPI_ENABLED
     help
       Enable addressable strip output on targets with an OpenDeck strip.
-      The Pico PIO driver uses DMA to feed its transmit FIFO.
+      PIO and SPI strip outputs use DMA to transmit the pixel data.
 
 config PROJECT_TARGET_STRIP_MAX_LENGTH
     int

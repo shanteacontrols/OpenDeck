@@ -1,3 +1,5 @@
+#include <zephyr/dt-bindings/led/led.h>
+
 &sercom0 {
     compatible = "atmel,sam0-uart";
     current-speed = <115200>;
@@ -14,6 +16,34 @@
     pinctrl-names = "default";
 };
 
+&sercom4 {
+    compatible = "atmel,sam0-spi";
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    dopo = <2>;
+    dipo = <0>;
+    pinctrl-0 = <&ws2812_default>;
+    pinctrl-names = "default";
+    /* SAMD51 SERCOM4 DMAC trigger IDs: TX 13, RX 12. */
+    dmas = <&dmac 0 13>, <&dmac 1 12>;
+    dma-names = "tx", "rx";
+
+    /omit-if-no-ref/ strip0: external-strip@0 {
+        compatible = "worldsemi,ws2812-spi";
+        reg = <0>;
+        spi-max-frequency = <2400000>;
+        /* SERCOM4 idles high between transfers. Clock the reset interval on MOSI. */
+        spi-clock-reset;
+        bits-per-symbol = <3>;
+        spi-zero-frame = <0x4>;
+        spi-one-frame = <0x6>;
+        chain-length = <128>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        reset-delay = <300>;
+    };
+};
+
 &sercom6 {
     compatible = "atmel,sam0-uart";
     current-speed = <115200>;
@@ -24,6 +54,12 @@
 };
 
 &pinctrl {
+    ws2812_default: ws2812-default {
+        group1 {
+            pinmux = <PB15C_SERCOM4_PAD3>;
+        };
+    };
+
     opendeck_sercom6_uart_default: opendeck_sercom6_uart_default {
         group1 {
             pinmux = <PC13D_SERCOM6_PAD0>,

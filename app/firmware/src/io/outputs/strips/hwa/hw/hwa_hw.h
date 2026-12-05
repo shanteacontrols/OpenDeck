@@ -25,6 +25,9 @@ static_assert(DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), tx),
 #if defined(CONFIG_SPI_STM32)
 static_assert(IS_ENABLED(CONFIG_SPI_STM32_DMA) && DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), rx),
               "STM32 SPI requires RX and TX DMA for strip transfers");
+#elif DT_NODE_HAS_COMPAT(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), atmel_sam0_spi)
+static_assert(IS_ENABLED(CONFIG_SPI_SAM0_DMA) && DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), rx),
+              "SAM0 SPI requires RX and TX DMA for strip transfers");
 #endif
 #endif
 
