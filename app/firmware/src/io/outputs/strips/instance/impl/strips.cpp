@@ -49,7 +49,7 @@ Strips::Strips(Hwa& hwa, Database& database)
 {
     _database.register_layout_init_provider(
         database::Config::Section::Strips::Global,
-        [](size_t index) -> std::optional<uint32_t>
+        [this](size_t index) -> std::optional<uint32_t>
         {
             switch (static_cast<Setting>(index))
             {
@@ -59,6 +59,9 @@ Strips::Strips(Hwa& hwa, Database& database)
 
             case Setting::MaxChainLength:
                 return CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH;
+
+            case Setting::PixelFormat:
+                return static_cast<uint32_t>(_hwa.default_format());
 
             default:
                 return {};
@@ -256,7 +259,12 @@ bool Strips::load_preset(bool startup)
 {
     const size_t length = std::min<size_t>(_database.read(database::Config::Section::Strips::Global, Setting::ChainLength), _pixels.size());
 
-    if ((startup || length != _length) && !clear_strip())
+    const auto stored = _database.read(database::Config::Section::Strips::Global, Setting::PixelFormat);
+    const auto format = stored < static_cast<uint32_t>(PixelFormat::Count) ? static_cast<PixelFormat>(stored) : _hwa.default_format();
+    const bool clear  = startup || (length != _length) || (format != _format);
+    _format           = format;
+
+    if (clear && !clear_strip())
     {
         return false;
     }
@@ -382,12 +390,19 @@ bool Strips::clear_strip()
 
 bool Strips::write_frame(size_t length)
 {
+    return write_frame(length, _format);
+}
+
+bool Strips::write_frame(size_t length, PixelFormat format)
+{
     if (!length)
     {
         return true;
     }
 
-    // Zephyr may overwrite the RGB frame. Rebuild it from the stored pixel values.
+    const auto order = channel_order(format);
+    auto       out   = _frame.begin();
+
     for (size_t i = 0; i < length; i++)
     {
         const auto& pixel = _pixels[i];
@@ -398,10 +413,31 @@ bool Strips::write_frame(size_t length)
             return (intensity * level + OUTPUT_LEVEL_MAX / 2) / OUTPUT_LEVEL_MAX;
         };
 
-        _frame[i] = { .r = channel(pixel.color.r), .g = channel(pixel.color.g), .b = channel(pixel.color.b) };
+        std::array<uint8_t, 4> channels = {};
+        channels[LED_COLOR_ID_RED]      = channel(pixel.color.r);
+        channels[LED_COLOR_ID_GREEN]    = channel(pixel.color.g);
+        channels[LED_COLOR_ID_BLUE]     = channel(pixel.color.b);
+
+        if (order.size() == 4)
+        {
+            const auto white = std::min({ channels[LED_COLOR_ID_RED],
+                                          channels[LED_COLOR_ID_GREEN],
+                                          channels[LED_COLOR_ID_BLUE] });
+
+            channels[LED_COLOR_ID_WHITE] = white;
+            channels[LED_COLOR_ID_RED] -= white;
+            channels[LED_COLOR_ID_GREEN] -= white;
+            channels[LED_COLOR_ID_BLUE] -= white;
+        }
+
+        // Append this pixel to the frame one channel at a time, in wire order (e.g. green, red, blue, white for GRBW).
+        for (const auto id : order)
+        {
+            *out++ = channels[id];
+        }
     }
 
-    if (!_hwa.write(std::span(_frame).first(length)))
+    if (!_hwa.write(std::span(_frame).first(length * order.size())))
     {
         LOG_ERR("Failed to write strip frame");
         return false;
@@ -496,6 +532,32 @@ std::optional<uint8_t> Strips::sys_config_set(sys::Config::Section::Strips secti
             if (_length && value != _length && !clear_strip())
             {
                 return sys::Config::Status::ErrorWrite;
+            }
+        }
+        else if (index == static_cast<size_t>(Setting::PixelFormat))
+        {
+            if (value >= static_cast<uint16_t>(PixelFormat::Count))
+            {
+                return sys::Config::Status::ErrorNewValue;
+            }
+
+            const auto format = static_cast<PixelFormat>(value);
+
+            if (_length && format != _format)
+            {
+                if (!write_frame(_length, format))
+                {
+                    return sys::Config::Status::ErrorWrite;
+                }
+
+                if (!_database.update(database::Config::Section::Strips::Global, Setting::PixelFormat, value))
+                {
+                    write_frame(_length);
+                    return sys::Config::Status::ErrorWrite;
+                }
+
+                _format = format;
+                return sys::Config::Status::Ack;
             }
         }
         else if (value > 1)

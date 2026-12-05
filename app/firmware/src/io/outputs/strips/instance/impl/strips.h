@@ -13,6 +13,8 @@
 #include "firmware/src/io/outputs/shared/midi_pulse_clock.h"
 #include "zlibs/utils/misc/mutex.h"
 
+#include <zephyr/drivers/led_strip.h>
+
 #include <array>
 #include <optional>
 
@@ -27,7 +29,7 @@ namespace opendeck::firmware::io::outputs::strips
         /**
          * @brief Constructs the strip subsystem.
          *
-         * @param hwa Hardware backend used to initialize the strip and write RGB frames.
+         * @param hwa Hardware backend used to initialize the strip and write RGB or RGBW frames.
          * @param database Database view used by the strip subsystem.
          */
         Strips(Hwa& hwa, Database& database);
@@ -66,14 +68,15 @@ namespace opendeck::firmware::io::outputs::strips
             bool       visible     = true;
         };
 
-        Hwa&                                                        _hwa;
-        Database&                                                   _database;
-        mutable zlibs::utils::misc::Mutex                           _state_mutex;
-        std::array<Pixel, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH>   _pixels = {};
-        std::array<led_rgb, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH> _frame  = {};
-        size_t                                                      _length = 0;
-        MidiPulseClock                                              _midi_pulse_clock;
-        bool                                                        _pulse_with_midi_clock = false;
+        Hwa&                                                            _hwa;
+        Database&                                                       _database;
+        mutable zlibs::utils::misc::Mutex                               _state_mutex;
+        std::array<Pixel, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH>       _pixels = {};
+        std::array<uint8_t, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH * 4> _frame  = {};
+        size_t                                                          _length = 0;
+        PixelFormat                                                     _format = PixelFormat::Grb;
+        MidiPulseClock                                                  _midi_pulse_clock;
+        bool                                                            _pulse_with_midi_clock = false;
 
         /**
          * @brief Applies channel messages and incoming MIDI Clock or Start to the active pixels.
@@ -106,9 +109,11 @@ namespace opendeck::firmware::io::outputs::strips
         std::optional<uint8_t> program_offset();
 
         /**
-         * @brief Loads the preset's chain length and clock settings and displays its indicators.
+         * @brief Loads the preset's chain length, pixel format, and MIDI clock setting, then displays its indicators.
          *
-         * @param startup Whether to play the configured startup animation before displaying the preset.
+         * The strip is cleared at startup and when loading a different chain length or pixel format.
+         *
+         * @param startup Whether this is startup, when the configured animation can run.
          *
          * @return `false` if the strip write fails, otherwise `true`.
          */
@@ -122,13 +127,26 @@ namespace opendeck::firmware::io::outputs::strips
         bool clear_strip();
 
         /**
-         * @brief Writes the stored pixel colors and brightness to the strip.
+         * @brief Writes the stored pixel colors and visible brightness using the active pixel format.
          *
          * @param length Number of pixels requested for this transfer.
          *
          * @return `true` if the frame was written or no pixels needed updating, otherwise `false`.
          */
         bool write_frame(size_t length);
+
+        /**
+         * @brief Writes a frame using the supplied pixel format.
+         *
+         * For RGBW formats, the smallest brightness-scaled RGB value goes to the white channel
+         * and is subtracted from red, green, and blue.
+         *
+         * @param length Number of pixels to write, starting at pixel zero.
+         * @param format Channel order to use for this transfer.
+         *
+         * @return `true` if the write succeeds or length is zero, otherwise `false`.
+         */
+        bool write_frame(size_t length, PixelFormat format);
 
         /**
          * @brief Reads a strip setting or the current test color of a pixel.

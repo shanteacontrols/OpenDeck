@@ -177,15 +177,9 @@ TEST_F(SystemTest, OscStripPacketReplacesMidiPulseAndUpdatesOnePixel)
 
     struct k_sem written;
     k_sem_init(&written, 0, 1);
-    EXPECT_CALL(strips._hwa, write(_)).WillOnce([&](std::span<led_rgb> pixels)
+    EXPECT_CALL(strips._hwa, write(_)).WillOnce([&](std::span<uint8_t> channels)
                                                 {
-                                                    using Rgb = std::array<uint8_t, 3>;
-                                                    std::vector<Rgb> frame;
-                                                    for (const auto& pixel : pixels)
-                                                    {
-                                                        frame.push_back({ pixel.r, pixel.g, pixel.b });
-                                                    }
-                                                    EXPECT_THAT(frame, ::testing::ElementsAre(Rgb{ 62, 62, 63 }, Rgb{ 255, 255, 255 }));
+                                                    EXPECT_THAT(channels, ::testing::ElementsAre(62, 62, 63, 255, 255, 255));
                                                     k_sem_give(&written);
                                                     return true;
                                                 });
@@ -760,14 +754,14 @@ TEST_F(SystemTest, MidiMessagesWriteOneStripFrameForAllMatchingPixels)
     struct k_sem frame_written;
     k_sem_init(&frame_written, 0, 1);
     std::vector<Rgb> frame;
-    EXPECT_CALL(strips._hwa, write(_)).Times(4).WillRepeatedly([&](std::span<led_rgb> pixels)
+    EXPECT_CALL(strips._hwa, write(_)).Times(4).WillRepeatedly([&](std::span<uint8_t> channels)
                                                                {
                                                                    frame.clear();
-                                                                   for (auto& pixel : pixels)
+                                                                   for (size_t i = 0; i + 2 < channels.size(); i += 3)
                                                                    {
-                                                                       frame.push_back({ pixel.r, pixel.g, pixel.b });
-                                                                       pixel = {};    // Zephyr drivers may overwrite the transfer buffer.
+                                                                       frame.push_back({ channels[i + 1], channels[i], channels[i + 2] });
                                                                    }
+                                                                   std::ranges::fill(channels, 0);    // The driver may overwrite the transfer buffer.
                                                                    k_sem_give(&frame_written);
                                                                    return true;
                                                                });
@@ -827,12 +821,12 @@ namespace
             ASSERT_TRUE(db.init(_database_handlers));
             ASSERT_TRUE(db.update(Section::Global, Setting::ChainLength, 2));
             EXPECT_CALL(strips._hwa, init()).WillOnce(Return(true));
-            EXPECT_CALL(strips._hwa, write(_)).WillRepeatedly([this](std::span<led_rgb> pixels)
+            EXPECT_CALL(strips._hwa, write(_)).WillRepeatedly([this](std::span<uint8_t> channels)
                                                               {
                                                                   auto& frame = frames.emplace_back();
-                                                                  for (const auto& pixel : pixels)
+                                                                  for (size_t i = 0; i + 2 < channels.size(); i += 3)
                                                                   {
-                                                                      frame.push_back({ pixel.r, pixel.g, pixel.b });
+                                                                      frame.push_back({ channels[i + 1], channels[i], channels[i + 2] });
                                                                   }
                                                                   return true;
                                                               });
@@ -904,6 +898,61 @@ TEST_F(StripFrameTest, RefreshReportsActivePixelsAtVisibleBrightnessWithoutWriti
     EXPECT_TRUE(frames.empty());
 }
 #endif
+
+TEST_F(StripFrameTest, PixelFormatRedrawsTheCurrentColorsInWireOrder)
+{
+    using Format = io::outputs::strips::PixelFormat;
+    ASSERT_TRUE(db.update(Section::ControlType, 1, Control::Static));
+    ASSERT_TRUE(strips.instance().init());
+    ASSERT_TRUE(signaling::publish(signaling::OscStripSignal{ .index = 0, .red = 100, .green = 60, .blue = 20, .brightness = 50 }));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+
+    auto check_format = [&](Format format, const std::vector<uint8_t>& expected)
+    {
+        EXPECT_CALL(strips._hwa, write(_)).WillOnce([&](std::span<uint8_t> channels)
+                                                    {
+                                                        EXPECT_THAT(channels, ::testing::ElementsAreArray(expected));
+                                                        return true;
+                                                    })
+            .RetiresOnSaturation();
+        EXPECT_EQ(sys::Config::Status::Ack, ConfigHandler.set(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::Global), static_cast<size_t>(Setting::PixelFormat), static_cast<uint16_t>(format)));
+    };
+
+    EXPECT_CALL(strips._hwa, write(_)).WillOnce(Return(false)).RetiresOnSaturation();
+    EXPECT_EQ(sys::Config::Status::ErrorWrite, ConfigHandler.set(sys::Config::Block::Strips, static_cast<uint8_t>(sys::Config::Section::Strips::Global), static_cast<size_t>(Setting::PixelFormat), static_cast<uint16_t>(Format::Wrgb)));
+    EXPECT_EQ(db.read(Section::Global, Setting::PixelFormat), static_cast<uint16_t>(Format::Grb));
+
+    // Pixel 0 is (50, 30, 10) after brightness scaling. Pixel 1 is full white.
+    check_format(Format::Rgb, { 50, 30, 10, 255, 255, 255 });
+    check_format(Format::Grbw, { 20, 40, 0, 10, 0, 0, 0, 255 });
+    check_format(Format::Rgbw, { 40, 20, 0, 10, 0, 0, 0, 255 });
+    check_format(Format::Wrgb, { 10, 40, 20, 0, 255, 0, 0, 0 });
+    check_format(Format::Grb, { 30, 50, 10, 255, 255, 255 });
+}
+
+TEST_F(StripFrameTest, PresetFormatAppliesToTheStartupClearAndTheFirstFrame)
+{
+    using Format = io::outputs::strips::PixelFormat;
+    ASSERT_TRUE(db.update(Section::Global, Setting::PixelFormat, Format::Wrgb));
+    ASSERT_TRUE(db.update(Section::ControlType, 0, Control::Static));
+    std::vector<std::vector<uint8_t>> writes;
+    EXPECT_CALL(strips._hwa, write(_)).WillRepeatedly([&](std::span<uint8_t> channels)
+                                                      {
+                                                          writes.emplace_back(channels.begin(), channels.end());
+                                                          return true;
+                                                      });
+
+    ASSERT_TRUE(strips.instance().init());
+    const std::vector<uint8_t> rgbw_white_off = { 255, 0, 0, 0, 0, 0, 0, 0 };
+    EXPECT_THAT(writes, ::testing::ElementsAre(std::vector<uint8_t>(4 * CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 0), rgbw_white_off));
+
+    writes.clear();
+    ASSERT_TRUE(db.update(Section::Global, Setting::PixelFormat, Format::Rgb));
+    ASSERT_TRUE(signaling::publish(signaling::SystemSignal{ .system_event = signaling::SystemEvent::PresetChanged, .value = db.current_preset() }));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    const std::vector<uint8_t> rgb_white_off = { 255, 255, 255, 0, 0, 0 };
+    EXPECT_THAT(writes, ::testing::ElementsAre(std::vector<uint8_t>(3 * CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH, 0), rgb_white_off));
+}
 
 TEST_F(StripFrameTest, FailedStartupClearRetriesTheFullStrip)
 {
@@ -1029,11 +1078,9 @@ TEST_F(SystemTest, StripTestColorWritesAndReadsTheLivePaletteViaSysEx)
     } };
     for (size_t color = 0; color < rgb.size(); color++)
     {
-        EXPECT_CALL(hwa, write(_)).WillOnce([&](std::span<led_rgb> pixels)
+        EXPECT_CALL(hwa, write(_)).WillOnce([&](std::span<uint8_t> channels)
                                             {
-                                                EXPECT_EQ(pixels.size(), 1);
-                                                const auto& pixel = pixels.front();
-                                                EXPECT_EQ(rgb[color], (std::array<uint8_t, 3>{ pixel.r, pixel.g, pixel.b }));
+                                                EXPECT_THAT(channels, ::testing::ElementsAre(rgb[color][1], rgb[color][0], rgb[color][2]));
                                                 return true;
                                             });
         ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::TestColor, 0, color));
@@ -1066,6 +1113,10 @@ TEST_F(SystemTest, StripSettingsAndReportedLengthFollowThePreset)
         EXPECT_EQ(expected, util::Conversion::Merge14Bit(response[17], response[18]).value());
     };
     check_length(CONFIG_PROJECT_TARGET_STRIP_DEFAULT_LENGTH);
+    EXPECT_EQ(0, _helper.database_read_from_system_via_sysex(Section::Global, Setting::PixelFormat));
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::PixelFormat, 3));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::PixelFormat, 5));
+    EXPECT_EQ(3, _helper.database_read_from_system_via_sysex(Section::Global, Setting::PixelFormat));
     ASSERT_TRUE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::ChainLength, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH));
     EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::ChainLength, 0));
     EXPECT_FALSE(_helper.database_write_to_system_via_sysex(Section::Global, Setting::ChainLength, CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH + 1));
@@ -1082,9 +1133,11 @@ TEST_F(SystemTest, StripSettingsAndReportedLengthFollowThePreset)
     if (db.supported_presets() > 1)
     {
         ASSERT_TRUE(db.set_preset(1));
+        EXPECT_EQ(0, _helper.database_read_from_system_via_sysex(Section::Global, Setting::PixelFormat));
         check_length(CONFIG_PROJECT_TARGET_STRIP_DEFAULT_LENGTH);
         EXPECT_EQ(0, _helper.database_read_from_system_via_sysex(Section::Global, Setting::PulseWithMidiClock));
         ASSERT_TRUE(db.set_preset(0));
+        EXPECT_EQ(3, _helper.database_read_from_system_via_sysex(Section::Global, Setting::PixelFormat));
         check_length(CONFIG_PROJECT_TARGET_STRIP_MAX_LENGTH);
     }
 }

@@ -7,7 +7,7 @@
 
 #include "firmware/src/database/instance/impl/database.h"
 
-#include <zephyr/drivers/led_strip.h>
+#include "firmware/src/io/outputs/strips/pixel_format.h"
 
 #include <span>
 
@@ -35,11 +35,19 @@ namespace opendeck::firmware::io::outputs::strips
         virtual bool init() = 0;
 
         /**
-         * @brief Transmits one RGB frame to the strip.
+         * @brief Returns the factory pixel format for the strip device.
          *
-         * @param pixels Frame in physical chain order. The driver may overwrite it.
+         * @return Format used to initialize the preset's pixel format setting.
+         */
+        virtual PixelFormat default_format() const = 0;
+
+        /**
+         * @brief Transmits one frame of RGB or RGBW channels in wire order.
+         *
+         * @param[in,out] channels One byte per channel, grouped by pixel in the selected wire order.
+         *                         The driver may overwrite the buffer during the transfer.
          * @return `true` if the complete frame was written.
          */
-        virtual bool write(std::span<led_rgb> pixels) = 0;
+        virtual bool write(std::span<uint8_t> channels) = 0;
     };
 }    // namespace opendeck::firmware::io::outputs::strips

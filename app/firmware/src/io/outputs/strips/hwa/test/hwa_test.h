@@ -19,7 +19,13 @@ namespace opendeck::firmware::io::outputs::strips
         public:
         HwaTest() = default;
 
+        /** @copydoc Hwa::default_format */
+        PixelFormat default_format() const override
+        {
+            return PixelFormat::Grb;
+        }
+
         MOCK_METHOD(bool, init, (), (override));
-        MOCK_METHOD(bool, write, (std::span<led_rgb> pixels), (override));
+        MOCK_METHOD(bool, write, (std::span<uint8_t> channels), (override));
     };
 }    // namespace opendeck::firmware::io::outputs::strips

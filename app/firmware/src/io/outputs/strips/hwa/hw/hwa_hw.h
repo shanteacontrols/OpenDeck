@@ -8,6 +8,7 @@
 #include "firmware/src/io/outputs/strips/instance/impl/deps.h"
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/led_strip.h>
 
 #define OPENDECK_STRIPS_NODE       DT_NODELABEL(opendeck_strips)
 #define OPENDECK_STRIP_DEVICE_NODE DT_PHANDLE(OPENDECK_STRIPS_NODE, strip)
@@ -54,10 +55,19 @@ namespace opendeck::firmware::io::outputs::strips
             return device_is_ready(DEVICE_DT_GET(OPENDECK_STRIP_DEVICE_NODE));
         }
 
-        /** @copydoc Hwa::write */
-        bool write(std::span<led_rgb> pixels) override
+        /** @copydoc Hwa::default_format */
+        PixelFormat default_format() const override
         {
-            return led_strip_update_rgb(DEVICE_DT_GET(OPENDECK_STRIP_DEVICE_NODE), pixels.data(), pixels.size()) == 0;
+            static constexpr uint8_t MAPPING[] = DT_PROP(OPENDECK_STRIP_DEVICE_NODE, color_mapping);
+            constexpr auto           FORMAT    = default_pixel_format(MAPPING);
+            static_assert(FORMAT != PixelFormat::Count, "Unsupported default strip color order");
+            return FORMAT;
+        }
+
+        /** @copydoc Hwa::write */
+        bool write(std::span<uint8_t> channels) override
+        {
+            return led_strip_update_channels(DEVICE_DT_GET(OPENDECK_STRIP_DEVICE_NODE), channels.data(), channels.size()) == 0;
         }
     };
 }    // namespace opendeck::firmware::io::outputs::strips

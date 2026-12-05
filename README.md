@@ -36,7 +36,7 @@ OpenDeck supports the following peripherals:
 
 ### LED strips
 
-* [WS2812-compatible RGB LED strips](https://github.com/shanteacontrols/OpenDeck/wiki/LED-strips) controllable via MIDI and OSC
+* [WS2812-compatible RGB and RGBW LED strips](https://soldered.com/blogs/learn/ws2812-led-strips-guide-everything-beginners-need-to-know) controllable via MIDI and OSC
 
 ### Displays
 

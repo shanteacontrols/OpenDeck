@@ -19,6 +19,7 @@ namespace opendeck::firmware::io::outputs::strips
         UseMidiProgramOffset,
         ChainLength,
         MaxChainLength,    // Read-only board limit.
+        PixelFormat,
         Count
     };
 }    // namespace opendeck::firmware::io::outputs::strips
