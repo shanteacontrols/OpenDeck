@@ -1,0 +1,36 @@
+diff --git a/drivers/led_strip/ws2812_rpi_pico_pio.c b/drivers/led_strip/ws2812_rpi_pico_pio.c
+index 99aee1b..c28417c 100644
+--- a/drivers/led_strip/ws2812_rpi_pico_pio.c
++++ b/drivers/led_strip/ws2812_rpi_pico_pio.c
+@@ -35,6 +35,7 @@ struct ws2812_led_strip_dma_data {
+ 	struct dma_config dma_config;
+ 	struct dma_block_config dma_block;
+ 	struct k_sem complete_sem;
++	int status;
+ 	uint32_t *pixel_buf;
+ };
+ 
+@@ -174,13 +175,8 @@ static void ws2812_led_strip_dma_callback(const struct device *dma_dev, void *ar
+ 		return;
+ 	}
+ 
+-	if (status < 0) {
+-		LOG_ERR("dma:%p ch:%d callback gets error: %d", dma_dev, channel, status);
+-
+-		return;
+-	}
+-
+ 	if (channel == dev_cfg->dma_config.tx_channel) {
++		data->dma_data->status = status;
+ 		dma_stop(dev_cfg->dma_config.dev, dev_cfg->dma_config.tx_channel);
+ 		k_sem_give(&data->dma_data->complete_sem);
+ 	}
+@@ -232,7 +228,7 @@ static int ws2812_led_strip_dma_setup(const struct device *dev, size_t num_pixel
+ 	}
+ 
+ 	k_sem_take(&data->dma_data->complete_sem, K_FOREVER);
+-	return 0;
++	return data->dma_data->status;
+ }
+ 
+ static inline bool ws2812_led_strip_use_dma(const struct device *dev)

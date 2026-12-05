@@ -1,0 +1,107 @@
+diff --git a/drivers/led_strip/ws2812_rpi_pico_pio.c b/drivers/led_strip/ws2812_rpi_pico_pio.c
+index dbdece0..99aee1b 100644
+--- a/drivers/led_strip/ws2812_rpi_pico_pio.c
++++ b/drivers/led_strip/ws2812_rpi_pico_pio.c
+@@ -145,10 +145,6 @@ static int ws2812_led_strip_start_dma_put(const struct device *dev, struct led_r
+ 	struct ws2812_led_strip_data *data = dev->data;
+ 	int err;
+ 
+-	if (num_pixels == 0) {
+-		return 0;
+-	}
+-
+ 	for (size_t i = 0; i < num_pixels; i++) {
+ 		data->dma_data->pixel_buf[i] = ws2812_led_strip_map_color(dev, &pixels[i]);
+ 	}
+@@ -161,10 +157,6 @@ static int ws2812_led_strip_start_dma_put(const struct device *dev, struct led_r
+ 		return err;
+ 	}
+ 
+-	k_sem_take(&data->dma_data->complete_sem, K_FOREVER);
+-
+-	k_timer_start(&data->reset_on_complete_timer, K_USEC(dev_cfg->reset_delay), K_NO_WAIT);
+-
+ 	return 0;
+ }
+ 
+@@ -189,9 +181,6 @@ static void ws2812_led_strip_dma_callback(const struct device *dma_dev, void *ar
+ 	}
+ 
+ 	if (channel == dev_cfg->dma_config.tx_channel) {
+-		k_timer_start(&data->reset_on_complete_timer, K_USEC(dev_cfg->reset_delay),
+-			      K_NO_WAIT);
+-
+ 		dma_stop(dev_cfg->dma_config.dev, dev_cfg->dma_config.tx_channel);
+ 		k_sem_give(&data->dma_data->complete_sem);
+ 	}
+@@ -242,6 +231,7 @@ static int ws2812_led_strip_dma_setup(const struct device *dev, size_t num_pixel
+ 		return ret;
+ 	}
+ 
++	k_sem_take(&data->dma_data->complete_sem, K_FOREVER);
+ 	return 0;
+ }
+ 
+@@ -254,6 +244,23 @@ static inline bool ws2812_led_strip_use_dma(const struct device *dev)
+ 
+ #endif /* defined(CONFIG_DMA) */
+ 
++/* Start the reset interval after the last bit leaves PIO. DMA completion only
++ * means the last item reached the FIFO, which can still contain eight items.
++ */
++static void ws2812_led_strip_latch(const struct device *dev)
++{
++	const struct ws2812_led_strip_config *cfg = dev->config;
++	struct ws2812_led_strip_data *data = dev->data;
++	PIO pio = pio_rpi_pico_get_pio(cfg->piodev);
++	const uint32_t stalled = BIT(PIO_FDEBUG_TXSTALL_LSB + data->sm);
++
++	pio->fdebug = stalled;
++	while (!(pio->fdebug & stalled)) {
++		arch_spin_relax();
++	}
++	k_timer_start(&data->reset_on_complete_timer, K_USEC(cfg->reset_delay), K_NO_WAIT);
++}
++
+ static int ws2812_led_strip_update_rgb(const struct device *dev, struct led_rgb *pixels,
+ 				       size_t num_pixels)
+ {
+@@ -261,6 +268,10 @@ static int ws2812_led_strip_update_rgb(const struct device *dev, struct led_rgb
+ 	struct ws2812_led_strip_data *data = dev->data;
+ 	PIO pio = pio_rpi_pico_get_pio(config->piodev);
+ 
++	if (!num_pixels) {
++		return 0;
++	}
++
+ 	/* Wait for the delay needed to latch current color values on
+ 	 * WS2812 and reset its state machine.
+ 	 */
+@@ -268,15 +279,21 @@ static int ws2812_led_strip_update_rgb(const struct device *dev, struct led_rgb
+ 
+ #if defined(CONFIG_DMA)
+ 	if (ws2812_led_strip_use_dma(dev)) {
+-		return ws2812_led_strip_start_dma_put(dev, pixels, num_pixels);
+-	}
+-#endif
++		int rc = ws2812_led_strip_start_dma_put(dev, pixels, num_pixels);
+ 
+-	for (size_t i = 0; i < num_pixels; i++) {
+-		pio_sm_put_blocking(pio, data->sm, ws2812_led_strip_map_color(dev, &pixels[i]));
++		if (rc < 0) {
++			return rc;
++		}
++	} else
++#endif
++	{
++		for (size_t i = 0; i < num_pixels; i++) {
++			pio_sm_put_blocking(pio, data->sm,
++					    ws2812_led_strip_map_color(dev, &pixels[i]));
++		}
+ 	}
+ 
+-	k_timer_start(&data->reset_on_complete_timer, K_USEC(config->reset_delay), K_NO_WAIT);
++	ws2812_led_strip_latch(dev);
+ 
+ 	return 0;
+ }
