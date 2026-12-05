@@ -1,0 +1,64 @@
+#include <zephyr/dt-bindings/pinctrl/rpi-pico-rp2350a-pinctrl.h>
+
+/ {
+    opendeck_metadata: opendeck-metadata {
+        compatible = "opendeck,metadata";
+        zephyr-board = "rpi_pico2/rp2350a/m33_0";
+        board-name = "Miha";
+    };
+
+    opendeck_transports: opendeck-transports {
+        compatible = "opendeck,transports";
+        uart = <&opendeck_uart_din_midi>;
+        usb;
+    };
+
+    opendeck_tests: opendeck-tests {
+        compatible = "opendeck,tests";
+        host;
+    };
+
+    opendeck_bulk_build: opendeck-bulk-build {
+        compatible = "opendeck,bulk-build";
+        app;
+    };
+
+    opendeck_switches: opendeck-switches {
+        compatible = "opendeck,switches";
+        mode = "shift-register";
+        shift-registers = <7>;
+        data-gpios = <&gpio0 4 GPIO_ACTIVE_LOW>;
+        clock-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+        latch-gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
+
+        /* From the Pico: U3, U2, U1, U5, U4, U7, U6; D0 is bit 0.
+         * ENC1..ENC18 (A, B), then SW1..SW18. U3 D4/D5 are grounded.
+         */
+        index-remap = <27 26 25 24 31 30 29 28 35 34 33 32
+                       39 38 37 36 43 42 41 40 47 46 45 44
+                       51 50 49 48 52 53 54 55 6 7 0 1
+                       19 18 17 16 23 22 21 20 12 13 14 15 11 10 9 8 2 3>;
+    };
+
+    opendeck_analog: opendeck-analog {
+        compatible = "opendeck,analog";
+        mode = "native";
+        io-channels = <&adc 0>;
+    };
+
+    opendeck_strips: opendeck-strips {
+        compatible = "opendeck,strips";
+        strip = <&strip0>;
+        chain-length = <34>;
+    };
+};
+
+&ws2812_default {
+    group1 {
+        pinmux = <PIO0_P22>;
+    };
+};
+
+&strip0 {
+    gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;
+};
