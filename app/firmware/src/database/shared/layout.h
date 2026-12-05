@@ -6,11 +6,11 @@
 #pragma once
 
 #include "firmware/src/database/shared/config.h"
-#include "firmware/src/io/analog/shared/common.h"
-#include "firmware/src/io/digital/switches/shared/common.h"
-#include "firmware/src/io/digital/encoders/shared/common.h"
+#include "firmware/src/io/inputs/analog/shared/common.h"
+#include "firmware/src/io/inputs/digital/basic/shared/common.h"
+#include "firmware/src/io/inputs/digital/encoders/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
-#include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
@@ -177,31 +177,31 @@ namespace opendeck::firmware::database
 
         inline static constexpr auto SWITCH_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
             // Type
-            Section(io::switches::Collection::size(),
+            Section(io::inputs::digital::basic::Collection::size(),
                     SectionParameterType::Bit,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // MessageType
-            Section(io::switches::Collection::size(),
+            Section(io::inputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // MidiId
-            Section(io::switches::Collection::size(),
+            Section(io::inputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // Value
-            Section(io::switches::Collection::size(),
+            Section(io::inputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     127),
             // Channel
-            Section(io::switches::Collection::size(),
+            Section(io::inputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
@@ -210,67 +210,67 @@ namespace opendeck::firmware::database
 
         inline static constexpr auto ENCODER_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
             // Enable
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Bit,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // Invert
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Bit,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // Mode
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::HalfByte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // MidiId1
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Enable,
                     0),
             // Channel
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     1),
             // Acceleration
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::HalfByte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // RemoteSync
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Bit,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // LowerLimit
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // UpperLimit
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     16383),
             // RepeatedValue
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     127),
             // MidiId2
-            Section(io::encoders::Collection::size(),
+            Section(io::inputs::digital::encoders::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Enable,
@@ -279,55 +279,55 @@ namespace opendeck::firmware::database
 
         inline static constexpr auto ANALOG_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
             // Enable
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Bit,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // Invert
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Bit,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // Type
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::HalfByte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // MidiId
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Enable,
                     0),
             // LowerLimit
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // UpperLimit
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Word,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     16383),
             // Channel
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     1),
             // LowerOffset
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // UpperOffset
-            Section(io::analog::Collection::size(),
+            Section(io::inputs::analog::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
@@ -336,31 +336,31 @@ namespace opendeck::firmware::database
 
         inline static constexpr auto BASIC_OUTPUT_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
             // Global
-            Section(static_cast<size_t>(io::outputs::basic::Setting::Count),
+            Section(static_cast<size_t>(io::outputs::digital::basic::Setting::Count),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // ActivationId
-            Section(io::outputs::basic::Collection::size(),
+            Section(io::outputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     0),
             // ControlType
-            Section(io::outputs::basic::Collection::size(),
+            Section(io::outputs::digital::basic::Collection::size(),
                     SectionParameterType::HalfByte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     static_cast<uint8_t>(io::outputs::ControlType::MidiInNoteSingleVal)),
             // ActivationValue
-            Section(io::outputs::basic::Collection::size(),
+            Section(io::outputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,
                     127),
             // Channel
-            Section(io::outputs::basic::Collection::size(),
+            Section(io::outputs::digital::basic::Collection::size(),
                     SectionParameterType::Byte,
                     PreserveSetting::Disable,
                     AutoIncrementSetting::Disable,

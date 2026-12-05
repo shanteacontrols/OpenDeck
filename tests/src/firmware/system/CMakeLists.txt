@@ -19,31 +19,31 @@ endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_DIGITAL_INPUTS)
     opendeck_test_add_modules(
-        opendeck_firmware_io_digital "app/firmware/src/io/digital"
+        opendeck_firmware_io_inputs_digital "app/firmware/src/io/inputs/digital"
     )
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES)
     opendeck_test_add_modules(
-        opendeck_firmware_io_digital_switches "app/firmware/src/io/digital/switches"
+        opendeck_firmware_io_inputs_digital_basic "app/firmware/src/io/inputs/digital/basic"
     )
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS)
     opendeck_test_add_modules(
-        opendeck_firmware_io_digital_encoders "app/firmware/src/io/digital/encoders"
+        opendeck_firmware_io_inputs_digital_encoders "app/firmware/src/io/inputs/digital/encoders"
     )
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
     opendeck_test_add_modules(
-        opendeck_firmware_io_analog "app/firmware/src/io/analog"
+        opendeck_firmware_io_inputs_analog "app/firmware/src/io/inputs/analog"
     )
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
     opendeck_test_add_modules(
-        opendeck_firmware_io_outputs_basic "app/firmware/src/io/outputs/basic"
+        opendeck_firmware_io_outputs_digital_basic "app/firmware/src/io/outputs/digital/basic"
     )
 endif()
 

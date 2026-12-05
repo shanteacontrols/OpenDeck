@@ -9,12 +9,12 @@
 #include "firmware/src/system/hwa/test/hwa_test.h"
 #include "firmware/src/database/builder/builder.h"
 #include "firmware/src/protocol/midi/builder/builder.h"
-#include "firmware/src/io/analog/builder/builder.h"
-#include "firmware/src/io/digital/builder/builder.h"
+#include "firmware/src/io/inputs/analog/builder/builder.h"
+#include "firmware/src/io/inputs/digital/builder/builder.h"
 #include "firmware/src/io/touchscreen/builder/builder.h"
 #include "firmware/src/io/i2c/builder/builder.h"
 #include "firmware/src/io/indicators/builder/builder.h"
-#include "firmware/src/io/outputs/basic/builder/builder.h"
+#include "firmware/src/io/outputs/digital/basic/builder/builder.h"
 
 namespace opendeck::firmware::sys
 {

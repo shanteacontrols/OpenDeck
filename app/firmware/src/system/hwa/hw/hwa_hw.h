@@ -12,12 +12,12 @@
 #include "firmware/src/protocol/osc/builder/builder.h"
 #include "firmware/src/protocol/websockets/builder/builder.h"
 #include "firmware/src/protocol/mdns/builder/builder.h"
-#include "firmware/src/io/analog/builder/builder.h"
-#include "firmware/src/io/digital/builder/builder.h"
+#include "firmware/src/io/inputs/analog/builder/builder.h"
+#include "firmware/src/io/inputs/digital/builder/builder.h"
 #include "firmware/src/io/touchscreen/builder/builder.h"
 #include "firmware/src/io/i2c/builder/builder.h"
 #include "firmware/src/io/indicators/builder/builder.h"
-#include "firmware/src/io/outputs/basic/builder/builder.h"
+#include "firmware/src/io/outputs/digital/basic/builder/builder.h"
 #include "firmware/src/io/outputs/strips/builder/builder.h"
 
 namespace opendeck::firmware::sys
@@ -76,21 +76,21 @@ namespace opendeck::firmware::sys
         }
 
         private:
-        opendeck::common::mcu::Builder _builder_mcu;
-        opendeck::common::mcu::Hwa&    _mcu                   = _builder_mcu.instance();
-        database::Admin&               _database              = database::Builder::instance();
-        io::digital::Builder           _builder_digital       = io::digital::Builder(_database);
-        io::analog::Builder            _builder_analog        = io::analog::Builder(_database);
-        io::outputs::basic::Builder    _builder_basic_outputs = io::outputs::basic::Builder(_database);
-        io::outputs::strips::Builder   _builder_strips        = io::outputs::strips::Builder(_database);
-        io::touchscreen::Builder       _builder_touchscreen   = io::touchscreen::Builder(_database);
-        io::i2c::Builder               _builder_i2c           = io::i2c::Builder(_database);
-        io::indicators::Builder        _builder_indicators    = io::indicators::Builder(_database);
-        protocol::midi::Builder        _builder_midi          = protocol::midi::Builder(_database);
-        protocol::osc::Builder         _builder_osc           = protocol::osc::Builder(_database);
-        protocol::websockets::Builder  _builder_websockets;
-        protocol::mdns::Builder        _builder_mdns = protocol::mdns::Builder(_database, _mcu);
-        IoCollection                   _io           = {
+        opendeck::common::mcu::Builder       _builder_mcu;
+        opendeck::common::mcu::Hwa&          _mcu                   = _builder_mcu.instance();
+        database::Admin&                     _database              = database::Builder::instance();
+        io::inputs::digital::Builder         _builder_digital       = io::inputs::digital::Builder(_database);
+        io::inputs::analog::Builder          _builder_analog        = io::inputs::analog::Builder(_database);
+        io::outputs::digital::basic::Builder _builder_basic_outputs = io::outputs::digital::basic::Builder(_database);
+        io::outputs::strips::Builder         _builder_strips        = io::outputs::strips::Builder(_database);
+        io::touchscreen::Builder             _builder_touchscreen   = io::touchscreen::Builder(_database);
+        io::i2c::Builder                     _builder_i2c           = io::i2c::Builder(_database);
+        io::indicators::Builder              _builder_indicators    = io::indicators::Builder(_database);
+        protocol::midi::Builder              _builder_midi          = protocol::midi::Builder(_database);
+        protocol::osc::Builder               _builder_osc           = protocol::osc::Builder(_database);
+        protocol::websockets::Builder        _builder_websockets;
+        protocol::mdns::Builder              _builder_mdns = protocol::mdns::Builder(_database, _mcu);
+        IoCollection                         _io           = {
             &_builder_digital.instance(),
             &_builder_analog.instance(),
             &_builder_basic_outputs.instance(),

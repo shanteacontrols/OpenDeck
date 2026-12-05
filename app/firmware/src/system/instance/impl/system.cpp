@@ -302,10 +302,10 @@ bool System::init()
     LOG_INF("MCU: %s", CONFIG_SOC);
     LOG_INF("Zephyr board: %s", CONFIG_BOARD);
     LOG_INF("OpenDeck target: %s", OPENDECK_TARGET);
-    LOG_INF("Switches: %u", static_cast<unsigned>(io::switches::Collection::size(io::switches::GroupDigitalInputs)));
-    LOG_INF("Encoders: %u", static_cast<unsigned>(io::encoders::Collection::size()));
-    LOG_INF("Analog: %u", static_cast<unsigned>(io::analog::Collection::size()));
-    LOG_INF("Basic outputs: %u", static_cast<unsigned>(io::outputs::basic::Collection::size()));
+    LOG_INF("Switches: %u", static_cast<unsigned>(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs)));
+    LOG_INF("Encoders: %u", static_cast<unsigned>(io::inputs::digital::encoders::Collection::size()));
+    LOG_INF("Analog: %u", static_cast<unsigned>(io::inputs::analog::Collection::size()));
+    LOG_INF("Basic outputs: %u", static_cast<unsigned>(io::outputs::digital::basic::Collection::size()));
     LOG_INF("Touchscreen components: %u", static_cast<unsigned>(io::touchscreen::Collection::size()));
     LOG_INF("DIN MIDI supported: %s", IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_DIN_MIDI) ? "Yes" : "No");
     LOG_INF("BLE MIDI supported: %s", IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_BLE) ? "Yes" : "No");
@@ -897,10 +897,10 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
 
     case SYSEX_CR_MAX_COMPONENTS:
     {
-        custom_response.append(switches::Collection::size());
-        custom_response.append(encoders::Collection::size());
-        custom_response.append(analog::Collection::size());
-        custom_response.append(outputs::basic::Collection::size());
+        custom_response.append(inputs::digital::basic::Collection::size());
+        custom_response.append(inputs::digital::encoders::Collection::size());
+        custom_response.append(inputs::analog::Collection::size());
+        custom_response.append(outputs::digital::basic::Collection::size());
         custom_response.append(touchscreen::Collection::size());
         custom_response.append(_system._hwa.database().read(database::Config::Section::Strips::Global, outputs::strips::Setting::ChainLength));
     }

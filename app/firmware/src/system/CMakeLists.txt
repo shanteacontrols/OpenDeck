@@ -19,23 +19,23 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_MIDI)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_DIGITAL_INPUTS)
-    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_digital)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_inputs_digital)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES)
-    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_digital_switches)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_inputs_digital_basic)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS)
-    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_digital_encoders)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_inputs_digital_encoders)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
-    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_analog)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_inputs_analog)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
-    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_outputs_basic)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_outputs_digital_basic)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_STRIPS)

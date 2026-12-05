@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.28.0)
+include($ENV{ZENV_PROJECT_ROOT}/cmake/opendeck_test_suite.cmake)
+opendeck_test_bootstrap()
+
+target_sources(app
+    PRIVATE
+    firmware_io_inputs_analog_filter_test.cpp
+)

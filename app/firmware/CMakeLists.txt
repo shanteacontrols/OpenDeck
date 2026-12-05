@@ -17,28 +17,28 @@ set(OPENDECK_FIRMWARE_LIBS
 )
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES)
-    add_subdirectory(src/io/digital/switches)
-    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_digital_switches)
+    add_subdirectory(src/io/inputs/digital/basic)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_inputs_digital_basic)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS)
-    add_subdirectory(src/io/digital/encoders)
-    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_digital_encoders)
+    add_subdirectory(src/io/inputs/digital/encoders)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_inputs_digital_encoders)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_DIGITAL_INPUTS)
-    add_subdirectory(src/io/digital)
-    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_digital)
+    add_subdirectory(src/io/inputs/digital)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_inputs_digital)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
-    add_subdirectory(src/io/analog)
-    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_analog)
+    add_subdirectory(src/io/inputs/analog)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_inputs_analog)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS)
-    add_subdirectory(src/io/outputs/basic)
-    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_outputs_basic)
+    add_subdirectory(src/io/outputs/digital/basic)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_outputs_digital_basic)
 endif()
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_STRIPS)

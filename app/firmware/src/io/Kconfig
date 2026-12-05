@@ -1,4 +1,4 @@
-rsource "analog/Kconfig"
-rsource "digital/Kconfig"
+rsource "inputs/analog/Kconfig"
+rsource "inputs/digital/Kconfig"
 rsource "i2c/Kconfig"
-rsource "outputs/basic/Kconfig"
+rsource "outputs/digital/basic/Kconfig"

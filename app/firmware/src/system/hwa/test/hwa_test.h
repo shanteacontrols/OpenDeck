@@ -13,12 +13,12 @@
 #include "firmware/src/protocol/osc/builder/builder.h"
 #include "firmware/src/protocol/websockets/builder/builder.h"
 #include "firmware/src/protocol/mdns/builder/builder.h"
-#include "firmware/src/io/analog/builder/builder.h"
-#include "firmware/src/io/digital/builder/builder.h"
+#include "firmware/src/io/inputs/analog/builder/builder.h"
+#include "firmware/src/io/inputs/digital/builder/builder.h"
 #include "firmware/src/io/touchscreen/builder/builder.h"
 #include "firmware/src/io/i2c/builder/builder.h"
 #include "firmware/src/io/indicators/builder/builder.h"
-#include "firmware/src/io/outputs/basic/builder/builder.h"
+#include "firmware/src/io/outputs/digital/basic/builder/builder.h"
 #include "firmware/src/io/outputs/strips/builder/builder.h"
 
 #include <array>
@@ -83,9 +83,9 @@ namespace opendeck::firmware::sys
         std::array<uint8_t, opendeck::common::mcu::SERIAL_NUMBER_BUFFER_SIZE>& serial = _builder_mcu._hwa.serial;
         database::Builder                                                      _builder_database;
         database::Admin&                                                       _database              = _builder_database.instance();
-        io::digital::Builder                                                   _builder_digital       = io::digital::Builder(_database);
-        io::analog::Builder                                                    _builder_analog        = io::analog::Builder(_database);
-        io::outputs::basic::Builder                                            _builder_basic_outputs = io::outputs::basic::Builder(_database);
+        io::inputs::digital::Builder                                           _builder_digital       = io::inputs::digital::Builder(_database);
+        io::inputs::analog::Builder                                            _builder_analog        = io::inputs::analog::Builder(_database);
+        io::outputs::digital::basic::Builder                                   _builder_basic_outputs = io::outputs::digital::basic::Builder(_database);
         io::outputs::strips::Builder                                           _builder_strips        = io::outputs::strips::Builder(_database);
         io::touchscreen::Builder                                               _builder_touchscreen   = io::touchscreen::Builder(_database);
         io::i2c::Builder                                                       _builder_i2c           = io::i2c::Builder(_database);

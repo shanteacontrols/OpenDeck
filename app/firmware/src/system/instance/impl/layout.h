@@ -6,10 +6,10 @@
 #pragma once
 
 #include "firmware/src/system/instance/impl/custom_ids.h"
-#include "firmware/src/io/digital/switches/shared/common.h"
-#include "firmware/src/io/digital/encoders/shared/common.h"
-#include "firmware/src/io/analog/shared/common.h"
-#include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/inputs/digital/basic/shared/common.h"
+#include "firmware/src/io/inputs/digital/encoders/shared/common.h"
+#include "firmware/src/io/inputs/analog/shared/common.h"
+#include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/outputs/shared/midi_output_value.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
@@ -87,178 +87,178 @@ namespace opendeck::firmware::sys
 
         static constexpr auto SWITCH_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, SWITCH_SECTION_COUNT>{
             // type section
-            zlibs::utils::sysex_conf::Section(io::switches::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::basic::Collection::size(),
                                               0,
-                                              static_cast<uint16_t>(io::switches::Type::Count) - 1),
+                                              static_cast<uint16_t>(io::inputs::digital::basic::Type::Count) - 1),
 
             // message type section
-            zlibs::utils::sysex_conf::Section(io::switches::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::basic::Collection::size(),
                                               0,
-                                              static_cast<uint16_t>(io::switches::MessageType::Count) - 1),
+                                              static_cast<uint16_t>(io::inputs::digital::basic::MessageType::Count) - 1),
 
             // midi id section
-            zlibs::utils::sysex_conf::Section(io::switches::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::basic::Collection::size(),
                                               0,
                                               127),
 
             // value section
-            zlibs::utils::sysex_conf::Section(io::switches::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::basic::Collection::size(),
                                               0,
                                               127),
 
             // channel section
-            zlibs::utils::sysex_conf::Section(io::switches::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::basic::Collection::size(),
                                               1,
                                               17),
         });
 
         static constexpr auto ENCODER_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, ENCODER_SECTION_COUNT>{
             // encoder enabled section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               1),
 
             // encoder inverted section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               1),
 
             // encoding mode section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
-                                              static_cast<uint16_t>(io::encoders::Type::Count) - 1),
+                                              static_cast<uint16_t>(io::inputs::digital::encoders::Type::Count) - 1),
 
             // midi id 1 section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               16383),
 
             // channel section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               1,
                                               17),
 
             // unused, reserved for compatibility
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               127),
 
             // acceleration section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
-                                              static_cast<uint16_t>(io::encoders::Acceleration::Count) - 1),
+                                              static_cast<uint16_t>(io::inputs::digital::encoders::Acceleration::Count) - 1),
 
             // unused, reserved for compatibility
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               127),
 
             // remote sync section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               1),
 
             // lower value limit section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               16383),
 
             // upper value limit section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               16383),
 
             // repeated value section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               16383),
 
             // midi id 2 section
-            zlibs::utils::sysex_conf::Section(io::encoders::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::digital::encoders::Collection::size(),
                                               0,
                                               16383),
         });
 
         static constexpr auto ANALOG_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, ANALOG_SECTION_COUNT>{
             // analog enabled section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               1),
 
             // analog inverted section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               1),
 
             // analog type section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
-                                              static_cast<uint16_t>(io::analog::Type::Count) - 1),
+                                              static_cast<uint16_t>(io::inputs::analog::Type::Count) - 1),
 
             // midi id section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               16383),
 
             // unused, reserved for compatibility
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               127),
 
             // lower value limit section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               16383),
 
             // unused, reserved for compatibility
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               127),
 
             // upper value limit section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               16383),
 
             // unused, reserved for compatibility
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               127),
 
             // channel section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               1,
                                               17),
 
             // lower adc percentage offset section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               100),
 
             // upper adc percentage offset section
-            zlibs::utils::sysex_conf::Section(io::analog::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::inputs::analog::Collection::size(),
                                               0,
                                               100),
         });
 
         static constexpr auto BASIC_OUTPUT_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, BASIC_OUTPUT_SECTION_COUNT>{
             // output state section
-            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::digital::basic::Collection::size(),
                                               0,
                                               1),
 
             // output pulse test section
-            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::digital::basic::Collection::size(),
                                               0,
                                               1),
 
             // global parameters section
-            zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::outputs::basic::Setting::Count),
+            zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::outputs::digital::basic::Setting::Count),
                                               0,
                                               0),
 
             // activation id section
-            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::digital::basic::Collection::size(),
                                               0,
                                               127),
 
@@ -268,17 +268,17 @@ namespace opendeck::firmware::sys
                                               0),
 
             // output control type section
-            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::digital::basic::Collection::size(),
                                               0,
                                               static_cast<uint16_t>(io::outputs::ControlType::Count) - 1),
 
             // single output activation value section
-            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::digital::basic::Collection::size(),
                                               0,
                                               127),
 
             // channel section
-            zlibs::utils::sysex_conf::Section(io::outputs::basic::Collection::size(),
+            zlibs::utils::sysex_conf::Section(io::outputs::digital::basic::Collection::size(),
                                               1,
                                               17),
         });

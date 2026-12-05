@@ -350,7 +350,7 @@ TEST_F(HWTest, DatabaseInitialValues)
 
     // switch block
     //----------------------------------
-    for (size_t i = 0; i < io::switches::Collection::size(); i += PARAM_SKIP)
+    for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i += PARAM_SKIP)
     {
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Switch::Type, i));
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Switch::MessageType, i));
@@ -358,17 +358,17 @@ TEST_F(HWTest, DatabaseInitialValues)
         ASSERT_EQ(1, _helper.database_read_from_system_via_sysex(sys::Config::Section::Switch::Channel, i));
     }
 
-    for (size_t group = 0; group < io::switches::Collection::groups(); group++)
+    for (size_t group = 0; group < io::inputs::digital::basic::Collection::groups(); group++)
     {
-        for (size_t i = 0; i < io::switches::Collection::size(group); i += PARAM_SKIP)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(group); i += PARAM_SKIP)
         {
-            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::Switch::MidiId, i + io::switches::Collection::start_index(group)));
+            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::Switch::MidiId, i + io::inputs::digital::basic::Collection::start_index(group)));
         }
     }
 
     // encoder block
     //----------------------------------
-    for (size_t i = 0; i < io::encoders::Collection::size(); i += PARAM_SKIP)
+    for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i += PARAM_SKIP)
     {
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Encoder::Enable, i));
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Encoder::Invert, i));
@@ -383,7 +383,7 @@ TEST_F(HWTest, DatabaseInitialValues)
 
     // analog block
     //----------------------------------
-    for (size_t i = 0; i < io::analog::Collection::size(); i += PARAM_SKIP)
+    for (size_t i = 0; i < io::inputs::analog::Collection::size(); i += PARAM_SKIP)
     {
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Analog::Enable, i));
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Analog::Invert, i));
@@ -395,30 +395,30 @@ TEST_F(HWTest, DatabaseInitialValues)
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Analog::UpperOffset, i));
     }
 
-    for (size_t group = 0; group < io::analog::Collection::groups(); group++)
+    for (size_t group = 0; group < io::inputs::analog::Collection::groups(); group++)
     {
-        for (size_t i = 0; i < io::analog::Collection::size(group); i += PARAM_SKIP)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(group); i += PARAM_SKIP)
         {
-            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::Analog::MidiId, i + io::analog::Collection::start_index(group)));
+            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::Analog::MidiId, i + io::inputs::analog::Collection::start_index(group)));
         }
     }
 
     // output block
     //----------------------------------
-    for (size_t i = 0; i < static_cast<uint8_t>(io::outputs::basic::Setting::Count); i += PARAM_SKIP)
+    for (size_t i = 0; i < static_cast<uint8_t>(io::outputs::digital::basic::Setting::Count); i += PARAM_SKIP)
     {
         ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::Global, i));
     }
 
-    for (size_t group = 0; group < io::outputs::basic::Collection::groups(); group++)
+    for (size_t group = 0; group < io::outputs::digital::basic::Collection::groups(); group++)
     {
-        for (size_t i = 0; i < io::outputs::basic::Collection::size(group); i += PARAM_SKIP)
+        for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(group); i += PARAM_SKIP)
         {
-            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ActivationId, i + io::outputs::basic::Collection::start_index(group)));
+            ASSERT_EQ(i, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ActivationId, i + io::outputs::digital::basic::Collection::start_index(group)));
         }
     }
 
-    for (size_t i = 0; i < io::outputs::basic::Collection::size(); i += PARAM_SKIP)
+    for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(); i += PARAM_SKIP)
     {
         ASSERT_EQ(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteSingleVal), _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ControlType, i));
         ASSERT_EQ(127, _helper.database_read_from_system_via_sysex(sys::Config::Section::BasicOutputs::ActivationValue, i));
@@ -461,14 +461,14 @@ TEST_F(HWTest, DatabaseInitialValues)
 
 TEST_F(HWTest, BackupAndRestore)
 {
-    ASSERT_GT(io::analog::Collection::size(), 0U);
-    ASSERT_GT(io::switches::Collection::size(), 0U);
+    ASSERT_GT(io::inputs::analog::Collection::size(), 0U);
+    ASSERT_GT(io::inputs::digital::basic::Collection::size(), 0U);
 
-    const size_t analog_component_count = io::analog::Collection::size();
+    const size_t analog_component_count = io::inputs::analog::Collection::size();
     const size_t analog_component_index = analog_component_count - 1;
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS
-    const size_t encoder_component_count = io::encoders::Collection::size();
+    const size_t encoder_component_count = io::inputs::digital::encoders::Collection::size();
     const bool   has_encoders            = encoder_component_count > 0;
     const size_t encoder_component_index = has_encoders ? encoder_component_count - 1 : 0;
 #endif
@@ -665,7 +665,7 @@ TEST_F(HWTest, USBMIDIData)
     }
 
     LOG_INF("Received %u USB messages after preset change", static_cast<unsigned>(received_messages));
-    ASSERT_EQ(io::switches::Collection::size(io::switches::GroupDigitalInputs), received_messages);
+    ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), received_messages);
 }
 
 #endif

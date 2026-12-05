@@ -11,16 +11,16 @@
 #include "tests/shared/helpers/misc.h"
 #include "firmware/src/database/shared/layout.h"
 #include "firmware/src/global/midi_program.h"
-#include "firmware/src/io/analog/shared/common.h"
-#include "firmware/src/io/digital/encoders/shared/common.h"
-#include "firmware/src/io/digital/switches/shared/common.h"
+#include "firmware/src/io/inputs/analog/shared/common.h"
+#include "firmware/src/io/inputs/digital/encoders/shared/common.h"
+#include "firmware/src/io/inputs/digital/basic/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_cap1188/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l4cx/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l5cx/shared/common.h"
-#include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/protocol/midi/shared/common.h"
@@ -321,7 +321,7 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
         }
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES
-        for (size_t i = 0; i < io::switches::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i++)
         {
             verify(0, database::Config::Section::Switch::Type, i);
             verify(0, database::Config::Section::Switch::MessageType, i);
@@ -329,17 +329,17 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
             verify(1, database::Config::Section::Switch::Channel, i);
         }
 
-        for (size_t group = 0; group < io::switches::Collection::groups(); group++)
+        for (size_t group = 0; group < io::inputs::digital::basic::Collection::groups(); group++)
         {
-            for (size_t i = 0; i < io::switches::Collection::size(group); i++)
+            for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(group); i++)
             {
-                verify(i, database::Config::Section::Switch::MidiId, i + io::switches::Collection::start_index(group));
+                verify(i, database::Config::Section::Switch::MidiId, i + io::inputs::digital::basic::Collection::start_index(group));
             }
         }
 #endif
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             verify(0, database::Config::Section::Encoder::Enable, i);
             verify(0, database::Config::Section::Encoder::Invert, i);
@@ -354,7 +354,7 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
 #endif
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_ADC
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             verify(0, database::Config::Section::Analog::Enable, i);
             verify(0, database::Config::Section::Analog::Invert, i);
@@ -366,26 +366,26 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
             verify(0, database::Config::Section::Analog::UpperOffset, i);
         }
 
-        for (size_t group = 0; group < io::analog::Collection::groups(); group++)
+        for (size_t group = 0; group < io::inputs::analog::Collection::groups(); group++)
         {
-            for (size_t i = 0; i < io::analog::Collection::size(group); i++)
+            for (size_t i = 0; i < io::inputs::analog::Collection::size(group); i++)
             {
-                verify(i, database::Config::Section::Analog::MidiId, i + io::analog::Collection::start_index(group));
+                verify(i, database::Config::Section::Analog::MidiId, i + io::inputs::analog::Collection::start_index(group));
             }
         }
 #endif
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS
-        for (int i = 0; i < static_cast<uint8_t>(io::outputs::basic::Setting::Count); i++)
+        for (int i = 0; i < static_cast<uint8_t>(io::outputs::digital::basic::Setting::Count); i++)
         {
             verify(0, database::Config::Section::BasicOutputs::Global, i);
         }
 
-        for (size_t group = 0; group < io::outputs::basic::Collection::groups(); group++)
+        for (size_t group = 0; group < io::outputs::digital::basic::Collection::groups(); group++)
         {
-            for (size_t i = 0; i < io::outputs::basic::Collection::size(group); i++)
+            for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(group); i++)
             {
-                const auto index = i + io::outputs::basic::Collection::start_index(group);
+                const auto index = i + io::outputs::digital::basic::Collection::start_index(group);
 
                 verify(i, database::Config::Section::BasicOutputs::ActivationId, index);
                 verify(static_cast<uint32_t>(io::outputs::ControlType::MidiInNoteSingleVal),
@@ -394,7 +394,7 @@ TEST_F(SystemTest, FullDatabaseInitialValues)
             }
         }
 
-        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(); i++)
         {
             verify(127, database::Config::Section::BasicOutputs::ActivationValue, i);
             verify(1, database::Config::Section::BasicOutputs::Channel, i);

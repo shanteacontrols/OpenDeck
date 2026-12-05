@@ -7,10 +7,10 @@
 #include "tests/shared/helpers/database.h"
 #include "firmware/src/database/builder/builder.h"
 #include "firmware/src/database/shared/layout.h"
-#include "firmware/src/io/digital/switches/shared/common.h"
-#include "firmware/src/io/digital/encoders/shared/common.h"
-#include "firmware/src/io/analog/shared/common.h"
-#include "firmware/src/io/outputs/basic/common.h"
+#include "firmware/src/io/inputs/digital/basic/shared/common.h"
+#include "firmware/src/io/inputs/digital/encoders/shared/common.h"
+#include "firmware/src/io/inputs/analog/shared/common.h"
+#include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "firmware/src/protocol/midi/instance/impl/midi.h"
@@ -132,35 +132,35 @@ TEST_F(DatabaseTest, ReadInitialValues)
         //----------------------------------
         // type section
         // all values should be set to 0 (default type)
-        for (size_t i = 0; i < io::switches::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Switch::Type, i);
         }
 
         // midi message section
         // all values should be set to 0 (default/note)
-        for (size_t i = 0; i < io::switches::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Switch::MessageType, i);
         }
 
         // midi id section
         // all values should be set to 0; grouped defaults are provided by the switch module
-        for (size_t i = 0; i < io::switches::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Switch::MidiId, i);
         }
 
         // midi velocity section
         // all values should be set to 127
-        for (size_t i = 0; i < io::switches::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(127, database::Config::Section::Switch::Value, i);
         }
 
         // midi channel section
         // all values should be set to 1
-        for (size_t i = 0; i < io::switches::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(1, database::Config::Section::Switch::Channel, i);
         }
@@ -169,63 +169,63 @@ TEST_F(DatabaseTest, ReadInitialValues)
         //----------------------------------
         // enable section
         // all values should be set to 0
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Encoder::Enable, i);
         }
 
         // invert section
         // all values should be set to 0
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Encoder::Invert, i);
         }
 
         // mode section
         // all values should be set to 0
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Encoder::Mode, i);
         }
 
         // midi id 1 section
         // incremental values - first value should be 0, each successive value should be incremented by 1 for each group
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(i, database::Config::Section::Encoder::MidiId1, i);
         }
 
         // midi channel section
         // all values should be set to 1
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(1, database::Config::Section::Encoder::Channel, i);
         }
 
         // lower limit section
         // all values should be set to 0
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Encoder::LowerLimit, i);
         }
 
         // upper limit section
         // all values should be set to 16383
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(16383, database::Config::Section::Encoder::UpperLimit, i);
         }
 
         // repeated value section
         // all values should be set to 127
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(127, database::Config::Section::Encoder::RepeatedValue, i);
         }
 
         // midi id 2 section
         // incremental values - first value should be 0, each successive value should be incremented by 1 for each group
-        for (size_t i = 0; i < io::encoders::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
             DB_READ_VERIFY(i, database::Config::Section::Encoder::MidiId2, i);
         }
@@ -234,63 +234,63 @@ TEST_F(DatabaseTest, ReadInitialValues)
         //----------------------------------
         // enable section
         // all values should be set to 0
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Analog::Enable, i);
         }
 
         // invert section
         // all values should be set to 0
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Analog::Invert, i);
         }
 
         // type section
         // all values should be set to 0
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Analog::Invert, i);
         }
 
         // midi id section
         // incremental layout default; grouped defaults are provided by the analog module
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(i, database::Config::Section::Analog::MidiId, i);
         }
 
         // lower limit section
         // all values should be set to 0
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Analog::LowerLimit, i);
         }
 
         // upper limit section
         // all values should be set to 16383
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(16383, database::Config::Section::Analog::UpperLimit, i);
         }
 
         // midi channel section
         // all values should be set to 1
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(1, database::Config::Section::Analog::Channel, i);
         }
 
         // lower offset section
         // all values should be set to 0
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Analog::LowerOffset, i);
         }
 
         // upper offset section
         // all values should be set to 0
-        for (size_t i = 0; i < io::analog::Collection::size(); i++)
+        for (size_t i = 0; i < io::inputs::analog::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::Analog::UpperOffset, i);
         }
@@ -299,35 +299,35 @@ TEST_F(DatabaseTest, ReadInitialValues)
         //----------------------------------
         // global section
         // all values should be set to 0
-        for (int i = 0; i < static_cast<uint8_t>(io::outputs::basic::Setting::Count); i++)
+        for (int i = 0; i < static_cast<uint8_t>(io::outputs::digital::basic::Setting::Count); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::BasicOutputs::Global, i);
         }
 
         // activation id section
         // all values should be set to 0; grouped defaults are provided by the output module
-        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::BasicOutputs::ActivationId, i);
         }
 
         // control type section
         // all values should be set to 0; output control defaults are provided by the output module
-        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(0, database::Config::Section::BasicOutputs::ControlType, i);
         }
 
         // activation value section
         // all values should be set to 127
-        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(127, database::Config::Section::BasicOutputs::ActivationValue, i);
         }
 
         // midi channel section
         // all values should be set to 1
-        for (size_t i = 0; i < io::outputs::basic::Collection::size(); i++)
+        for (size_t i = 0; i < io::outputs::digital::basic::Collection::size(); i++)
         {
             DB_READ_VERIFY(1, database::Config::Section::BasicOutputs::Channel, i);
         }
@@ -516,14 +516,14 @@ TEST_F(DatabaseTest, Presets)
         // try setting value in preset 1, switch back to preset 0 and verify preset 0 still contains default value
         ASSERT_TRUE(_database.instance().set_preset(1));
 
-        if (io::analog::Collection::size())
+        if (io::inputs::analog::Collection::size())
         {
             ASSERT_TRUE(_database.instance().update(database::Config::Section::Analog::MidiId, 0, 127));
         }
 
         ASSERT_TRUE(_database.instance().set_preset(0));
 
-        if (io::analog::Collection::size())
+        if (io::inputs::analog::Collection::size())
         {
             ASSERT_EQ(0, _database.instance().read(database::Config::Section::Analog::MidiId, 0));
         }

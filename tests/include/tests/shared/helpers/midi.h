@@ -616,7 +616,7 @@ namespace opendeck::tests
             _system->_hwa._builder_midi._hwaUsb._readPackets = midi_to_usb_packets(event);
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES
-            EXPECT_CALL(_system->_hwa._builder_digital._builderSwitches._hwa, state(_))
+            EXPECT_CALL(_system->_hwa._builder_digital._builderBasicInputs._hwa, state(_))
                 .Times(AnyNumber());
 #endif
 
