@@ -81,6 +81,8 @@
 
 / {
     chosen {
+        /delete-property/ zephyr,console;
+        /delete-property/ zephyr,shell-uart;
         zephyr,code-partition = &slot0_partition;
         zephyr,boot-mode = &opendeck_retained;
     };
