@@ -1,4 +1,5 @@
 #include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/led/led.h>
 
 &pinctrl {
     adc1_opendeck_default: adc1_opendeck_default {
@@ -24,6 +25,40 @@
 &lpuart4 {
     /* Teensy pins 8 (TX) / 7 (RX) */
     current-speed = <115200>;
+};
+
+/* LPUART7 only drives strip data on pin 29. Keep pin 28 available as GPIO. */
+&pinmux_lpuart7 {
+    group0 {
+        pinmux = <&iomuxc_gpio_emc_31_lpuart7_tx>;
+    };
+};
+
+&pinmux_lpuart7_sleep {
+    /delete-node/ group1;
+
+    group0 {
+        /delete-property/ bias-pull-up;
+        /delete-property/ bias-pull-up-value;
+        bias-pull-down;
+    };
+};
+
+&lpuart7 {
+    status = "okay";
+    current-speed = <4000000>;
+    tx-invert;
+
+    /omit-if-no-ref/ strip0: external-strip {
+        compatible = "worldsemi,ws2812-uart";
+        /* At 4 Mbaud, 10000 and 11100 give 0.25 us and 0.75 us high. */
+        bits-per-symbol = <5>;
+        zero-symbol = <0x10>;
+        one-symbol = <0x1c>;
+        chain-length = <128>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        reset-delay = <300>;
+    };
 };
 
 &lpi2c4 {

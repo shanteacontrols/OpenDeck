@@ -31,6 +31,9 @@ static_assert(IS_ENABLED(CONFIG_SPI_STM32_DMA) && DT_DMAS_HAS_NAME(DT_BUS(OPENDE
 static_assert(IS_ENABLED(CONFIG_SPI_SAM0_DMA) && DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), rx),
               "SAM0 SPI requires RX and TX DMA for strip transfers");
 #endif
+#elif DT_NODE_HAS_COMPAT(OPENDECK_STRIP_DEVICE_NODE, worldsemi_ws2812_uart)
+static_assert(DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), tx),
+              "Strip UART controller requires TX DMA");
 #endif
 
 namespace opendeck::firmware::io::outputs::strips

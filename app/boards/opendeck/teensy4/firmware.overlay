@@ -63,15 +63,20 @@
             <&gpio1 30 GPIO_ACTIVE_HIGH>,  /* pin 26 */
             <&gpio1 31 GPIO_ACTIVE_HIGH>,  /* pin 27 */
             <&gpio3 18 GPIO_ACTIVE_HIGH>,  /* pin 28 */
-            <&gpio4 31 GPIO_ACTIVE_HIGH>,  /* pin 29 */
+            <&gpio3 17 GPIO_ACTIVE_HIGH>,  /* pin 38, bottom pad DAT3 */
             <&gpio3 23 GPIO_ACTIVE_HIGH>,  /* pin 30 */
             <&gpio3 22 GPIO_ACTIVE_HIGH>,  /* pin 31 */
             <&gpio2 12 GPIO_ACTIVE_HIGH>,  /* pin 32 */
             <&gpio4 7 GPIO_ACTIVE_HIGH>,   /* pin 33 */
             <&gpio3 15 GPIO_ACTIVE_HIGH>,  /* pin 34, bottom pad DAT1 */
-            <&gpio3 14 GPIO_ACTIVE_HIGH>,  /* pin 35, bottom pad DAT0 */
-            <&gpio3 17 GPIO_ACTIVE_HIGH>;  /* pin 38, bottom pad DAT3 */
+            <&gpio3 14 GPIO_ACTIVE_HIGH>;  /* pin 35, bottom pad DAT0 */
     };
+
+    opendeck_strips: opendeck-strips {
+        compatible = "opendeck,strips";
+        strip = <&strip0>;
+    };
+
     opendeck_touchscreen: opendeck-touchscreen {
         compatible = "opendeck,touchscreen";
         component-count = <64>;

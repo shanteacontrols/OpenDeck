@@ -67,16 +67,21 @@
         mode = "native";
         native-gpios =
             <&gpio3 18 GPIO_ACTIVE_HIGH>,  /* pin 28 */
-            <&gpio4 31 GPIO_ACTIVE_HIGH>,  /* pin 29 */
+            <&gpio2 19 GPIO_ACTIVE_HIGH>,  /* pin 37 */
             <&gpio3 23 GPIO_ACTIVE_HIGH>,  /* pin 30 */
             <&gpio3 22 GPIO_ACTIVE_HIGH>,  /* pin 31 */
             <&gpio2 12 GPIO_ACTIVE_HIGH>,  /* pin 32 */
             <&gpio4 7 GPIO_ACTIVE_HIGH>,   /* pin 33 */
             <&gpio2 29 GPIO_ACTIVE_HIGH>,  /* pin 34 */
             <&gpio2 28 GPIO_ACTIVE_HIGH>,  /* pin 35 */
-            <&gpio2 18 GPIO_ACTIVE_HIGH>,  /* pin 36 */
-            <&gpio2 19 GPIO_ACTIVE_HIGH>;  /* pin 37 */
+            <&gpio2 18 GPIO_ACTIVE_HIGH>;  /* pin 36 */
     };
+
+    opendeck_strips: opendeck-strips {
+        compatible = "opendeck,strips";
+        strip = <&strip0>;
+    };
+
     opendeck_touchscreen: opendeck-touchscreen {
         compatible = "opendeck,touchscreen";
         component-count = <64>;
