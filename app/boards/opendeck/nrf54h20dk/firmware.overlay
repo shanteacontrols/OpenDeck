@@ -52,8 +52,12 @@
             <&gpio1 2 GPIO_ACTIVE_HIGH>,
             <&gpio1 3 GPIO_ACTIVE_HIGH>,
             <&gpio1 4 GPIO_ACTIVE_HIGH>,
-            <&gpio1 5 GPIO_ACTIVE_HIGH>,
-            <&gpio1 6 GPIO_ACTIVE_HIGH>;
+            <&gpio1 5 GPIO_ACTIVE_HIGH>;
+    };
+
+    opendeck_strips: opendeck-strips {
+        compatible = "opendeck,strips";
+        strip = <&strip0>;
     };
 
     opendeck_i2c: opendeck-i2c {

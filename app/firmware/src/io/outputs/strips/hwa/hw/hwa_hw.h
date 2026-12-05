@@ -20,7 +20,9 @@ static_assert(CONFIG_PROJECT_TARGET_STRIP_DEFAULT_LENGTH > 0 &&
 static_assert(!DT_NODE_HAS_COMPAT(OPENDECK_STRIP_DEVICE_NODE, worldsemi_ws2812_gpio),
               "OpenDeck strips require hardware-driven output");
 #if DT_NODE_HAS_COMPAT(OPENDECK_STRIP_DEVICE_NODE, worldsemi_ws2812_spi)
-static_assert(DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), tx),
+// Nordic SPIM uses its own EasyDMA hardware without a devicetree DMA channel.
+static_assert(DT_NODE_HAS_COMPAT(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), nordic_nrf_spim) ||
+                  DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), tx),
               "Strip SPI controller requires TX DMA");
 #if defined(CONFIG_SPI_STM32)
 static_assert(IS_ENABLED(CONFIG_SPI_STM32_DMA) && DT_DMAS_HAS_NAME(DT_BUS(OPENDECK_STRIP_DEVICE_NODE), rx),

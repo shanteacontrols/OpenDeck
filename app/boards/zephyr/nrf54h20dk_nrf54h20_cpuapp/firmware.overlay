@@ -1,3 +1,43 @@
+#include <zephyr/dt-bindings/led/led.h>
+
+&pinctrl {
+    ws2812_default: ws2812-default {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 2, 0)>,
+                    <NRF_PSEL(SPIM_MOSI, 1, 6)>;
+        };
+    };
+
+    ws2812_sleep: ws2812-sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 2, 0)>,
+                    <NRF_PSEL(SPIM_MOSI, 1, 6)>;
+            low-power-enable;
+        };
+    };
+};
+
+&spi131 {
+    status = "okay";
+    memory-regions = <&cpuapp_dma_region>;
+    pinctrl-0 = <&ws2812_default>;
+    pinctrl-1 = <&ws2812_sleep>;
+    pinctrl-names = "default", "sleep";
+
+    /omit-if-no-ref/ strip0: external-strip@0 {
+        compatible = "worldsemi,ws2812-spi";
+        reg = <0>;
+        spi-max-frequency = <4000000>;
+        /* Five SPI bits per WS2812 bit: 01000 (0.25 us high) or 01110 (0.75 us high). */
+        bits-per-symbol = <5>;
+        spi-zero-frame = <0x08>;
+        spi-one-frame = <0x0e>;
+        chain-length = <128>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        reset-delay = <300>;
+    };
+};
+
 &adc {
     #address-cells = <1>;
     #size-cells = <0>;
