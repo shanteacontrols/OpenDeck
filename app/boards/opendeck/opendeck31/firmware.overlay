@@ -1,9 +1,4 @@
 / {
-    chosen {
-        zephyr,console = &opendeck_uart_touchscreen;
-        zephyr,shell-uart = &opendeck_uart_touchscreen;
-    };
-
     opendeck_metadata: opendeck-metadata {
         compatible = "opendeck,metadata";
         zephyr-board = "rpi_pico/rp2040";
@@ -78,9 +73,9 @@
         clock-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
         latch-gpios = <&gpio0 15 GPIO_ACTIVE_HIGH>;
     };
+
     opendeck_touchscreen: opendeck-touchscreen {
         compatible = "opendeck,touchscreen";
-        status = "disabled";
         component-count = <64>;
         uart = <&opendeck_uart_touchscreen>;
     };
