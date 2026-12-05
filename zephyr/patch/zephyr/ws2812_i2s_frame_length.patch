@@ -1,0 +1,29 @@
+diff --git a/drivers/led_strip/ws2812_i2s.c b/drivers/led_strip/ws2812_i2s.c
+--- a/drivers/led_strip/ws2812_i2s.c
++++ b/drivers/led_strip/ws2812_i2s.c
+@@ -76,6 +76,7 @@
+ 
+ static int ws2812_strip_update(const struct ws2812_i2s_cfg *cfg, void *mem_block, size_t size)
+ {
++	const size_t frame_words = WS2812_I2S_PRE_DELAY_WORDS + size + cfg->reset_words;
+ 	uint32_t *frame = mem_block;
+ 	uint32_t flush_time_us;
+ 	int ret;
+@@ -92,7 +93,7 @@
+ 	}
+ 
+ 	/* Flush the buffer on the wire. */
+-	ret = i2s_write(cfg->dev, mem_block, cfg->tx_buf_bytes);
++	ret = i2s_write(cfg->dev, mem_block, frame_words * sizeof(*frame));
+ 	if (ret < 0) {
+ 		k_mem_slab_free(cfg->mem_slab, mem_block);
+ 		LOG_ERR("Failed to write data: %d", ret);
+@@ -112,7 +113,7 @@
+ 	}
+ 
+ 	/* Wait until transaction is over */
+-	flush_time_us = cfg->lrck_period * cfg->tx_buf_bytes / sizeof(uint32_t);
++	flush_time_us = cfg->lrck_period * frame_words;
+ 	k_usleep(flush_time_us + cfg->extra_wait_time_us);
+ 
+ 	return ret;

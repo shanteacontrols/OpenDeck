@@ -1,4 +1,13 @@
+#include <zephyr/dt-bindings/led/led.h>
+#include <zephyr/dt-bindings/pinctrl/esp32-pinctrl.h>
+
 &pinctrl {
+    ws2812_default: ws2812-default {
+        group1 {
+            pinmux = <I2S0_O_SD_GPIO32>;
+        };
+    };
+
     opendeck_i2c0_default: opendeck_i2c0_default {
         group1 {
             pinmux = <I2C0_SDA_GPIO4>,
@@ -16,4 +25,21 @@
     scl-gpios = <&gpio0 5 GPIO_OPEN_DRAIN>;
     pinctrl-0 = <&opendeck_i2c0_default>;
     pinctrl-names = "default";
+};
+
+&i2s0 {
+    status = "okay";
+    pinctrl-0 = <&ws2812_default>;
+    pinctrl-names = "default";
+
+    /omit-if-no-ref/ strip0: external-strip@0 {
+        compatible = "worldsemi,ws2812-i2s";
+        reg = <0>;
+        chain-length = <128>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        /* At 3.2 MHz, 1000 and 1100 give 312.5 ns and 625 ns high. */
+        nibble-zero = <0x8>;
+        nibble-one = <0xc>;
+        reset-delay = <300>;
+    };
 };
