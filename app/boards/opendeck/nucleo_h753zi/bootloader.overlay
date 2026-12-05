@@ -12,6 +12,7 @@
 
     opendeck_transports: opendeck-transports {
         compatible = "opendeck,transports";
+        usb;
         network;
     };
 };

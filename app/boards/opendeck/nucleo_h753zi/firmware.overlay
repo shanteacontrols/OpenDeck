@@ -13,6 +13,7 @@
     opendeck_transports: opendeck-transports {
         compatible = "opendeck,transports";
         uart = <&opendeck_uart_din_midi>;
+        usb;
         network;
     };
 
