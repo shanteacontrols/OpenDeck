@@ -12,6 +12,7 @@
 
 #include <zlibs/utils/misc/bit.h>
 #include <zlibs/utils/misc/version.h>
+#include <zlibs/utils/sysex_conf/sysex_conf_common.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
@@ -1010,22 +1011,14 @@ std::optional<uint8_t> Osc::sys_config_set(sys::Config::Section::Global section,
     case Setting::Dest2Port:
     case Setting::Dest3Port:
     case Setting::Dest4Port:
-    {
-        if ((value == 0) || (value > UDP_PORT_MAX))
-        {
-            return sys::Config::Status::ErrorNewValue;
-        }
-
-        destination_changed = true;
-    }
-    break;
-
     case Setting::ListenPort:
     {
-        if ((value == 0) || (value > UDP_PORT_MAX))
+        if ((value == 0) || (value > zlibs::utils::sysex_conf::VALUE_14BIT_MASK))
         {
             return sys::Config::Status::ErrorNewValue;
         }
+
+        destination_changed = (setting != Setting::ListenPort);
     }
     break;
 

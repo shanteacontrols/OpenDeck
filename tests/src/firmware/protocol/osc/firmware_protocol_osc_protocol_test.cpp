@@ -187,6 +187,29 @@ namespace
     };
 }    // namespace
 
+TEST_F(OscProtocolTest, PortSettingsAcceptOnlyValuesFrom1To16383)
+{
+    using protocol::osc::Setting;
+
+    for (const auto setting : { Setting::Dest1Port, Setting::Dest2Port, Setting::Dest3Port, Setting::Dest4Port, Setting::ListenPort })
+    {
+        const auto set_port = [setting](uint16_t port)
+        {
+            return ConfigHandler.set(sys::Config::Block::Global,
+                                     static_cast<uint8_t>(sys::Config::Section::Global::OscSettings),
+                                     static_cast<size_t>(setting),
+                                     port);
+        };
+
+        EXPECT_EQ(set_port(1), sys::Config::Status::Ack);
+        EXPECT_EQ(set_port(16383), sys::Config::Status::Ack);
+        EXPECT_EQ(set_port(0), sys::Config::Status::ErrorNewValue);
+        EXPECT_EQ(set_port(16384), sys::Config::Status::ErrorNewValue);
+        EXPECT_EQ(set_port(UINT16_MAX), sys::Config::Status::ErrorNewValue);
+        EXPECT_EQ(_database.read(database::Config::Section::Global::OscSettings, setting), 16383U);
+    }
+}
+
 TEST_F(OscProtocolTest, SendsDiscoveryAnnouncementOnInit)
 {
     publish_network_identity();

@@ -10,9 +10,6 @@
 
 namespace opendeck::firmware::protocol::osc
 {
-    /** @brief Largest valid UDP port value. */
-    constexpr inline uint32_t UDP_PORT_MAX = UINT16_MAX;
-
     /** @brief Largest valid IPv4 octet value. */
     constexpr inline uint32_t IPV4_OCTET_MAX = UINT8_MAX;
 
