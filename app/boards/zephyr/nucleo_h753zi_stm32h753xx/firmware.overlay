@@ -1,4 +1,5 @@
 #include <zephyr/dt-bindings/clock/stm32h7_clock.h>
+#include <zephyr/dt-bindings/led/led.h>
 
 &usart3 {
     current-speed = <115200>;
@@ -16,6 +17,37 @@
     clock-frequency = <I2C_BITRATE_FAST>;
     pinctrl-0 = <&i2c1_scl_pb8 &i2c1_sda_pb9>;
     pinctrl-names = "default";
+};
+
+&dma1 {
+    status = "okay";
+};
+
+&dmamux1 {
+    status = "okay";
+};
+
+&spi4 {
+    status = "okay";
+    /* Full-duplex DMA needs SCK routed even though the strip only uses MOSI. */
+    pinctrl-0 = <&spi4_sck_pe2 &spi4_mosi_pe6>;
+    pinctrl-names = "default";
+    dmas = <&dmamux1 6 84 STM32_DMA_PERIPH_TX>,
+           <&dmamux1 7 83 STM32_DMA_PERIPH_RX>;
+    dma-names = "tx", "rx";
+
+    /omit-if-no-ref/ strip0: external-strip@0 {
+        compatible = "worldsemi,ws2812-spi";
+        reg = <0>;
+        spi-max-frequency = <7500000>;
+        /* Keep both ends of each SPI byte low so idle MOSI cannot add a strip bit. */
+        bits-per-symbol = <8>;
+        spi-zero-frame = <0x60>;
+        spi-one-frame = <0x7c>;
+        chain-length = <128>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        reset-delay = <300>;
+    };
 };
 
 &mac {

@@ -1,3 +1,5 @@
+#include <zephyr/dt-bindings/led/led.h>
+
 &usart3 {
     current-speed = <115200>;
     pinctrl-0 = <&usart3_tx_pd8 &usart3_rx_pd9>;
@@ -14,6 +16,32 @@
     clock-frequency = <I2C_BITRATE_FAST>;
     pinctrl-0 = <&i2c1_scl_pb8 &i2c1_sda_pb9>;
     pinctrl-names = "default";
+};
+
+&dma1 {
+    status = "okay";
+};
+
+&spi3 {
+    status = "okay";
+    pinctrl-0 = <&spi3_sck_pb3 &spi3_mosi_pb2>;
+    pinctrl-names = "default";
+    dmas = <&dma1 5 0 STM32_DMA_PERIPH_TX STM32_DMA_FIFO_1_4>,
+           <&dma1 0 0 STM32_DMA_PERIPH_RX STM32_DMA_FIFO_1_4>;
+    dma-names = "tx", "rx";
+
+    /omit-if-no-ref/ strip0: external-strip@0 {
+        compatible = "worldsemi,ws2812-spi";
+        reg = <0>;
+        spi-max-frequency = <6750000>;
+        /* Keep both ends of each SPI byte low so idle MOSI cannot add a strip bit. */
+        bits-per-symbol = <8>;
+        spi-zero-frame = <0x60>;
+        spi-one-frame = <0x7c>;
+        chain-length = <128>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        reset-delay = <300>;
+    };
 };
 
 &mac {
