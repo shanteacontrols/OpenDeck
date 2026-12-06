@@ -76,7 +76,7 @@ If the feature you want isn't supported yet, don't feel discouraged. Open up a [
 
 Currently, there is only one official board available to buy: the L variant, where "L" stands for "large". The board is available on [Lectronz store](https://lectronz.com/products/opendeck-l/).
 
-![](https://shanteacontrols.com/images/landing/header/od3_1.webp)
+![](https://github.com/shanteacontrols/OpenDeck/wiki/img/boards/opendeck31.webp)
 
 This board is based on Raspberry Pi RP2040 microcontroller and features the following:
 
