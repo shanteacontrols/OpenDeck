@@ -14,6 +14,7 @@
         }
     ],
     "containerUser": "ubuntu",
+    "runArgs": ["--network=host"],
     "privileged": true,
     "customizations": {
         "vscode": {
