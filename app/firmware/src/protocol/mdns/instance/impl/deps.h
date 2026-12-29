@@ -18,10 +18,31 @@ namespace opendeck::firmware::protocol::mdns
      */
     using Database = database::User<database::Config::Section::Common>;
 
-    /**
-     * @brief Platform hooks used by the shared mDNS backend.
-     */
-    using Hwa = opendeck::common::protocols::mdns::Hwa;
+    /** @brief Firmware adds peer discovery to the shared mDNS platform hooks. */
+    class Hwa : public virtual opendeck::common::protocols::mdns::Hwa
+    {
+        public:
+        /**
+         * @brief Sends a PTR query for OpenDeck WebSocket services.
+         *
+         * @return `true` if the query was sent and the receiver is ready.
+         */
+        virtual bool query() = 0;
+
+        /**
+         * @brief Reads one reply without blocking.
+         *
+         * @param buffer Destination for one datagram.
+         *
+         * @return Bytes copied, or zero if no usable reply was read.
+         */
+        virtual size_t receive(std::span<uint8_t> buffer) = 0;
+
+        /**
+         * @brief Stops listening for replies. Safe to call when idle.
+         */
+        virtual void close() = 0;
+    };
 
     /**
      * @brief Produces one DNS-SD service descriptor advertised by mDNS.

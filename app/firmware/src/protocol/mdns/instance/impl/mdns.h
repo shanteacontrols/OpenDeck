@@ -6,12 +6,14 @@
 #pragma once
 
 #include "firmware/src/protocol/mdns/instance/impl/deps.h"
+#include "firmware/src/protocol/mdns/peers/peers.h"
 #include "firmware/src/protocol/base.h"
 #include "firmware/src/system/shared/config.h"
 #include "firmware/src/threads.h"
 #include "common/src/protocols/mdns/instance/impl/mdns.h"
 
 #include "zlibs/utils/misc/kwork_delayable.h"
+#include "zlibs/utils/misc/mutex.h"
 
 #include <array>
 #include <optional>
@@ -28,11 +30,11 @@ namespace opendeck::firmware::protocol::mdns
         /**
          * @brief Constructs the discovery backend.
          *
-         * @param base_mdns Shared mDNS operations.
+         * @param hwa Platform hooks for advertising and peer discovery.
          * @param services DNS-SD service descriptors advertised by firmware mDNS.
          * @param database Device-wide database settings used by mDNS.
          */
-        Mdns(opendeck::common::protocols::mdns::BaseMdns& base_mdns, Services& services, Database& database);
+        Mdns(Hwa& hwa, Services& services, Database& database);
 
         /**
          * @brief Configures the mDNS hostname and WebSockets service advertisement.
@@ -42,20 +44,56 @@ namespace opendeck::firmware::protocol::mdns
         bool init() override;
 
         /**
-         * @brief Leaves Zephyr's mDNS responder running.
+         * @brief Stops peer discovery and leaves Zephyr's mDNS responder running.
          *
          * @return Always `true`.
          */
         bool deinit() override;
 
+        /**
+         * @brief Copies a snapshot of unexpired peers under the discovery lock.
+         *
+         * @param output Storage for up to `output.size()` peers.
+         *
+         * @return Number of peers copied.
+         */
+        size_t copy_peers(std::span<Peer> output);
+
         private:
-        opendeck::common::protocols::mdns::BaseMdns&                                 _base_mdns;
+        Hwa&                                                                         _hwa;
+        opendeck::common::protocols::mdns::BaseMdns                                  _base_mdns;
         Services&                                                                    _services;
         Database&                                                                    _database;
         zlibs::utils::misc::KworkDelayable                                           _network_identity_work;
         std::array<char, opendeck::common::protocols::mdns::IPV4_ADDRESS_SIZE>       _ip_address             = {};
         std::array<uint8_t, opendeck::common::protocols::mdns::CUSTOM_HOSTNAME_SIZE> _custom_hostname        = {};
         bool                                                                         _custom_hostname_loaded = false;
+
+        zlibs::utils::misc::Mutex                                              _discovery_mutex;
+        Peers                                                                  _peers;
+        Peers::Address                                                         _local{};
+        std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> _name{};
+        int64_t                                                                _next_query = 0;
+        bool                                                                   _enabled    = false;
+        bool                                                                   _listening  = false;
+        zlibs::utils::misc::KworkDelayable                                     _discovery_work;
+
+        /**
+         * @brief Stops discovery and clears the peer table while the caller holds the discovery lock.
+         */
+        void reset_discovery();
+
+        /**
+         * @brief Restarts discovery when the local name and IPv4 address are available.
+         *
+         * @param identity Local network identity used to exclude this device.
+         */
+        void update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity);
+
+        /**
+         * @brief Sends a scheduled query or processes a bounded batch of replies.
+         */
+        void poll_discovery();
 
         /**
          * @brief Builds the hostname used by mDNS.

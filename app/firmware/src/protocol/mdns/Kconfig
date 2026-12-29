@@ -1,3 +1,13 @@
 menu "mDNS discovery"
 
+config OPENDECK_MDNS_MAX_PEERS
+    int "Maximum number of discovered OpenDeck peers"
+    depends on PROJECT_TARGET_SUPPORT_MDNS
+    range 1 65535
+    default 8
+    help
+      Reserve space for this many remote devices, excluding the local board.
+      Each slot uses 88 bytes of RAM. When full, existing peers still
+      refresh and a new peer can join once an entry expires.
+
 endmenu

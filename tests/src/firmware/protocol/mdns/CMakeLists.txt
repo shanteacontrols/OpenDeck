@@ -13,4 +13,5 @@ opendeck_test_add_modules(
 target_sources(app
     PRIVATE
     firmware_protocol_mdns_test.cpp
+    peers_test.cpp
 )

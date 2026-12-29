@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "firmware/src/protocol/mdns/hwa/hw/hwa_hw.h"
 #include "firmware/src/protocol/mdns/instance/impl/mdns.h"
 #include "firmware/src/protocol/mdns/services/hw/services_hw.h"
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_OSC
@@ -14,8 +15,6 @@
 #include "firmware/src/protocol/mdns/services/hw/services_websockets.h"
 #endif
 #include "firmware/src/database/builder/builder.h"
-#include "common/src/protocols/mdns/hwa/hw/hwa_hw.h"
-#include "common/src/protocols/mdns/instance/impl/mdns.h"
 
 namespace opendeck::firmware::protocol::mdns
 {
@@ -34,8 +33,7 @@ namespace opendeck::firmware::protocol::mdns
         Builder(database::Admin& database, opendeck::common::mcu::Hwa& mcu)
             : _database(database)
             , _hwa(mcu)
-            , _base_mdns(_hwa)
-            , _instance(_base_mdns, _services, _database)
+            , _instance(_hwa, _services, _database)
         {}
 
         /**
@@ -49,10 +47,9 @@ namespace opendeck::firmware::protocol::mdns
         }
 
         private:
-        Database                                    _database;
-        opendeck::common::protocols::mdns::HwaHw    _hwa;
-        opendeck::common::protocols::mdns::BaseMdns _base_mdns;
-        ServicesHw                                  _services;
+        Database   _database;
+        HwaHw      _hwa;
+        ServicesHw _services;
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_OSC
         OscService _osc_service;
 #endif

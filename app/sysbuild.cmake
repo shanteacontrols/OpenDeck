@@ -54,6 +54,7 @@ set(opendeck_bootloader_firmware_loader_overlay ${APP_DIR}/bootloader/firmware_l
 set(opendeck_mcuboot_overlay                    ${APP_DIR}/sysbuild/mcuboot.overlay)
 set(opendeck_mcuboot_conf                       ${APP_DIR}/sysbuild/mcuboot.conf)
 set(opendeck_target_mcuboot_conf                ${APP_DIR}/boards/opendeck/${TARGET}/mcuboot.conf)
+set(opendeck_firmware_network_conf              ${APP_DIR}/firmware/network.conf)
 set(opendeck_common_network_conf                ${APP_DIR}/common/network.conf)
 set(opendeck_board_network_conf                 ${opendeck_zephyr_board_dir_path}/network.conf)
 set(opendeck_board_usb_conf                     ${opendeck_zephyr_board_dir_path}/usb.conf)
@@ -258,7 +259,7 @@ set(${DEFAULT_IMAGE}_CONF_FILE ${opendeck_firmware_conf_files} CACHE INTERNAL ""
 set(opendeck_firmware_extra_conf_files)
 
 if(opendeck_firmware_network_enabled)
-    list(APPEND opendeck_firmware_extra_conf_files ${opendeck_common_network_conf})
+    list(APPEND opendeck_firmware_extra_conf_files ${opendeck_common_network_conf} ${opendeck_firmware_network_conf})
 
     if(EXISTS ${opendeck_board_network_conf})
         list(APPEND opendeck_firmware_extra_conf_files ${opendeck_board_network_conf})

@@ -4,19 +4,18 @@
  */
 
 #include "tests/shared/common.h"
+#include "reply.h"
 #include "tests/shared/helpers/database.h"
 #include "tests/shared/helpers/misc.h"
 
-#include "firmware/src/database/builder/builder.h"
-#include "firmware/src/protocol/mdns/hwa/test/hwa_test.h"
-#include "firmware/src/protocol/mdns/instance/impl/mdns.h"
-#include "firmware/src/protocol/mdns/services/test/services_test.h"
+#include "firmware/src/protocol/mdns/builder/builder.h"
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 
 #include "zlibs/utils/misc/mutex.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <string>
 #include <vector>
@@ -117,14 +116,13 @@ namespace
                 }));
         }
 
-        tests::NoOpDatabaseHandlers       _handlers;
-        database::Builder                 _database_builder;
-        database::Admin&                  _database_admin = _database_builder.instance();
-        protocol::mdns::Database          _database       = protocol::mdns::Database(_database_admin);
-        protocol::mdns::HwaTest           _hwa;
-        common::protocols::mdns::BaseMdns _base_mdns = common::protocols::mdns::BaseMdns(_hwa);
-        protocol::mdns::ServicesTest      _services;
-        protocol::mdns::Mdns              _mdns = protocol::mdns::Mdns(_base_mdns, _services, _database);
+        tests::NoOpDatabaseHandlers   _handlers;
+        protocol::mdns::Builder       _builder;
+        database::Admin&              _database_admin = _builder._default_database_builder.instance();
+        protocol::mdns::Database&     _database       = _builder._database;
+        protocol::mdns::HwaTest&      _hwa            = _builder._hwa;
+        protocol::mdns::ServicesTest& _services       = _builder._services;
+        protocol::mdns::Mdns&         _mdns           = _builder.instance();
     };
 }    // namespace
 
@@ -242,4 +240,67 @@ TEST_F(MdnsTest, FailsWhenOscServiceCannotBeAdvertised)
     _hwa.advertise_fail_at = 2;
 
     EXPECT_FALSE(_mdns.init());
+    EXPECT_EQ(_hwa.queries.load(), 0U);
+}
+
+TEST_F(MdnsTest, DiscoveryFollowsNetworkIdentityAndStopsOnDeinit)
+{
+    NetworkIdentityCollector collector;
+    set_custom_hostname("a");
+    _hwa.replies = { mdns_test::response('a'), mdns_test::response('b', 112), mdns_test::response('c', 113) };
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    // Both the local hostname and local IP are excluded by the real peer table.
+    std::array<protocol::mdns::Peer, 3> output{};
+    ASSERT_TRUE(tests::wait_until([&]()
+                                  {
+                                      return _mdns.copy_peers(output) == 1;
+                                  },
+                                  1000));
+    EXPECT_STREQ(output[0].hostname.data(), "c.local");
+
+    _hwa.ip_address_value.clear();
+    _hwa.trigger_ip_change();
+    wait_for_signals(collector, 2);
+    EXPECT_FALSE(_hwa.listening.load());
+    EXPECT_EQ(_mdns.copy_peers(output), 0U);
+
+    _hwa.ip_address_value = "192.168.1.113";
+    _hwa.trigger_ip_change();
+    wait_for_signals(collector, 3);
+    ASSERT_TRUE(tests::wait_until([&]()
+                                  {
+                                      return _mdns.copy_peers(output) == 1;
+                                  },
+                                  1000));
+    EXPECT_STREQ(output[0].hostname.data(), "b.local");
+
+    ASSERT_TRUE(_mdns.deinit());
+    EXPECT_FALSE(_hwa.listening.load());
+    EXPECT_EQ(_mdns.copy_peers(output), 0U);
+}
+
+TEST_F(MdnsTest, CollectsDistinctPeersAcrossPollsAndBoundsSnapshots)
+{
+    // Test configuration deliberately exceeds the default hardware capacity.
+    constexpr auto capacity = protocol::mdns::Peers::CAPACITY;
+    for (size_t i = 0; i < capacity; ++i)
+    {
+        const auto packet = mdns_test::response(static_cast<uint8_t>('a' + i));
+        _hwa.replies.push_back(packet);
+        _hwa.replies.push_back(packet);
+    }
+
+    ASSERT_TRUE(_mdns.init());
+    std::array<protocol::mdns::Peer, capacity> output{};
+    ASSERT_TRUE(tests::wait_until([&]()
+                                  {
+                                      return _mdns.copy_peers(output) == capacity;
+                                  },
+                                  1500));
+    EXPECT_GT(capacity, 8U);
+    EXPECT_STREQ(output.front().hostname.data(), "a.local");
+    EXPECT_EQ(output.back().hostname.front(), 'a' + capacity - 1);
+    EXPECT_EQ(_mdns.copy_peers(std::span(output).first(1)), 1U);
 }

@@ -8,6 +8,7 @@
 #include "firmware/src/protocol/mdns/instance/impl/deps.h"
 
 #include <algorithm>
+#include <atomic>
 #include <string>
 #include <utility>
 #include <vector>
@@ -129,5 +130,56 @@ namespace opendeck::firmware::protocol::mdns
                 ip_changed_callback();
             }
         }
+
+        /** @brief Each query replays the datagrams supplied before initialization. */
+        std::vector<std::vector<uint8_t>> replies;
+        std::atomic<bool>                 listening = false;
+        std::atomic<size_t>               queries   = 0;
+
+        /**
+         * @brief Restarts playback of the configured replies.
+         *
+         * @return Always `true`.
+         */
+        bool query() override
+        {
+            _next_reply = 0;
+            listening   = true;
+            ++queries;
+            return true;
+        }
+
+        /**
+         * @brief Copies the next simulated reply while listening.
+         *
+         * @param buffer Destination for one datagram.
+         *
+         * @return Bytes copied, or zero if no usable reply was read.
+         */
+        size_t receive(std::span<uint8_t> buffer) override
+        {
+            if (!listening || _next_reply >= replies.size())
+            {
+                return 0;
+            }
+            const auto& packet = replies[_next_reply++];
+            if (packet.size() > buffer.size())
+            {
+                return 0;
+            }
+            std::copy(packet.begin(), packet.end(), buffer.begin());
+            return packet.size();
+        }
+
+        /**
+         * @brief Stops playback until the next query.
+         */
+        void close() override
+        {
+            listening = false;
+        }
+
+        private:
+        size_t _next_reply = 0;
     };
 }    // namespace opendeck::firmware::protocol::mdns
