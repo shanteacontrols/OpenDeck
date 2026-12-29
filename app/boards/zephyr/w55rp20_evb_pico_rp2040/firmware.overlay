@@ -1,0 +1,83 @@
+#include <zephyr/dt-bindings/dma/rpi-pico-dma-rp2040.h>
+#include <zephyr/dt-bindings/led/led.h>
+#include <zephyr/dt-bindings/pinctrl/rpi-pico-rp2040-pinctrl.h>
+
+&pinctrl {
+    ws2812_default: ws2812-default {
+        group1 {
+            pinmux = <PIO1_P6>;
+        };
+    };
+
+    adc_default {
+        group1 {
+            pinmux = <ADC_CH0_P26>, <ADC_CH1_P27>, <ADC_CH2_P28>, <ADC_CH3_P29>;
+        };
+    };
+};
+
+&adc {
+    raspberrypi,adc-clkdiv = <2>;
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    channel@0 {
+        reg = <0>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+    channel@1 {
+        reg = <1>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+    channel@2 {
+        reg = <2>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+    channel@3 {
+        reg = <3>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+};
+
+&dma {
+    status = "okay";
+};
+
+/* PIO0 drives the W55RP20 internal Ethernet SPI bus. */
+&pio1 {
+    status = "okay";
+
+    pio1_ws2812: pio-ws2812 {
+        compatible = "worldsemi,ws2812-rpi_pico-pio";
+        pinctrl-0 = <&ws2812_default>;
+        pinctrl-names = "default";
+        /* At 781250 bits/s, zero is high for 320 ns and one for 640 ns. */
+        bit-waveform = <2 2 4>;
+
+        /omit-if-no-ref/ strip0: ws2812 {
+            gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
+            chain-length = <128>;
+            dmas = <&dma 0 RPI_PICO_DMA_SLOT_PIO1_TX0 0>;
+            dma-names = "tx";
+            frequency = <781250>;
+            /* DMA completes before the PIO TX FIFO drains. Allow a full latch afterward. */
+            reset-delay = <600>;
+            color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        };
+    };
+};

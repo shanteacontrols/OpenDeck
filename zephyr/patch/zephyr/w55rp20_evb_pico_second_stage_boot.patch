@@ -1,0 +1,6 @@
+diff --git a/boards/wiznet/w55rp20_evb_pico/Kconfig b/boards/wiznet/w55rp20_evb_pico/Kconfig
+index b49ff20b2..65c61e927 100644
+--- a/boards/wiznet/w55rp20_evb_pico/Kconfig
++++ b/boards/wiznet/w55rp20_evb_pico/Kconfig
+@@ -6 +5,0 @@ config BOARD_W55RP20_EVB_PICO
+-	select RP2_REQUIRES_SECOND_STAGE_BOOT

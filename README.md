@@ -111,6 +111,7 @@ The firmware supports various other boards, both small and large:
 | [Olimex ESP32-POE](https://www.olimex.com/Products/IoT/ESP32/ESP32-POE/open-source-hardware) | No | Ethernet |
 | [Raspberry Pi Pico](https://www.raspberrypi.com/products/raspberry-pi-pico/) | USB, DIN | No |
 | [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/) | USB, DIN | No |
+| [Soldered NULA Ethernet W55RP20](https://soldered.com/products/soldered-nula-ethernet-w55rp20) | USB, DIN | Ethernet |
 | [ST Discovery F407VG](https://www.st.com/en/evaluation-tools/stm32f4discovery.html) | USB, DIN | No |
 | [ST Nucleo F767ZI](https://www.st.com/en/evaluation-tools/nucleo-f767zi.html) | DIN | Ethernet |
 | [ST Nucleo H563ZI](https://www.st.com/en/evaluation-tools/nucleo-h563zi.html) | USB, DIN | Ethernet |

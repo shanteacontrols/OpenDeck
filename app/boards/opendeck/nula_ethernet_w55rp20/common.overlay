@@ -1,0 +1,3 @@
+opendeck_i2c_bus: &i2c1 {};
+
+opendeck_uart_din_midi: &uart0 {};
