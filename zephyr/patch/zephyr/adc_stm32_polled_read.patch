@@ -1,8 +1,8 @@
 diff --git a/drivers/adc/adc_stm32.c b/drivers/adc/adc_stm32.c
-index 95aa87f..6d57b69 100644
+index 8660c03..1ef124d 100644
 --- a/drivers/adc/adc_stm32.c
 +++ b/drivers/adc/adc_stm32.c
-@@ -547,7 +547,7 @@ static int __maybe_unused check_buffer(const struct adc_sequence *sequence,
+@@ -794,7 +794,7 @@ static int __maybe_unused check_buffer(const struct adc_sequence *sequence,
  		needed_buffer_size *= (1 + sequence->options->extra_samplings);
  	}
  
@@ -11,7 +11,7 @@ index 95aa87f..6d57b69 100644
  		LOG_ERR("Provided buffer is too small (%u/%u)",
  				sequence->buffer_size, needed_buffer_size);
  		return -ENOMEM;
-@@ -1400,6 +1400,17 @@ __maybe_unused static bool adc_stm32_reg_eoc_is_set(ADC_TypeDef *adc)
+@@ -1665,6 +1665,17 @@ __maybe_unused static bool adc_stm32_reg_eoc_is_set(ADC_TypeDef *adc)
  #endif
  }
  
@@ -29,7 +29,7 @@ index 95aa87f..6d57b69 100644
  __maybe_unused static void adc_stm32_reg_eoc_clear(ADC_TypeDef *adc)
  {
  #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32f1_adc)
-@@ -1433,8 +1444,7 @@ __maybe_unused static void adc_stm32_disable_eoc_it(ADC_TypeDef *adc)
+@@ -1698,8 +1709,7 @@ __maybe_unused static void adc_stm32_disable_eoc_it(ADC_TypeDef *adc)
  #endif
  }
  
@@ -39,15 +39,15 @@ index 95aa87f..6d57b69 100644
  {
  	const struct adc_sub_stm32_cfg *config = dev->config;
  	ADC_TypeDef *adc = config->base;
-@@ -1462,6 +1472,7 @@ static int adc_stm32_convert_poll(const struct device *dev, uint16_t *raw)
+@@ -1727,6 +1737,7 @@ static int adc_stm32_convert_poll(const struct device *dev, uint16_t *raw)
  	return 0;
  }
  
 +#ifdef CONFIG_ADC_STM32_VREFINT_CALIBRATE
- static void adc_stm32_vrefint_enable_path(ADC_TypeDef *adc)
- {
- 	const uint32_t path = LL_ADC_GetCommonPathInternalCh(STM32_ADC_COMMON_INSTANCE(adc));
-@@ -1659,6 +1670,18 @@ static int start_read(const struct device *dev, const struct adc_sequence *seque
+ struct adc_stm32_smpr_save {
+ 	int8_t acq_time_index[2];
+ 	uint32_t common[2];
+@@ -1910,6 +1921,18 @@ static int start_read(const struct device *dev, const struct adc_sequence *seque
  #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32f4_adc)
  	/* Trigger an ISR after each sampling (not just end of sequence) */
  	LL_ADC_REG_SetFlagEndOfConversion(adc, LL_ADC_REG_FLAG_EOC_UNITARY_CONV);
@@ -66,7 +66,7 @@ index 95aa87f..6d57b69 100644
  #endif
  	adc_stm32_enable_eoc_it(adc);
  #endif /* CONFIG_ADC_STM32_DMA */
-@@ -1749,7 +1772,8 @@ static void adc_stm32_isr(const struct device *dev)
+@@ -2000,7 +2023,8 @@ static void adc_stm32_isr(const struct device *dev)
  	}
  #endif /* CONFIG_ADC_STM32_INJECTED_CHANNELS */
  

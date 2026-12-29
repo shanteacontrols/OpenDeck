@@ -1,15 +1,8 @@
 diff --git a/scripts/west_commands/runners/teensy.py b/scripts/west_commands/runners/teensy.py
-index dbf093b17ef..1f5814557d6 100644
+index 81b87cf..21e1cd6 100644
 --- a/scripts/west_commands/runners/teensy.py
 +++ b/scripts/west_commands/runners/teensy.py
-@@ -7,35 +7,41 @@
- import os
- import subprocess
- 
--from runners.core import ZephyrBinaryRunner
-+from runners.core import RunnerCaps, ZephyrBinaryRunner
- 
- 
+@@ -13,12 +13,13 @@ from runners.core import RunnerCaps, ZephyrBinaryRunner
  class TeensyBinaryRunner(ZephyrBinaryRunner):
      '''Runner front-end for teensy.'''
  
@@ -24,15 +17,16 @@ index dbf093b17ef..1f5814557d6 100644
  
      @classmethod
      def name(cls):
-         return 'teensy'
+@@ -26,7 +27,7 @@ class TeensyBinaryRunner(ZephyrBinaryRunner):
  
-+    @classmethod
-+    def capabilities(cls):
+     @classmethod
+     def capabilities(cls):
+-        return RunnerCaps(commands={'flash'})
 +        return RunnerCaps(commands={'flash'}, reset=True)
-+
+ 
      @classmethod
      def do_add_parser(cls, parser):
-         parser.add_argument('--mcu', required=True,
+@@ -34,12 +35,13 @@ class TeensyBinaryRunner(ZephyrBinaryRunner):
                              help='Teensy mcu target')
          parser.add_argument('--teensy', default='teensy_loader_cli',
                              help='path to teensy cli tool, default is teensy_loader_cli')
@@ -47,7 +41,7 @@ index dbf093b17ef..1f5814557d6 100644
          return ret
  
      def do_run(self, command):
-@@ -52,6 +58,7 @@ class TeensyBinaryRunner(ZephyrBinaryRunner):
+@@ -59,6 +61,7 @@ class TeensyBinaryRunner(ZephyrBinaryRunner):
  
          cmd = ([self.teensy_loader] +
                 self.mcu_args +

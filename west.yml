@@ -3,6 +3,8 @@ manifest:
     import: zephyr/west
 
   remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
     - name: somemisopaste
       url-base: https://github.com/somemisopaste
     - name: olikraus
@@ -11,6 +13,14 @@ manifest:
       url-base: https://github.com/stm32duino
 
   projects:
+    # zenv imports this manifest via self.import, so this pin takes precedence.
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: e9b9464cc798b76da369a4a03328531940284f2c
+      import:
+        # TI's SimpleLink CRC tool pins lief 0.16.6, which lacks Python 3.14 wheels.
+        name-blocklist:
+          - hal_ti
     - name: u8g2
       remote: olikraus
       revision: 8430f65c9e2bc7ca393bf0e9d8cf58a84ae081d7

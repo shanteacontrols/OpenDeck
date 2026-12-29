@@ -114,7 +114,7 @@ namespace
             return 0;
         }
 
-        const auto api = static_cast<const ethernet_api*>(device->api);
+        const auto api = static_cast<const ethernet_driver_api*>(device->api);
 
         if (api->set_config == nullptr)
         {

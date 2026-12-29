@@ -1,7 +1,8 @@
 diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
+index 52fe05a..450add7 100644
 --- a/drivers/led_strip/ws2812_spi.c
 +++ b/drivers/led_strip/ws2812_spi.c
-@@ -54,6 +54,7 @@
+@@ -54,6 +54,7 @@ struct ws2812_spi_cfg {
  	const uint8_t *color_mapping;
  	size_t length;
  	uint16_t reset_delay;
@@ -9,34 +10,17 @@ diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
  };
  
  static const struct ws2812_spi_cfg *dev_cfg(const struct device *dev)
-@@ -128,13 +129,13 @@
- 	const size_t buf_len = DIV_ROUND_UP(total_bits, SPI_FRAME_BITS);
- 	struct spi_buf buf = {
- 		.buf = cfg->px_buf,
--		.len = buf_len,
-+		.len = buf_len + 2 * cfg->reset_bytes,
- 	};
- 	const struct spi_buf_set tx = {
- 		.buffers = &buf,
- 		.count = 1
- 	};
--	uint8_t *px_buf = cfg->px_buf;
-+	uint8_t *px_buf = cfg->px_buf + cfg->reset_bytes;
- 	uint8_t bit_mask = BIT(SPI_FRAME_BITS - 1);
- 	size_t i;
- 	int rc;
-@@ -178,11 +179,18 @@
- 		*px_buf &= ~((bit_mask << 1) - 1);
+@@ -139,9 +140,17 @@ static int ws2812_spi_write(const struct ws2812_spi_cfg *cfg,
+ 		buf.len++;
  	}
  
 +	if (cfg->reset_bytes) {
-+		/* The active pixel count, and therefore the end of the frame, can change. */
-+		memset(cfg->px_buf + cfg->reset_bytes + buf_len, 0, cfg->reset_bytes);
++		/* A shorter frame can end inside the previous frame's pixel data. */
++		memset(cfg->px_buf + buf.len, 0, cfg->reset_bytes);
++		buf.len += cfg->reset_bytes;
 +	}
 +
- 	/*
- 	 * Display the pixel data.
- 	 */
+ 	/* Display the pixel data. */
  	rc = spi_write_dt(&cfg->bus, &tx);
 -	ws2812_reset_delay(cfg->reset_delay);
 +	if (!cfg->reset_bytes) {
@@ -45,7 +29,25 @@ diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
  
  	return rc;
  }
-@@ -219,6 +227,9 @@
+@@ -153,7 +162,7 @@ static int ws2812_strip_update_rgb(const struct device *dev,
+ 	const struct ws2812_spi_cfg *cfg = dev_cfg(dev);
+ 	const uint8_t one = cfg->one_frame, zero = cfg->zero_frame;
+ 	const uint8_t bits_per_symbol = cfg->bits_per_symbol;
+-	uint8_t *px_buf = cfg->px_buf;
++	uint8_t *px_buf = cfg->px_buf + cfg->reset_bytes;
+ 	uint8_t bit_mask = BIT(SPI_FRAME_BITS - 1);
+ 	size_t i;
+ 
+@@ -201,7 +210,7 @@ static int ws2812_strip_update_channels(const struct device *dev,
+ 	const struct ws2812_spi_cfg *cfg = dev_cfg(dev);
+ 	const uint8_t one = cfg->one_frame, zero = cfg->zero_frame;
+ 	const uint8_t bits_per_symbol = cfg->bits_per_symbol;
+-	uint8_t *px_buf = cfg->px_buf;
++	uint8_t *px_buf = cfg->px_buf + cfg->reset_bytes;
+ 	uint8_t bit_mask = BIT(SPI_FRAME_BITS - 1);
+ 	size_t i;
+ 
+@@ -253,6 +262,9 @@ static int ws2812_spi_init(const struct device *dev)
  		}
  	}
  
@@ -55,7 +57,7 @@ diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
  	return 0;
  }
  
-@@ -237,10 +248,15 @@
+@@ -272,10 +284,15 @@ static DEVICE_API(led_strip, ws2812_spi_api) = {
  	(DT_INST_PROP(idx, bits_per_symbol))
  #define WS2812_NUM_COLORS(idx) \
  	(DT_INST_PROP_LEN(idx, color_mapping))
@@ -73,7 +75,7 @@ diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
  
  /*
   * Retrieve the channel to color mapping (e.g. RGB, BGR, GRB, ...) from the
-@@ -273,6 +289,7 @@
+@@ -308,6 +325,7 @@ static DEVICE_API(led_strip, ws2812_spi_api) = {
  		.num_colors = WS2812_NUM_COLORS(idx),				\
  		.color_mapping = ws2812_spi_##idx##_color_mapping,		\
  		.length = WS2812_SPI_NUM_PIXELS(idx),                           \
@@ -82,9 +84,10 @@ diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
  	};									\
  										\
 diff --git a/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml b/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml
+index 4fa2371..820b0a2 100644
 --- a/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml
 +++ b/dts/bindings/led_strip/worldsemi,ws2812-spi.yaml
-@@ -49,3 +49,9 @@
+@@ -49,3 +49,9 @@ properties:
        Must be between 3 and 8. The default value of 8 maintains backwards
        compatibility, as the driver originally mapped each data bit to a full
        8-bit SPI frame.

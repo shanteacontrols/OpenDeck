@@ -19,3 +19,37 @@ index 5e56e570d..c51695277 100644
  
      def get_image_offset(self, supports_offset):
          """Validates and returns the flash offset"""
+diff --git a/scripts/west_commands/tests/test_bossac.py b/scripts/west_commands/tests/test_bossac.py
+index 98621f1b1..aa5783704 100644
+--- a/scripts/west_commands/tests/test_bossac.py
++++ b/scripts/west_commands/tests/test_bossac.py
+@@ -47,6 +47,7 @@ def mock_code_partition_node(flash_base=TEST_FLASH_BASE_ADDRESS):
+     flash_nd = mock_edt_node(flash_base, ['soc-nv-flash'], None)
+     # A 'partitions' wrapper node has no reg, mirroring fixed-partitions layout.
+     wrapper_nd = mock_edt_node(None, [], flash_nd)
++    wrapper_nd.children = {}
+     return mock_edt_node(flash_base, ['zephyr,mapped-partition'], wrapper_nd)
+ 
+ 
+@@ -472,6 +473,21 @@ def test_bossac_create_with_arduino(cc, req, get_cod_par, sup,
+         runner.run('flash')
+     assert cc.call_args_list == [call(x) for x in EXPECTED_COMMANDS_WITH_EXTENDED]
+ 
++def test_bossac_arduino_loader_offset(runner_config, tmpdir):
++    """Arduino BOSSA measures offsets relative to the end of SAM-BA."""
++    runner_config = adjust_runner_config(runner_config, tmpdir, DOTCONFIG_COND3)
++    runner = BossacBinaryRunner(runner_config, port=TEST_BOSSAC_PORT)
++    partition = mock_code_partition_node()
++    loader_size = 0x2000
++    partition.parent.children['partition@0'] = Mock(
++        props={'label': Mock(val='sam-ba')}, regs=[Mock(addr=0, size=loader_size)]
++    )
++    address = TEST_FLASH_BASE_ADDRESS + loader_size + TEST_OFFSET
++    with patch.object(runner, 'get_chosen_code_partition_node', return_value=partition), \
++         patch.object(runner, 'flash_address_from_build_conf', return_value=address):
++        assert runner.get_dts_img_offset() == TEST_OFFSET
++
++
+ @patch('runners.core.ZephyrBinaryRunner.flash_address_from_build_conf',
+ 	return_value=TEST_FLASH_ADDRESS + TEST_FLASH_BASE_ADDRESS)
+ @patch('runners.bossac.BossacBinaryRunner.supports',

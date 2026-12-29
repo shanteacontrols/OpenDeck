@@ -49,22 +49,20 @@ index 0000000..a7abc29
 +
 +#endif /* ZEPHYR_DRIVERS_LED_STRIP_WS2812_CHANNEL_H_ */
 diff --git a/drivers/led_strip/ws2812_i2s.c b/drivers/led_strip/ws2812_i2s.c
-index 1251f99..813627c 100644
+index db04bce..813627c 100644
 --- a/drivers/led_strip/ws2812_i2s.c
 +++ b/drivers/led_strip/ws2812_i2s.c
-@@ -174,6 +174,11 @@ static int ws2812_strip_update_channels(const struct device *dev, uint8_t *chann
+@@ -174,7 +174,8 @@ static int ws2812_strip_update_channels(const struct device *dev, uint8_t *chann
  	uint32_t *frame;
  	int ret;
  
+-	if (num_channels > cfg->length * cfg->num_colors) {
 +	if (num_channels > (cfg->tx_buf_bytes / sizeof(*frame) -
 +			    WS2812_I2S_PRE_DELAY_WORDS - cfg->reset_words)) {
-+		return -ERANGE;
-+	}
-+
- 	ret = k_mem_slab_alloc(cfg->mem_slab, &mem_block, K_SECONDS(10));
- 	if (ret < 0) {
- 		LOG_ERR("Unable to allocate mem slab for TX (err %d)", ret);
-@@ -260,10 +265,12 @@ static DEVICE_API(led_strip, ws2812_i2s_api) = {
+ 		return -ERANGE;
+ 	}
+ 
+@@ -264,10 +265,12 @@ static DEVICE_API(led_strip, ws2812_i2s_api) = {
  
  #define WS2812_NUM_COLORS(idx) (DT_INST_PROP_LEN(idx, color_mapping))
  
@@ -313,122 +311,22 @@ index c28417c..f9f3e80 100644
  		.pixel_buf = ws2812_led_strip_##node##_pixel_buf,                                  \
  	};
 diff --git a/drivers/led_strip/ws2812_spi.c b/drivers/led_strip/ws2812_spi.c
-index a165502..b5220ae 100644
+index 450add7..9fc85bf 100644
 --- a/drivers/led_strip/ws2812_spi.c
 +++ b/drivers/led_strip/ws2812_spi.c
-@@ -22,7 +22,7 @@ LOG_MODULE_REGISTER(ws2812_spi);
- #include <zephyr/drivers/spi.h>
- #include <zephyr/sys/math_extras.h>
- #include <zephyr/sys/util.h>
--#include <zephyr/dt-bindings/led/led.h>
-+#include "ws2812_channel.h"
- 
- /*
-  * The N-bit symbols for a '1' and '0' bit (spi-one-frame, spi-zero-frame)
-@@ -117,14 +117,15 @@ static inline void ws2812_reset_delay(uint16_t delay)
- 	k_usleep(delay);
- }
- 
--static int ws2812_strip_update_rgb(const struct device *dev,
--				   struct led_rgb *pixels,
--				   size_t num_pixels)
-+static int ws2812_strip_write(const struct device *dev, struct led_rgb *pixels,
-+			      uint8_t *channels, size_t count)
- {
- 	const struct ws2812_spi_cfg *cfg = dev_cfg(dev);
-+	const uint8_t width = pixels ? cfg->num_colors : 1;
-+	const size_t num_channels = count * width;
- 	const uint8_t one = cfg->one_frame, zero = cfg->zero_frame;
+@@ -212,9 +212,10 @@ static int ws2812_strip_update_channels(const struct device *dev,
  	const uint8_t bits_per_symbol = cfg->bits_per_symbol;
--	const size_t total_bits = num_pixels * cfg->num_colors *
-+	const size_t total_bits = num_channels *
- 				  BITS_PER_COLOR_CHANNEL * bits_per_symbol;
- 	const size_t buf_len = DIV_ROUND_UP(total_bits, SPI_FRAME_BITS);
- 	struct spi_buf buf = {
-@@ -137,7 +138,6 @@ static int ws2812_strip_update_rgb(const struct device *dev,
- 	};
  	uint8_t *px_buf = cfg->px_buf + cfg->reset_bytes;
  	uint8_t bit_mask = BIT(SPI_FRAME_BITS - 1);
--	size_t i;
- 	int rc;
++	const size_t width = IS_ENABLED(CONFIG_WS2812_STRIP_CHANNELS) ? 4 : cfg->num_colors;
+ 	size_t i;
  
- 	/*
-@@ -145,32 +145,12 @@ static int ws2812_strip_update_rgb(const struct device *dev,
- 	 * pixel data in color mapping on-wire format (e.g. GRB, GRBW, RGB,
- 	 * etc).
- 	 */
--	for (i = 0; i < num_pixels; i++) {
--		uint8_t j;
--
--		for (j = 0; j < cfg->num_colors; j++) {
--			uint8_t pixel;
--
--			switch (cfg->color_mapping[j]) {
--			/* White channel is not supported by LED strip API. */
--			case LED_COLOR_ID_WHITE:
--				pixel = 0;
--				break;
--			case LED_COLOR_ID_RED:
--				pixel = pixels[i].r;
--				break;
--			case LED_COLOR_ID_GREEN:
--				pixel = pixels[i].g;
--				break;
--			case LED_COLOR_ID_BLUE:
--				pixel = pixels[i].b;
--				break;
--			default:
--				return -EINVAL;
--			}
-+	for (size_t i = 0; i < count; i++) {
-+		for (uint8_t j = 0; j < width; j++) {
-+			uint8_t value = pixels ? ws2812_rgb_channel(&pixels[i], cfg->color_mapping[j])
-+					       : channels[i];
- 
--			ws2812_spi_ser(pixel, one, zero, bits_per_symbol,
--				       &px_buf, &bit_mask);
-+			ws2812_spi_ser(value, one, zero, bits_per_symbol, &px_buf, &bit_mask);
- 		}
+-	if (num_channels > cfg->length * cfg->num_colors) {
++	if (num_channels > cfg->length * width) {
+ 		return -ERANGE;
  	}
  
-@@ -195,6 +175,26 @@ static int ws2812_strip_update_rgb(const struct device *dev,
- 	return rc;
- }
- 
-+static int ws2812_strip_update_rgb(const struct device *dev, struct led_rgb *pixels,
-+				   size_t num_pixels)
-+{
-+	return ws2812_strip_write(dev, pixels, NULL, num_pixels);
-+}
-+
-+#ifdef CONFIG_WS2812_STRIP_CHANNELS
-+static int ws2812_strip_update_channels(const struct device *dev, uint8_t *channels,
-+					size_t num_channels)
-+{
-+	const struct ws2812_spi_cfg *cfg = dev->config;
-+
-+	if (num_channels > 4 * cfg->length) {
-+		return -ERANGE;
-+	}
-+
-+	return ws2812_strip_write(dev, NULL, channels, num_channels);
-+}
-+#endif
-+
- static size_t ws2812_strip_length(const struct device *dev)
- {
- 	const struct ws2812_spi_cfg *cfg = dev_cfg(dev);
-@@ -235,6 +235,9 @@ static int ws2812_spi_init(const struct device *dev)
- 
- static DEVICE_API(led_strip, ws2812_spi_api) = {
- 	.update_rgb = ws2812_strip_update_rgb,
-+#ifdef CONFIG_WS2812_STRIP_CHANNELS
-+	.update_channels = ws2812_strip_update_channels,
-+#endif
- 	.length = ws2812_strip_length,
- };
- 
-@@ -248,13 +251,15 @@ static DEVICE_API(led_strip, ws2812_spi_api) = {
+@@ -284,13 +285,15 @@ static DEVICE_API(led_strip, ws2812_spi_api) = {
  	(DT_INST_PROP(idx, bits_per_symbol))
  #define WS2812_NUM_COLORS(idx) \
  	(DT_INST_PROP_LEN(idx, color_mapping))

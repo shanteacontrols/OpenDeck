@@ -74,15 +74,15 @@
 };
 
 &adc12_common {
+    clocks = <&rcc STM32_CLOCK(AHB1, 5)>,
+             <&rcc STM32_SRC_PLL2_P ADC_SEL(0)>;
+    clock-names = "adcx", "adc_ker";
     st,adc-clock-source = "ASYNC";
     st,adc-prescaler = <4>;
     status = "okay";
 };
 
 &adc1 {
-    clocks = <&rcc STM32_CLOCK(AHB1, 5)>,
-             <&rcc STM32_SRC_PLL2_P ADC_SEL(0)>;
-    clock-names = "adcx", "adc_ker";
     pinctrl-0 = <&adc1_inp16_pa0
                  &adc1_inp15_pa3
                  &adc1_inp18_pa4
@@ -171,10 +171,15 @@
     };
 };
 
-&adc3 {
+&adc3_common {
     clocks = <&rcc STM32_CLOCK(AHB4, 24)>,
              <&rcc STM32_SRC_PLL2_P ADC_SEL(0)>;
     clock-names = "adcx", "adc_ker";
+    st,adc-clock-source = "ASYNC";
+    st,adc-prescaler = <4>;
+};
+
+&adc3 {
     pinctrl-0 = <&adc3_inp0_pc2_c
                  &adc3_inp1_pc3_c
                  &adc3_inp5_pf3
