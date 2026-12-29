@@ -28,6 +28,7 @@
     opendeck_switches: opendeck-switches {
         compatible = "opendeck,switches";
         mode = "native";
+        encoders;
         native-gpios =
             <&gpio0 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,
             <&gpio0 5 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>,

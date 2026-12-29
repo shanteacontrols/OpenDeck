@@ -46,7 +46,8 @@ Testing uses Twister from Zephyr wrapped inside `make tests`.
 Examples:
 
 - `make tests TAG=host`
-- `make tests TEST=firmware_io_inputs_digital TAG=host`
+- `make tests TEST=firmware_io_inputs_digital_basic TAG=host`
+- `make tests TEST=firmware_io_inputs_digital_encoders TAG=host`
 - `make tests TEST=firmware_io_inputs_analog TAG=host`
 - `make tests TEST=bootloader_dfu TAG=host`
 - `make tests TEST=hardware TAG=hardware`

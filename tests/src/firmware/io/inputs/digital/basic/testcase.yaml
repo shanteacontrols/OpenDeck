@@ -1,0 +1,10 @@
+tests:
+  firmware_io_inputs_digital_basic.test:
+    build_only: false
+    platform_allow: native_sim/native/64
+    harness: gtest
+    # Use full CMake configuration so the filter sees the imported target config.
+    filter: CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES == "y"
+    tags:
+      - host
+      - preset

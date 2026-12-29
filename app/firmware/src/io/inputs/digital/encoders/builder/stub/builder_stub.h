@@ -8,7 +8,7 @@
 #include "firmware/src/io/inputs/digital/encoders/instance/stub/encoders_stub.h"
 #include "firmware/src/io/inputs/digital/encoders/filter/stub/filter_stub.h"
 #include "firmware/src/io/inputs/digital/encoders/hwa/stub/hwa_stub.h"
-#include "firmware/src/io/inputs/digital/basic/shared/deps.h"
+#include "firmware/src/io/inputs/digital/instance/impl/frame_store.h"
 #include "firmware/src/database/builder/builder.h"
 
 namespace opendeck::firmware::io::inputs::digital::encoders
@@ -30,13 +30,12 @@ namespace opendeck::firmware::io::inputs::digital::encoders
         {}
 
         /**
-         * @brief Constructs the encoder stub builder while accepting an unused switch HWA.
+         * @brief Accepts the same frame store as the hardware builder.
          *
          * @param database Database administrator used for configuration access.
-         * @param switches_hwa Unused switch HWA kept for builder-interface compatibility.
+         * @param frame_store Unused scan frame store.
          */
-        Builder(database::Admin&                                  database,
-                [[maybe_unused]] io::inputs::digital::basic::Hwa& switches_hwa)
+        Builder(database::Admin& database, [[maybe_unused]] FrameStore& frame_store)
             : Builder(database)
         {}
 

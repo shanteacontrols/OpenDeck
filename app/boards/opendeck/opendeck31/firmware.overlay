@@ -25,6 +25,7 @@
     opendeck_switches: opendeck-switches {
         compatible = "opendeck,switches";
         mode = "matrix";
+        encoders;
         row-mode = "shift-register";
         rows = <16>;
         columns = <8>;

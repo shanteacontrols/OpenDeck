@@ -8,7 +8,6 @@
 #include "firmware/src/io/inputs/digital/encoders/instance/impl/encoders.h"
 #include "firmware/src/io/inputs/digital/encoders/filter/test/filter_test.h"
 #include "firmware/src/io/inputs/digital/encoders/hwa/test/hwa_test.h"
-#include "firmware/src/io/inputs/digital/basic/shared/deps.h"
 #include "firmware/src/database/builder/test/builder_test.h"
 
 namespace opendeck::firmware::io::inputs::digital::encoders
@@ -27,17 +26,6 @@ namespace opendeck::firmware::io::inputs::digital::encoders
         Builder(database::Admin& database)
             : _database(database)
             , _instance(_hwa, _filter, _database)
-        {}
-
-        /**
-         * @brief Constructs the encoder test builder while accepting an unused switch HWA.
-         *
-         * @param database Database administrator used for configuration access.
-         * @param switches_hwa Unused switch HWA kept for builder-interface compatibility.
-         */
-        Builder(database::Admin&                                  database,
-                [[maybe_unused]] io::inputs::digital::basic::Hwa& switches_hwa)
-            : Builder(database)
         {}
 
         /**

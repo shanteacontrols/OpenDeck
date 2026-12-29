@@ -120,6 +120,18 @@ namespace
     };
 }    // namespace
 
+#if defined(CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES) && !defined(CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS)
+TEST_F(SystemTest, SwitchesInitializeWithoutEncoders)
+{
+    auto& digital = _system._hwa._builder_digital;
+    ASSERT_TRUE(_system._hwa.database().init(_database_handlers));
+    EXPECT_CALL(digital._builderBasicInputs._hwa, init()).WillOnce(Return(true));
+    ASSERT_TRUE(digital.instance().init());
+    EXPECT_EQ(0U, io::inputs::digital::encoders::Collection::size());
+    EXPECT_EQ(0U, digital._builderEncoders.instance().refreshable_components());
+}
+#endif
+
 TEST_F(SystemTest, InitializesRegisteredStripHandler)
 {
     auto* strips = _system._hwa.io().at(static_cast<size_t>(io::Io::Strips));
@@ -1198,6 +1210,16 @@ TEST_F(SystemTest, StripBlockHasZeroPixelsOnTargetWithoutStrips)
     ASSERT_EQ(sys::Config::Status::ErrorIndex, response.at(static_cast<size_t>(zlibs::utils::sysex_conf::ByteOrder::StatusByte)));
 }
 #endif
+
+TEST_F(SystemTest, MaxComponentsReportsSwitchesAndOptionalEncoderPairs)
+{
+    init_initialized_system();
+    const auto counts = _helper.send_raw_sysex_to_stub({ 0xF0, 0x00, 0x53, 0x43, 0x00, 0x00, SYSEX_CR_MAX_COMPONENTS, 0xF7 });
+    ASSERT_EQ(20, counts.size());
+    EXPECT_EQ(io::inputs::digital::basic::Collection::size(), util::Conversion::Merge14Bit(counts[7], counts[8]).value());
+    const auto expected = IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS) ? CONFIG_PROJECT_TARGET_SWITCH_LOGICAL_COUNT / 2 : 0;
+    EXPECT_EQ(expected, util::Conversion::Merge14Bit(counts[9], counts[10]).value());
+}
 
 TEST_F(SystemTest, SerialNumberCustomRequestReturnsHwaSerial)
 {

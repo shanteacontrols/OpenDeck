@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "firmware/src/io/base.h"
 #include "firmware/src/io/inputs/digital/encoders/instance/impl/deps.h"
 
 namespace opendeck::firmware::io::inputs::digital::encoders
@@ -28,13 +29,15 @@ namespace opendeck::firmware::io::inputs::digital::encoders
         {}
 
         /**
-         * @brief Reports that the stub encoder subsystem cannot initialize.
-         *
-         * @return Always `false`.
+         * @brief Allow the switch subsystem to start without encoders.
          */
         bool init() override
         {
-            return false;
+            return true;
+        }
+
+        void process_state_changes()
+        {
         }
 
         /**

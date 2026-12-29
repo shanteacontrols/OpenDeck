@@ -5,8 +5,6 @@
 
 #include "tests/shared/common.h"
 
-#ifdef CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS
-
 #include "firmware/src/io/inputs/digital/encoders/filter/hw/filter_hw.h"
 
 using namespace opendeck::firmware::io::inputs::digital::encoders;
@@ -63,12 +61,3 @@ TEST_F(EncoderFilterHwTest, DecodesMovementAfterIdleTimeout)
     EXPECT_TRUE(rotate_clockwise(100));
     EXPECT_EQ(Position::Cw, _position);
 }
-
-#else
-
-TEST(EncoderFilterHwTest, SkippedWhenPresetDoesNotSupportEncoders)
-{
-    SUCCEED();
-}
-
-#endif

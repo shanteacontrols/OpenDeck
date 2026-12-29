@@ -7,9 +7,8 @@
 #include "tests/shared/helpers/database.h"
 #include "tests/shared/helpers/misc.h"
 
-#ifdef CONFIG_PROJECT_TARGET_SUPPORT_SWITCHES
-
-#include "firmware/src/io/inputs/digital/builder/builder.h"
+#include "firmware/src/global/midi_program.h"
+#include "firmware/src/io/inputs/digital/basic/builder/builder.h"
 #include "firmware/src/util/configurable/configurable.h"
 
 #include "zlibs/utils/misc/ring_buffer.h"
@@ -130,11 +129,11 @@ namespace
 
             for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
             {
-                ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
-                ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::Note));
-                ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Value, i, 127));
+                ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
+                ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::Note));
+                ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Value, i, 127));
 
-                _digital._builderBasicInputs._instance.reset(i);
+                _basic_inputs.instance().reset(i);
             }
 
             signaling::subscribe<signaling::MidiIoSignal>(
@@ -176,13 +175,10 @@ namespace
         {
             _listener.clear();
 
-            EXPECT_CALL(_digital._builderBasicInputs._hwa, state(_))
+            EXPECT_CALL(_basic_inputs._hwa, state(_))
                 .WillRepeatedly(Return(std::optional<bool>(state)));
 
-            EXPECT_CALL(_digital._builderEncoders._hwa, state(_))
-                .WillRepeatedly(Return(std::optional<uint8_t>(0b00)));
-
-            _digital._instance.process_state_changes();
+            _basic_inputs.instance().process_state_changes();
             wait_for_signals();
         }
 
@@ -193,17 +189,12 @@ namespace
             _listener.clear();
 
             // Only the target switch transitions; all others stay released.
-            // DigitalTest::process_state_changes calls _basic_inputs.process_state_changes(), so every
-            // switch HWA is queried - we must avoid activating unrelated switches.
-            EXPECT_CALL(_digital._builderBasicInputs._hwa, state(Ne(index)))
+            EXPECT_CALL(_basic_inputs._hwa, state(Ne(index)))
                 .WillRepeatedly(Return(std::optional<bool>(false)));
-            EXPECT_CALL(_digital._builderBasicInputs._hwa, state(Eq(index)))
+            EXPECT_CALL(_basic_inputs._hwa, state(Eq(index)))
                 .WillRepeatedly(Return(std::optional<bool>(state)));
 
-            EXPECT_CALL(_digital._builderEncoders._hwa, state(_))
-                .WillRepeatedly(Return(std::optional<uint8_t>(0b00)));
-
-            _digital._instance.process_state_changes();
+            _basic_inputs.instance().process_state_changes();
             wait_for_signals();
         }
 
@@ -240,11 +231,11 @@ namespace
             return io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs);
         }
 
-        tests::NoOpDatabaseHandlers  _handlers;
-        Listener                     _listener;
-        database::Builder            _builder_database;
-        database::Admin&             _database_admin = _builder_database.instance();
-        io::inputs::digital::Builder _digital        = io::inputs::digital::Builder(_database_admin);
+        tests::NoOpDatabaseHandlers         _handlers;
+        Listener                            _listener;
+        database::Builder                   _builder_database;
+        database::Admin&                    _database_admin = _builder_database.instance();
+        io::inputs::digital::basic::Builder _basic_inputs{ _database_admin };
     };
 }    // namespace
 
@@ -311,12 +302,12 @@ TEST_F(DigitalBasicInputsTest, Note)
         // set known state
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::Note));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Value, i, velocity));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Channel, i, channel));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::Note));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Value, i, velocity));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Channel, i, channel));
 
-            _digital._builderBasicInputs._instance.reset(i);
+            _basic_inputs.instance().reset(i);
         }
 
         auto verify_value = [&](bool state)
@@ -355,7 +346,7 @@ TEST_F(DigitalBasicInputsTest, Note)
         // try with the latching mode
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
         }
 
         state_change_register_all(true);
@@ -397,11 +388,11 @@ TEST_F(DigitalBasicInputsTest, MidiTypeOverrideDoesNotChangeOscTypeBehavior)
     ASSERT_EQ(io::inputs::digital::basic::Type::Momentary,
               io::inputs::digital::basic::Mapper::message_to_type(io::inputs::digital::basic::MessageType::Note, io::inputs::digital::basic::Type::Momentary));
 
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, SWITCH_INDEX, io::inputs::digital::basic::Type::Momentary));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::MmcRecord));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Channel, SWITCH_INDEX, 1));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, SWITCH_INDEX, io::inputs::digital::basic::Type::Momentary));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::MmcRecord));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Channel, SWITCH_INDEX, 1));
 
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX);
+    _basic_inputs.instance().reset(SWITCH_INDEX);
 
     state_change_register_single(SWITCH_INDEX, true);
     ASSERT_EQ(1, _listener.event_log.size());
@@ -442,11 +433,11 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
         // set known state
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::ProgramChange));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Channel, i, channel));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::ProgramChange));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Channel, i, channel));
 
-            _digital._builderBasicInputs._instance.reset(i);
+            _basic_inputs.instance().reset(i);
         }
 
         auto verify_message = [&]()
@@ -481,7 +472,7 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
         // behaviour should be the same
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
         }
 
         state_change_register_all(true);
@@ -504,13 +495,13 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
     auto configure_pc_switch = [&](size_t index, uint8_t channel, bool increase)
     {
         ASSERT_LT(index, DigitalBasicInputsTest::digital_switch_count());
-        ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, index, io::inputs::digital::basic::Type::Momentary));
-        ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, index, increase ? io::inputs::digital::basic::MessageType::ProgramChangeInc : io::inputs::digital::basic::MessageType::ProgramChangeDec));
-        ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Channel, index, channel));
+        ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, index, io::inputs::digital::basic::Type::Momentary));
+        ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, index, increase ? io::inputs::digital::basic::MessageType::ProgramChangeInc : io::inputs::digital::basic::MessageType::ProgramChangeDec));
+        ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Channel, index, channel));
 
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            _digital._builderBasicInputs._instance.reset(i);
+            _basic_inputs.instance().reset(i);
         }
     };
 
@@ -732,15 +723,15 @@ TEST_F(DigitalBasicInputsTest, ProgramChangeWithOffset)
     };
 
     // set known state
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX_OFFSET_DEC, io::inputs::digital::basic::MessageType::ProgramChangeOffsetDec));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Value, SWITCH_INDEX_OFFSET_DEC, OFFSET_INC_DEC_AMOUNT));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX_OFFSET_INC, io::inputs::digital::basic::MessageType::ProgramChangeOffsetInc));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Value, SWITCH_INDEX_OFFSET_INC, OFFSET_INC_DEC_AMOUNT));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX_PROGRAM, io::inputs::digital::basic::MessageType::ProgramChange));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX_OFFSET_DEC, io::inputs::digital::basic::MessageType::ProgramChangeOffsetDec));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Value, SWITCH_INDEX_OFFSET_DEC, OFFSET_INC_DEC_AMOUNT));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX_OFFSET_INC, io::inputs::digital::basic::MessageType::ProgramChangeOffsetInc));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Value, SWITCH_INDEX_OFFSET_INC, OFFSET_INC_DEC_AMOUNT));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX_PROGRAM, io::inputs::digital::basic::MessageType::ProgramChange));
 
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX_OFFSET_DEC);
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX_OFFSET_INC);
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX_PROGRAM);
+    _basic_inputs.instance().reset(SWITCH_INDEX_OFFSET_DEC);
+    _basic_inputs.instance().reset(SWITCH_INDEX_OFFSET_INC);
+    _basic_inputs.instance().reset(SWITCH_INDEX_PROGRAM);
 
     toggle_program_change_switch();
     toggle_program_change_inc_switch();
@@ -794,11 +785,11 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
         // set known state
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::ControlChange));
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Value, i, control_value));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::ControlChange));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Value, i, control_value));
 
-            _digital._builderBasicInputs._instance.reset(i);
+            _basic_inputs.instance().reset(i);
         }
 
         auto verify_message = [&](uint8_t midi_value)
@@ -828,7 +819,7 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
 
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
         }
 
         state_change_register_all(true);
@@ -844,12 +835,12 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
 
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Momentary));
         }
 
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::ControlChangeReset));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::ControlChangeReset));
         }
 
         state_change_register_all(true);
@@ -869,7 +860,7 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
 
         for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
         {
-            ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
+            ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
         }
 
         state_change_register_all(true);
@@ -902,13 +893,13 @@ TEST_F(DigitalBasicInputsTest, OscFollowsOnlyLogicalSwitchState)
 
     static constexpr size_t SWITCH_INDEX = 0;
 
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType,
-                                                              SWITCH_INDEX,
-                                                              io::inputs::digital::basic::MessageType::None));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type,
-                                                              SWITCH_INDEX,
-                                                              io::inputs::digital::basic::Type::Momentary));
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX);
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType,
+                                               SWITCH_INDEX,
+                                               io::inputs::digital::basic::MessageType::None));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type,
+                                               SWITCH_INDEX,
+                                               io::inputs::digital::basic::Type::Momentary));
+    _basic_inputs.instance().reset(SWITCH_INDEX);
 
     state_change_register_single(SWITCH_INDEX, true);
     auto osc_events = _listener.osc_snapshot();
@@ -924,10 +915,10 @@ TEST_F(DigitalBasicInputsTest, OscFollowsOnlyLogicalSwitchState)
     EXPECT_EQ(0U, osc_events.at(0).value);
     EXPECT_EQ(0U, _listener.event_log.size());
 
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type,
-                                                              SWITCH_INDEX,
-                                                              io::inputs::digital::basic::Type::Latching));
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX);
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type,
+                                               SWITCH_INDEX,
+                                               io::inputs::digital::basic::Type::Latching));
+    _basic_inputs.instance().reset(SWITCH_INDEX);
 
     state_change_register_single(SWITCH_INDEX, true);
     osc_events = _listener.osc_snapshot();
@@ -957,9 +948,9 @@ TEST_F(DigitalBasicInputsTest, NoMessages)
 
     for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
     {
-        ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::None));
+        ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, i, io::inputs::digital::basic::MessageType::None));
 
-        _digital._builderBasicInputs._instance.reset(i);
+        _basic_inputs.instance().reset(i);
     }
 
     state_change_register_all(true);
@@ -970,7 +961,7 @@ TEST_F(DigitalBasicInputsTest, NoMessages)
 
     for (size_t i = 0; i < io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs); i++)
     {
-        ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
+        ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, i, io::inputs::digital::basic::Type::Latching));
     }
 
     state_change_register_all(true);
@@ -1001,9 +992,9 @@ TEST_F(DigitalBasicInputsTest, PresetChange)
     // configure one switch to change preset
     static constexpr size_t SWITCH_INDEX = 0;
 
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MidiId, SWITCH_INDEX, 1));
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::PresetChange));
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX);
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MidiId, SWITCH_INDEX, 1));
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::PresetChange));
+    _basic_inputs.instance().reset(SWITCH_INDEX);
 
     // simulate switch press
     state_change_register_single(SWITCH_INDEX, true);
@@ -1026,8 +1017,8 @@ TEST_F(DigitalBasicInputsTest, MMCStartStop)
     // configure one switch to MMC_PLAY_STOP message type
     static constexpr size_t SWITCH_INDEX = 0;
 
-    ASSERT_TRUE(_digital._builderBasicInputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::MmcPlayStop));
-    _digital._builderBasicInputs._instance.reset(SWITCH_INDEX);
+    ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::MmcPlayStop));
+    _basic_inputs.instance().reset(SWITCH_INDEX);
 
     // simulate switch press
     state_change_register_single(SWITCH_INDEX, true);
@@ -1046,9 +1037,3 @@ TEST_F(DigitalBasicInputsTest, MMCStartStop)
     ASSERT_EQ(1, _listener.event_log.size());
     ASSERT_EQ(protocol::midi::MessageType::MmcStop, _listener.event_log.at(0).message);
 }
-#else
-TEST(DigitalBasicInputsTest, SkippedWhenPresetDoesNotSupportSwitches)
-{
-    SUCCEED();
-}
-#endif

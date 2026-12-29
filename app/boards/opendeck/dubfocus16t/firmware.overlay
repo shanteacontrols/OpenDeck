@@ -23,6 +23,7 @@
     opendeck_switches: opendeck-switches {
         compatible = "opendeck,switches";
         mode = "shift-register";
+        encoders;
         shift-registers = <4>;
         index-remap = <29 26 28 27 30 25 31 24 21 18 20 19 22 17 23 16
                      13 10 12 11 14 9 15 8 5 2 4 3 6 1 7 0>;

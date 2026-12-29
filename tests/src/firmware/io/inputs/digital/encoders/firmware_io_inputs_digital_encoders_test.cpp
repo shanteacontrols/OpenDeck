@@ -7,9 +7,7 @@
 #include "tests/shared/helpers/database.h"
 #include "tests/shared/helpers/misc.h"
 
-#ifdef CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS
-
-#include "firmware/src/io/inputs/digital/builder/builder.h"
+#include "firmware/src/io/inputs/digital/encoders/builder/builder.h"
 #include "firmware/src/util/configurable/configurable.h"
 
 #include "zlibs/utils/misc/mutex.h"
@@ -95,9 +93,9 @@ namespace
             // set known state
             for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
             {
-                ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Enable, i, 1));
-                ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Invert, i, 0));
-                ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode, i, io::inputs::digital::encoders::Type::ControlChange7fh01h));
+                ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Enable, i, 1));
+                ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Invert, i, 0));
+                ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode, i, io::inputs::digital::encoders::Type::ControlChange7fh01h));
             }
 
             signaling::subscribe<signaling::MidiIoSignal>(
@@ -130,14 +128,10 @@ namespace
         {
             _listener.clear();
 
-            EXPECT_CALL(_digital._builderEncoders._hwa, state(_))
+            EXPECT_CALL(_encoders._hwa, state(_))
                 .WillRepeatedly(Return(std::optional<uint8_t>(state)));
 
-            // keep switches at released state to avoid spurious switch signals
-            EXPECT_CALL(_digital._builderBasicInputs._hwa, state(_))
-                .WillRepeatedly(Return(std::optional<bool>(false)));
-
-            _digital._instance.process_state_changes();
+            _encoders.instance().process_state_changes();
             wait_for_signals();
         }
 
@@ -207,11 +201,11 @@ namespace
             0b01
         };
 
-        tests::NoOpDatabaseHandlers  _handlers;
-        Listener                     _listener;
-        database::Builder            _builder_database;
-        database::Admin&             _database_admin = _builder_database.instance();
-        io::inputs::digital::Builder _digital        = io::inputs::digital::Builder(_database_admin);
+        tests::NoOpDatabaseHandlers            _handlers;
+        Listener                               _listener;
+        database::Builder                      _builder_database;
+        database::Admin&                       _database_admin = _builder_database.instance();
+        io::inputs::digital::encoders::Builder _encoders{ _database_admin };
     };
 }    // namespace
 
@@ -235,8 +229,8 @@ TEST_F(DigitalEncodersTest, StateDecoding)
     {
         for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
-            ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode, i, type));
-            _digital._builderEncoders._instance.reset(i);
+            ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode, i, type));
+            _encoders.instance().reset(i);
             state_change_register(0b00);
         }
     };
@@ -289,13 +283,13 @@ TEST_F(DigitalEncodersTest, FirstMovementAfterResetIsNotAccelerated)
 
     for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
     {
-        ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode,
-                                                               i,
-                                                               io::inputs::digital::encoders::Type::ControlChange));
-        ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Acceleration,
-                                                               i,
-                                                               io::inputs::digital::encoders::Acceleration::Medium));
-        _digital._builderEncoders._instance.reset(i);
+        ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode,
+                                               i,
+                                               io::inputs::digital::encoders::Type::ControlChange));
+        ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Acceleration,
+                                               i,
+                                               io::inputs::digital::encoders::Acceleration::Medium));
+        _encoders.instance().reset(i);
     }
 
     state_change_register(0b00);
@@ -320,7 +314,7 @@ TEST_F(DigitalEncodersTest, MapperDecrements14BitValuesWithoutTruncatingCurrentV
         return;
     }
 
-    io::inputs::digital::encoders::Mapper mapper(_digital._builderEncoders._database);
+    io::inputs::digital::encoders::Mapper mapper(_encoders._database);
 
     const std::array<io::inputs::digital::encoders::Type, 3> types = {
         io::inputs::digital::encoders::Type::PitchBend,
@@ -330,7 +324,7 @@ TEST_F(DigitalEncodersTest, MapperDecrements14BitValuesWithoutTruncatingCurrentV
 
     for (const auto type : types)
     {
-        ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode, 0, type));
+        ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode, 0, type));
         mapper.set_value(0, protocol::midi::MIDI_PITCH_BEND_CENTER);
 
         const auto result = mapper.result(0, io::inputs::digital::encoders::Position::Ccw, 1);
@@ -348,11 +342,11 @@ TEST_F(DigitalEncodersTest, MapperPreservesAccelerated14BitStepWidth)
         return;
     }
 
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode,
-                                                           0,
-                                                           io::inputs::digital::encoders::Type::PitchBend));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode,
+                                           0,
+                                           io::inputs::digital::encoders::Type::PitchBend));
 
-    io::inputs::digital::encoders::Mapper mapper(_digital._builderEncoders._database);
+    io::inputs::digital::encoders::Mapper mapper(_encoders._database);
     mapper.set_value(0, protocol::midi::MIDI_PITCH_BEND_CENTER);
 
     const auto result = mapper.result(0, io::inputs::digital::encoders::Position::Cw, 100);
@@ -369,14 +363,14 @@ TEST_F(DigitalEncodersTest, MapperSelectsTwoNoteIdAfterApplyingInversion)
         return;
     }
 
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode,
-                                                           0,
-                                                           io::inputs::digital::encoders::Type::TwoNoteFixedValBothDir));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Invert, 0, 1));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::MidiId1, 0, 10));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::MidiId2, 0, 20));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode,
+                                           0,
+                                           io::inputs::digital::encoders::Type::TwoNoteFixedValBothDir));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Invert, 0, 1));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::MidiId1, 0, 10));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::MidiId2, 0, 20));
 
-    io::inputs::digital::encoders::Mapper mapper(_digital._builderEncoders._database);
+    io::inputs::digital::encoders::Mapper mapper(_encoders._database);
     const auto                            result = mapper.result(0, io::inputs::digital::encoders::Position::Cw, 1);
 
     ASSERT_TRUE(result.has_value());
@@ -391,24 +385,24 @@ TEST_F(DigitalEncodersTest, RemoteSyncUsesGlobalChannelInsteadOfEncoderChannel)
         return;
     }
 
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode,
-                                                           0,
-                                                           io::inputs::digital::encoders::Type::ControlChange));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Channel, 0, 1));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::MidiId1, 0, 10));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::RemoteSync, 0, 1));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Global::MidiSettings,
-                                                           protocol::midi::Setting::GlobalChannel,
-                                                           2));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Global::MidiSettings,
-                                                           protocol::midi::Setting::UseGlobalChannel,
-                                                           1));
-    _digital._builderEncoders._instance.reset(0);
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode,
+                                           0,
+                                           io::inputs::digital::encoders::Type::ControlChange));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Channel, 0, 1));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::MidiId1, 0, 10));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::RemoteSync, 0, 1));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Global::MidiSettings,
+                                           protocol::midi::Setting::GlobalChannel,
+                                           2));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Global::MidiSettings,
+                                           protocol::midi::Setting::UseGlobalChannel,
+                                           1));
+    _encoders.instance().reset(0);
 
     notify_midi_control_change(2, 10, 64);
 
     _listener.clear();
-    _digital._builderEncoders._instance.force_refresh(0, 1);
+    _encoders.instance().force_refresh(0, 1);
     wait_for_signals();
 
     ASSERT_EQ(1, _listener.size());
@@ -422,17 +416,17 @@ TEST_F(DigitalEncodersTest, RemoteSyncAcceptsPitchBendFeedback)
         return;
     }
 
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode,
-                                                           0,
-                                                           io::inputs::digital::encoders::Type::PitchBend));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Channel, 0, 1));
-    ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::RemoteSync, 0, 1));
-    _digital._builderEncoders._instance.reset(0);
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode,
+                                           0,
+                                           io::inputs::digital::encoders::Type::PitchBend));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Channel, 0, 1));
+    ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::RemoteSync, 0, 1));
+    _encoders.instance().reset(0);
 
     notify_midi_pitch_bend(1, 10000);
 
     _listener.clear();
-    _digital._builderEncoders._instance.force_refresh(0, 1);
+    _encoders.instance().force_refresh(0, 1);
     wait_for_signals();
 
     ASSERT_EQ(1, _listener.size());
@@ -448,14 +442,14 @@ TEST_F(DigitalEncodersTest, ForceRefreshClampsCountWithoutOverflow)
 
     for (size_t i = 1; i < io::inputs::digital::encoders::Collection::size(); i++)
     {
-        ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode,
-                                                               i,
-                                                               io::inputs::digital::encoders::Type::ControlChange));
-        _digital._builderEncoders._instance.reset(i);
+        ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode,
+                                               i,
+                                               io::inputs::digital::encoders::Type::ControlChange));
+        _encoders.instance().reset(i);
     }
 
     _listener.clear();
-    _digital._builderEncoders._instance.force_refresh(1, std::numeric_limits<size_t>::max());
+    _encoders.instance().force_refresh(1, std::numeric_limits<size_t>::max());
     wait_for_signals();
 
     EXPECT_EQ(io::inputs::digital::encoders::Collection::size() - 1, _listener.size());
@@ -472,8 +466,8 @@ TEST_F(DigitalEncodersTest, Messages)
     {
         for (size_t i = 0; i < io::inputs::digital::encoders::Collection::size(); i++)
         {
-            ASSERT_TRUE(_digital._builderEncoders._database.update(database::Config::Section::Encoder::Mode, i, type));
-            _digital._builderEncoders._instance.reset(i);
+            ASSERT_TRUE(_encoders._database.update(database::Config::Section::Encoder::Mode, i, type));
+            _encoders.instance().reset(i);
 
             // simulate initial reading
             state_change_register(0b00);
@@ -547,10 +541,3 @@ TEST_F(DigitalEncodersTest, Messages)
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::NoteOn, 0);
 }
-
-#else
-TEST(DigitalEncodersTest, SkippedWhenPresetDoesNotSupportEncoders)
-{
-    SUCCEED();
-}
-#endif

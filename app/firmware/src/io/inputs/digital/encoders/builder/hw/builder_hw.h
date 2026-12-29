@@ -8,7 +8,6 @@
 #include "firmware/src/io/inputs/digital/encoders/instance/impl/encoders.h"
 #include "firmware/src/io/inputs/digital/encoders/filter/hw/filter_hw.h"
 #include "firmware/src/io/inputs/digital/encoders/hwa/hw/hwa_hw.h"
-#include "firmware/src/io/inputs/digital/basic/shared/deps.h"
 #include "firmware/src/database/builder/builder.h"
 
 namespace opendeck::firmware::io::inputs::digital::encoders
@@ -20,15 +19,14 @@ namespace opendeck::firmware::io::inputs::digital::encoders
     {
         public:
         /**
-         * @brief Constructs the encoder builder around shared database and switch HWA instances.
+         * @brief Constructs the encoder builder around the shared digital frame store.
          *
          * @param database Database administrator used for configuration access.
-         * @param switches_hwa Switch HWA used to derive encoder pair state.
+         * @param frame_store Scan frames used to derive encoder pair state.
          */
-        Builder(database::Admin&                 database,
-                io::inputs::digital::basic::Hwa& switches_hwa)
+        Builder(database::Admin& database, FrameStore& frame_store)
             : _database(database)
-            , _hwa(switches_hwa)
+            , _hwa(frame_store)
             , _instance(_hwa, _filter, _database)
         {}
 

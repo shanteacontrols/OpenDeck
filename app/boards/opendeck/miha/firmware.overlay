@@ -26,6 +26,7 @@
     opendeck_switches: opendeck-switches {
         compatible = "opendeck,switches";
         mode = "shift-register";
+        encoders;
         shift-registers = <7>;
         data-gpios = <&gpio0 4 GPIO_ACTIVE_LOW>;
         clock-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;

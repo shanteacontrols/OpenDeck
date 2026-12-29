@@ -191,11 +191,15 @@ void BasicInputs::reset(size_t index)
 
 std::optional<bool> BasicInputs::state(size_t index)
 {
-    // if encoder under this index is enabled, just return false state each time
+    // Skip the lookup on switches-only boards. LessDb locks its mutex before
+    // checking the empty encoder section, once per switch on every scan.
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS
+    // An enabled encoder owns both inputs in its pair.
     if (_database.read(database::Config::Section::Encoder::Enable, _hwa.switch_to_encoder_index(index)))
     {
         return {};
     }
+#endif
 
     return _hwa.state(index);
 }

@@ -9,8 +9,13 @@
 #include "firmware/src/io/inputs/digital/instance/impl/frame_store.h"
 #include "firmware/src/io/base.h"
 #include "firmware/src/io/inputs/digital/basic/instance/impl/basic_inputs.h"
-#include "firmware/src/io/inputs/digital/encoders/instance/impl/encoders.h"
 #include "firmware/src/threads.h"
+
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_ENCODERS
+#include "firmware/src/io/inputs/digital/encoders/instance/impl/encoders.h"
+#else
+#include "firmware/src/io/inputs/digital/encoders/instance/stub/encoders_stub.h"
+#endif
 
 namespace opendeck::firmware::io::inputs::digital
 {

@@ -54,12 +54,10 @@ config PROJECT_TARGET_SUPPORT_DIGITAL_INPUTS
 
 config PROJECT_TARGET_SUPPORT_ENCODERS
     bool
-    default y if $(dt_path_enabled,$(OPENDECK_SWITCHES_NODE)) && \
-             $(dt_node_has_prop,$(OPENDECK_SWITCHES_NODE),encoders)
+    default y if PROJECT_TARGET_SUPPORT_DIGITAL_INPUTS && \
+             $(dt_node_bool_prop,$(OPENDECK_SWITCHES_NODE),encoders)
     help
-      Hidden compatibility symbol indicating encoder support is present on
-      this target when the chosen OpenDeck switch devicetree node
-      explicitly enables encoders support.
+      Enable encoder support when the switch node opts into pairing inputs.
 
 config PROJECT_TARGET_DRIVER_DIGITAL_INPUT_NATIVE
     bool
@@ -233,6 +231,7 @@ config PROJECT_TARGET_SWITCH_LOGICAL_COUNT
 
 config PROJECT_TARGET_ENCODER_COUNT
     int
+    default 0 if !PROJECT_TARGET_SUPPORT_ENCODERS
     default $(div,$(dt_node_prop_len,$(OPENDECK_SWITCHES_NODE),index-remap),2) if $(dt_node_has_prop,$(OPENDECK_SWITCHES_NODE),index-remap)
     default $(div,$(dt_node_prop_len,$(OPENDECK_SWITCHES_NODE),native-gpios),2) if PROJECT_TARGET_DRIVER_DIGITAL_INPUT_NATIVE
     default $(mul,$(dt_node_int_prop_int,$(OPENDECK_SWITCHES_NODE),shift-registers),4) if PROJECT_TARGET_DRIVER_DIGITAL_INPUT_SHIFT_REGISTER
