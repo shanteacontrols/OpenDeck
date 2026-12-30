@@ -12,6 +12,7 @@ opendeck_test_add_modules(
 
 target_sources(app
     PRIVATE
+    alias_test.cpp
     firmware_protocol_mdns_test.cpp
     peers_test.cpp
     # Exercise the firmware's HTTP callback with the test mDNS backend.

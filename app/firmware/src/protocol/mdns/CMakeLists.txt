@@ -28,6 +28,7 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_MDNS)
 
     zephyr_library_sources(
         ${CMAKE_CURRENT_LIST_DIR}/instance/impl/mdns.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/packet/alias.cpp
         ${CMAKE_CURRENT_LIST_DIR}/peers/peers.cpp
     )
 endif()
