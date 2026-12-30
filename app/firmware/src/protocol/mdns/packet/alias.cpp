@@ -118,20 +118,20 @@ namespace
 
 alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
 {
-    constexpr uint16_t UNICAST_RESPONSE = 0x8000;
-    constexpr uint16_t NAME_POINTER     = 0xc000;
-    constexpr size_t   QUESTION_FIELDS  = HEADER + NAME_SIZE;
-    constexpr size_t   AUTHORITY        = QUESTION_FIELDS + QUESTION_FIELDS_SIZE;
+    constexpr uint16_t NAME_POINTER    = 0xc000;
+    constexpr size_t   QUESTION_FIELDS = HEADER + NAME_SIZE;
+    constexpr size_t   AUTHORITY       = QUESTION_FIELDS + QUESTION_FIELDS_SIZE;
     static_assert(AUTHORITY + sizeof(uint16_t) + ADDRESS_FIELDS_SIZE == PROBE_SIZE);
 
     Probe packet = {};
     sys_put_be16(1, &packet[QUESTION_COUNT_OFFSET]);
     sys_put_be16(1, &packet[AUTHORITY_COUNT_OFFSET]);
 
-    // Ask for all records belonging to opendeck.local and request a direct reply.
+    // Zephyr's listener is bound to 224.0.0.251. Leave the unicast-response
+    // bit clear so an existing owner replies on the multicast group we hear.
     write_name(std::span(packet).subspan<HEADER, NAME_SIZE>());
     sys_put_be16(DNS_QUERY_TYPE_ANY, &packet[QUESTION_FIELDS]);
-    sys_put_be16(INTERNET_CLASS | UNICAST_RESPONSE, &packet[QUESTION_FIELDS + 2]);
+    sys_put_be16(INTERNET_CLASS, &packet[QUESTION_FIELDS + 2]);
 
     // Other boards probing at the same time compare proposed addresses.
     // The record refers back to the name immediately after the DNS header.

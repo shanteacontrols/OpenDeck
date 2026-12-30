@@ -23,11 +23,10 @@ namespace
     using mdns_test::lookup;
 }    // namespace
 
-TEST(MdnsAlias, ProbesForAllRecordsAndProposesLocalAddress)
+TEST(MdnsAlias, RequestsMulticastRepliesWhenProbingForAllRecords)
 {
     auto expected = lookup(DNS_QUERY_TYPE_ANY);
-    expected[9]   = 1;       // One authority record.
-    expected[30]  = 0x80;    // Request a unicast response.
+    expected[9]   = 1;    // One authority record.
 
     // The A record points to opendeck.local at byte 12 and proposes 192.168.1.1.
     expected.insert(expected.end(), { 0xc0, 12, 0, DNS_QUERY_TYPE_A, 0, 1, 0, 0, 0, 0, 0, 4, 192, 168, 1, 1 });
