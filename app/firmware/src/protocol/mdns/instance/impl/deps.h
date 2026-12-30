@@ -55,6 +55,15 @@ namespace opendeck::firmware::protocol::mdns
          * @return `true` if the query was sent and the receiver is ready.
          */
         virtual bool query() = 0;
+
+        /**
+         * @brief Sends one ownership probe for `opendeck.local`.
+         *
+         * @param local This board's proposed IPv4 address in network byte order.
+         *
+         * @return `true` if the probe was sent and the receiver is ready.
+         */
+        virtual bool probe(Peers::Address local) = 0;
     };
 
     /**

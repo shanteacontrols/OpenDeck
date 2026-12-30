@@ -27,7 +27,10 @@ namespace opendeck::firmware::protocol::mdns
         Hwa::IpAddressChangedCallback ip_changed_callback = {};
         Hwa::PacketCallback           packet_callback     = {};
         std::atomic<size_t>           queries             = 0;
+        std::atomic<size_t>           probes              = 0;
+        std::atomic<Peers::Address>   proposed_address    = {};
         bool                          query_result        = true;
+        bool                          probe_result        = true;
         bool                          hostname_result     = true;
         bool                          service_result      = true;
         size_t                        advertise_count     = 0;
@@ -152,6 +155,24 @@ namespace opendeck::firmware::protocol::mdns
             }
             ++queries;
             return query_result;
+        }
+
+        /**
+         * @brief Records an ownership probe without sending a packet.
+         *
+         * @param local Proposed IPv4 address in network byte order.
+         *
+         * @return Configured probe result, or `false` if no listener is registered.
+         */
+        bool probe(Peers::Address local) override
+        {
+            if (!packet_callback)
+            {
+                return false;
+            }
+            proposed_address = local;
+            ++probes;
+            return probe_result;
         }
 
         /**

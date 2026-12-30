@@ -260,6 +260,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     EXPECT_EQ(_hwa.queries.load(), 0U);
+    EXPECT_EQ(_hwa.probes.load(), 0U);
     EXPECT_TRUE(_hwa.packet_callback);
 
     std::array<protocol::mdns::Peer, 3> output = {};
@@ -273,6 +274,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     ASSERT_EQ(_mdns.discover(output), 2U);
     EXPECT_STREQ(output[1].hostname.data(), "c.local");
     EXPECT_EQ(_hwa.queries.load(), 1U);
+    EXPECT_EQ(_hwa.probes.load(), 0U);
 
     _hwa.ip_address_value.clear();
     _hwa.trigger_ip_change();

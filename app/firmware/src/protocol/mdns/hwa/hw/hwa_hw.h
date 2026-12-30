@@ -32,6 +32,15 @@ namespace opendeck::firmware::protocol::mdns
          */
         bool query() override;
 
+        /**
+         * @brief Multicasts one ownership probe for `opendeck.local`.
+         *
+         * @param local This board's proposed IPv4 address in network byte order.
+         *
+         * @return `true` if the probe was sent and the receiver is ready.
+         */
+        bool probe(Peers::Address local) override;
+
         private:
         PacketCallback        _packet_callback = {};
         dns_socket_dispatcher _dispatcher      = {};
@@ -42,5 +51,14 @@ namespace opendeck::firmware::protocol::mdns
          * @return `true` if the listener is ready.
          */
         bool listen();
+
+        /**
+         * @brief Sends a packet to the IPv4 mDNS multicast group from UDP port 5353.
+         *
+         * @param packet Complete mDNS datagram.
+         *
+         * @return `true` if the packet was sent and the receiver is ready.
+         */
+        bool multicast(std::span<const uint8_t> packet);
     };
 }    // namespace opendeck::firmware::protocol::mdns

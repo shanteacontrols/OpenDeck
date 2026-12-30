@@ -5,6 +5,7 @@
 
 #include "firmware/src/protocol/mdns/hwa/hw/hwa_hw.h"
 
+#include "firmware/src/protocol/mdns/packet/alias.h"
 #include "firmware/src/protocol/mdns/services/common.h"
 #include "common/src/protocols/mdns/shared/common.h"
 
@@ -162,17 +163,27 @@ bool HwaHw::listen()
 
 bool HwaHw::query()
 {
+    return multicast(BROWSE_QUERY);
+}
+
+bool HwaHw::probe(Peers::Address local)
+{
+    return multicast(alias::make_probe(local));
+}
+
+bool HwaHw::multicast(std::span<const uint8_t> packet)
+{
     if (!_packet_callback || !listen())
     {
         return false;
     }
 
-    // Send from port 5353 so peers multicast their answers. Close immediately
-    // so Zephyr needn't duplicate incoming multicast traffic for this socket.
+    // Zephyr's responder already listens on port 5353. Close the sending
+    // socket immediately so Zephyr needn't duplicate incoming traffic.
     const int fd = zsock_socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (fd < 0)
     {
-        LOG_WRN("Peer socket creation failed: %d", errno);
+        LOG_WRN("mDNS socket creation failed: %d", errno);
         return false;
     }
 
@@ -183,9 +194,9 @@ bool HwaHw::query()
     if (zsock_setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0 ||
         zsock_setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &MULTICAST_TTL, sizeof(MULTICAST_TTL)) < 0 ||
         zsock_bind(fd, net_sad(&_dispatcher.local_addr_storage), sizeof(*local)) < 0 ||
-        zsock_sendto(fd, BROWSE_QUERY.data(), BROWSE_QUERY.size(), ZSOCK_MSG_DONTWAIT, reinterpret_cast<const sockaddr*>(&dest), sizeof(dest)) < 0)
+        zsock_sendto(fd, packet.data(), packet.size(), ZSOCK_MSG_DONTWAIT, reinterpret_cast<const sockaddr*>(&dest), sizeof(dest)) < 0)
     {
-        LOG_WRN("Peer query failed: %d", errno);
+        LOG_WRN("mDNS multicast failed: %d", errno);
         zsock_close(fd);
         return false;
     }
