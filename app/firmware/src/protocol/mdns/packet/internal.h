@@ -24,6 +24,12 @@ namespace opendeck::firmware::protocol::mdns::internal
     /** @brief Size of the type and class fields following each question name. */
     constexpr inline size_t QUESTION_FIELDS_SIZE = 4;
 
+    /** @brief TYPE, CLASS, TTL and RDLENGTH following the owner name. */
+    constexpr inline size_t RECORD_FIELDS_SIZE = 10;
+
+    /** @brief Offset of RDLENGTH within the fixed record fields. */
+    constexpr inline size_t RECORD_LENGTH_OFFSET = 8;
+
     /** @brief Internet class (IN) used by both questions and resource records. */
     constexpr inline uint16_t INTERNET_CLASS = 1;
 
@@ -152,9 +158,6 @@ namespace opendeck::firmware::protocol::mdns::internal
          */
         bool read(Packet packet, Name& name, size_t& pos)
         {
-            constexpr size_t RECORD_FIELDS_SIZE   = 10;
-            constexpr size_t RECORD_LENGTH_OFFSET = 8;
-
             owner = pos;
             if (!name.read(packet, pos) || pos + RECORD_FIELDS_SIZE > packet.size())
             {

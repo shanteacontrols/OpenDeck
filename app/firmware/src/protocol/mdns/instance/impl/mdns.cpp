@@ -25,10 +25,11 @@ namespace
     /** @brief Time to accept answers after each query. */
     constexpr int WINDOW_MS = 1000;
 
-    // RFC 6762 sections 8.1 and 8.2.
-    constexpr uint8_t  PROBE_COUNT       = 3;
-    constexpr uint32_t PROBE_INTERVAL_MS = 250;
-    constexpr uint32_t PROBE_RETRY_MS    = 1000;
+    // RFC 6762 sections 8.1 to 8.3.
+    constexpr uint8_t  PROBE_COUNT              = 3;
+    constexpr uint32_t PROBE_INTERVAL_MS        = 250;
+    constexpr uint32_t PROBE_RETRY_MS           = 1000;
+    constexpr uint32_t ANNOUNCEMENT_INTERVAL_MS = 1000;
 }    // namespace
 
 Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
@@ -51,9 +52,9 @@ Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
                              {
                                  return threads::SystemWorkqueue::handle();
                              })
-    , _probe_work([this]()
+    , _alias_work([this]()
                   {
-                      run_probe();
+                      run_alias_work();
                   },
                   []()
                   {
@@ -140,7 +141,7 @@ bool Mdns::deinit()
         reset_discovery();
     }
     // Both operations can wait for callbacks that take the discovery mutex.
-    _probe_work.cancel();
+    _alias_work.cancel();
     _hwa.register_packet_callback({});
     return true;
 }
@@ -211,7 +212,15 @@ void Mdns::publish_network_identity(const opendeck::common::protocols::mdns::Net
 
 void Mdns::reset_discovery()
 {
-    _probe_due.reset();
+    _alias_due.reset();
+    if (_owns_alias)
+    {
+        _hwa.set_alias(false);
+        _owns_alias = false;
+        // A goodbye refers to the previous address. If the link is already
+        // down, clients will have to wait for the short alias TTL to expire.
+        _hwa.announce_alias(_local, 0);
+    }
     _reply_deadline = 0;
     _name[0]        = 0;
     _peers.expire(INT64_MAX);
@@ -224,12 +233,21 @@ void Mdns::update_discovery(const opendeck::common::protocols::mdns::NetworkIden
     {
         return;
     }
-    reset_discovery();
+    Peers::Address local = {};
     if (identity.name.empty() || identity.name.size() >= _name.size() || identity.ip_address.empty() ||
-        net_addr_pton(NET_AF_INET, _ip_address.data(), _local.data()) != 0)
+        net_addr_pton(NET_AF_INET, _ip_address.data(), local.data()) != 0)
+    {
+        reset_discovery();
+        return;
+    }
+
+    // Repeated notifications for the same address must not withdraw a live alias.
+    if (_local == local && identity.name == std::string_view(_name.data()))
     {
         return;
     }
+    reset_discovery();
+    _local = local;
     std::copy(identity.name.begin(), identity.name.end(), _name.begin());
     _name[identity.name.size()] = 0;
 }
@@ -284,13 +302,28 @@ void Mdns::handle_packet(std::span<const uint8_t> packet)
 
 void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
 {
-    if (!_probe_due)
+    if (_owns_alias)
+    {
+        // Zephyr already answers lookups and competing probes. A different
+        // live answer means two owners, for example after networks merge.
+        // Stop answering and probe again so that only one board keeps the name.
+        if (alias::has_other_owner(packet, _local))
+        {
+            _hwa.set_alias(false);
+            _owns_alias  = false;
+            _probes_sent = 0;
+            schedule_alias_work(PROBE_RETRY_MS);
+        }
+        return;
+    }
+
+    if (!_alias_due)
     {
         // A custom hostname of "opendeck" already makes Zephyr answer for this name.
         if (alias::is_lookup(packet) && std::string_view(_name.data()) != alias::HOSTNAME)
         {
             _probes_sent = 0;
-            schedule_probe(sys_rand32_get() % (PROBE_INTERVAL_MS + 1));
+            schedule_alias_work(sys_rand32_get() % (PROBE_INTERVAL_MS + 1));
         }
         return;
     }
@@ -298,51 +331,62 @@ void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
     // Repeated lookups must not restart a sequence already in progress.
     if (alias::has_other_owner(packet, _local))
     {
-        _probe_due.reset();
+        _alias_due.reset();
     }
     else if (_probes_sent && alias::should_defer(packet, _local))
     {
         // Give the other board a second to finish. If it disappears before
         // announcing the name, start again with a full set of probes.
         _probes_sent = 0;
-        schedule_probe(PROBE_RETRY_MS);
+        schedule_alias_work(PROBE_RETRY_MS);
     }
 }
 
-void Mdns::schedule_probe(uint32_t delay_ms)
+void Mdns::schedule_alias_work(uint32_t delay_ms)
 {
-    _probe_due = k_uptime_get() + delay_ms;
-    if (!_probe_work.reschedule(delay_ms))
+    _alias_due = k_uptime_get() + delay_ms;
+    if (!_alias_work.reschedule(delay_ms))
     {
-        _probe_due.reset();
+        _alias_due.reset();
     }
 }
 
-void Mdns::run_probe()
+void Mdns::run_alias_work()
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
 
     // Work may already be queued when a reply cancels the attempt or a
     // competing probe moves the deadline. Ignore that earlier wakeup.
-    if (!_probe_due || k_uptime_get() < *_probe_due)
+    if (!_alias_due || k_uptime_get() < *_alias_due)
     {
         return;
     }
 
-    // Leave one full response interval after the third successful send.
+    _alias_due.reset();
+    if (_owns_alias)
+    {
+        // Repeat the announcement once in case the first multicast was lost.
+        _hwa.announce_alias(_local, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+        return;
+    }
+
+    // The third probe's response window has elapsed without another owner.
     if (_probes_sent == PROBE_COUNT)
     {
-        _probe_due.reset();
+        if (_hwa.set_alias(true))
+        {
+            _owns_alias = true;
+            _hwa.announce_alias(_local, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+            schedule_alias_work(ANNOUNCEMENT_INTERVAL_MS);
+        }
         return;
     }
 
-    if (!_hwa.probe(_local))
+    if (_hwa.probe(_local))
     {
-        _probe_due.reset();
-        return;
+        ++_probes_sent;
+        schedule_alias_work(PROBE_INTERVAL_MS);
     }
-    ++_probes_sent;
-    schedule_probe(PROBE_INTERVAL_MS);
 }
 
 void Mdns::schedule_network_identity_publish()

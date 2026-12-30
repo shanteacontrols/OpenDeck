@@ -76,13 +76,15 @@ namespace opendeck::firmware::protocol::mdns
         bool                                                                   _enabled        = false;
         int64_t                                                                _reply_deadline = 0;
 
-        // An empty deadline means there is no ownership attempt in progress.
-        std::optional<int64_t>             _probe_due   = {};
+        // Probing and the second announcement share a timer. Once both
+        // announcements have gone out, Zephyr answers queries on its own.
+        bool                               _owns_alias  = false;
+        std::optional<int64_t>             _alias_due   = {};
         uint8_t                            _probes_sent = 0;
-        zlibs::utils::misc::KworkDelayable _probe_work;
+        zlibs::utils::misc::KworkDelayable _alias_work;
 
         /**
-         * @brief Stops discovery and clears the peer table while the caller holds the discovery lock.
+         * @brief Withdraws the alias and clears the peer table while the caller holds the discovery lock.
          */
         void reset_discovery();
 
@@ -100,14 +102,14 @@ namespace opendeck::firmware::protocol::mdns
         void handle_alias_packet(std::span<const uint8_t> packet);
 
         /**
-         * @brief Schedules the next probe or the end of the final response window.
+         * @brief Schedules the next probe, ownership decision or second announcement.
          *
          * @param delay_ms Delay in milliseconds before the next step.
          */
-        void schedule_probe(uint32_t delay_ms);
+        void schedule_alias_work(uint32_t delay_ms);
 
-        /** @brief Sends at most one probe and returns without waiting for replies. */
-        void run_probe();
+        /** @brief Sends one probe or announcement and returns without waiting for replies. */
+        void run_alias_work();
 
         /**
          * @brief Builds the hostname used by mDNS.

@@ -31,12 +31,28 @@ TEST(MdnsAlias, ProbesForAllRecordsAndProposesLocalAddress)
 
     // The A record points to opendeck.local at byte 12 and proposes 192.168.1.1.
     expected.insert(expected.end(), { 0xc0, 12, 0, DNS_QUERY_TYPE_A, 0, 1, 0, 0, 0, 0, 0, 4, 192, 168, 1, 1 });
-    sys_put_be32(CONFIG_MDNS_RESPONDER_TTL, &expected[38]);
+    sys_put_be32(CONFIG_MDNS_RESPONDER_ALIAS_TTL, &expected[38]);
 
     const auto probe = alias::make_probe(LOCAL);
     EXPECT_TRUE(std::equal(probe.begin(), probe.end(), expected.begin(), expected.end()));
     EXPECT_FALSE(alias::is_lookup(probe));
     EXPECT_FALSE(alias::has_other_owner(probe, { 192, 168, 1, 2 }));
+}
+
+TEST(MdnsAlias, AnnouncesOneAddressAndWithdrawsItWithZeroLifetime)
+{
+    constexpr std::array<uint8_t, 4> ADDRESS  = { 192, 168, 1, 2 };
+    auto                             expected = announcement();
+    sys_put_be32(CONFIG_MDNS_RESPONDER_ALIAS_TTL, &expected[32]);
+    const auto answer = alias::make_announcement(ADDRESS, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+    EXPECT_TRUE(std::equal(answer.begin(), answer.end(), expected.begin(), expected.end()));
+    EXPECT_TRUE(alias::has_other_owner(answer, LOCAL));
+    EXPECT_FALSE(alias::has_other_owner(answer, ADDRESS));
+
+    sys_put_be32(0, &expected[32]);
+    const auto goodbye = alias::make_announcement(ADDRESS, 0);
+    EXPECT_TRUE(std::equal(goodbye.begin(), goodbye.end(), expected.begin(), expected.end()));
+    EXPECT_FALSE(alias::has_other_owner(goodbye, LOCAL));
 }
 
 TEST(MdnsAlias, OnlyTheBoardWithTheLowerAddressDefers)

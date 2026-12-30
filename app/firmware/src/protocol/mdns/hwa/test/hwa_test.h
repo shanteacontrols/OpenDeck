@@ -29,6 +29,11 @@ namespace opendeck::firmware::protocol::mdns
         std::atomic<size_t>           queries             = 0;
         std::atomic<size_t>           probes              = 0;
         std::atomic<Peers::Address>   proposed_address    = {};
+        std::atomic<bool>             alias_enabled       = false;
+        std::atomic<size_t>           announcements       = 0;
+        std::atomic<size_t>           goodbyes            = 0;
+        std::atomic<Peers::Address>   announced_address   = {};
+        bool                          alias_result        = true;
         bool                          query_result        = true;
         bool                          probe_result        = true;
         bool                          hostname_result     = true;
@@ -173,6 +178,27 @@ namespace opendeck::firmware::protocol::mdns
             proposed_address = local;
             ++probes;
             return probe_result;
+        }
+
+        /** @brief Tracks whether the responder answers for the shared name. */
+        bool set_alias(bool enabled) override
+        {
+            alias_enabled = enabled && alias_result;
+            return !enabled || alias_result;
+        }
+
+        /** @brief Records announcements and withdrawals without sending packets. */
+        void announce_alias(Peers::Address local, uint32_t ttl) override
+        {
+            announced_address = local;
+            if (ttl)
+            {
+                ++announcements;
+            }
+            else
+            {
+                ++goodbyes;
+            }
         }
 
         /**

@@ -18,6 +18,11 @@ using namespace opendeck::firmware::protocol::mdns::internal;
 namespace
 {
     using alias::HOSTNAME;
+    using opendeck::common::protocols::mdns::HOSTNAME_PREFIX;
+    using opendeck::common::protocols::mdns::LOCAL_DOMAIN;
+
+    constexpr size_t NAME_SIZE           = 1 + HOSTNAME_PREFIX.size() + 1 + LOCAL_DOMAIN.size() + 1;
+    constexpr size_t ADDRESS_FIELDS_SIZE = RECORD_FIELDS_SIZE + sizeof(uint32_t);
 
     constexpr size_t  FLAGS_OFFSET            = 2;
     constexpr size_t  QUESTION_COUNT_OFFSET   = 4;
@@ -86,52 +91,68 @@ namespace
         const auto prefix = packet[record.data];
         return prefix && prefix != LOOPBACK_PREFIX && prefix < MULTICAST_PREFIX;
     }
+
+    /** @brief Writes the two DNS labels and the terminating root label. */
+    void write_name(std::span<uint8_t, NAME_SIZE> name)
+    {
+        size_t pos = 0;
+        for (const auto label : { HOSTNAME_PREFIX, LOCAL_DOMAIN })
+        {
+            name[pos++] = static_cast<uint8_t>(label.size());
+            std::copy(label.begin(), label.end(), &name[pos]);
+            pos += label.size();
+        }
+        name[pos] = 0;
+    }
+
+    /** @brief Writes the A record fields following the full name or a compression pointer. */
+    void write_address(std::span<uint8_t, ADDRESS_FIELDS_SIZE> fields, std::array<uint8_t, 4> local, uint16_t record_class, uint32_t ttl)
+    {
+        sys_put_be16(DNS_QUERY_TYPE_A, fields.data());
+        sys_put_be16(record_class, &fields[2]);
+        sys_put_be32(ttl, &fields[4]);
+        sys_put_be16(local.size(), &fields[RECORD_LENGTH_OFFSET]);
+        std::copy(local.begin(), local.end(), fields.begin() + RECORD_FIELDS_SIZE);
+    }
 }    // namespace
 
 alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
 {
-    using opendeck::common::protocols::mdns::HOSTNAME_PREFIX;
-    using opendeck::common::protocols::mdns::LOCAL_DOMAIN;
-
     constexpr uint16_t UNICAST_RESPONSE = 0x8000;
     constexpr uint16_t NAME_POINTER     = 0xc000;
-    constexpr size_t   NAME_SIZE        = 1 + HOSTNAME_PREFIX.size() + 1 + LOCAL_DOMAIN.size() + 1;
-    constexpr size_t   QUESTION_SIZE    = NAME_SIZE + QUESTION_FIELDS_SIZE;
-    constexpr size_t   RECORD_SIZE      = 4 * sizeof(uint16_t) + sizeof(uint32_t) + local.size();
-
-    static_assert(HEADER + QUESTION_SIZE + RECORD_SIZE == PROBE_SIZE);
+    constexpr size_t   QUESTION_FIELDS  = HEADER + NAME_SIZE;
+    constexpr size_t   AUTHORITY        = QUESTION_FIELDS + QUESTION_FIELDS_SIZE;
+    static_assert(AUTHORITY + sizeof(uint16_t) + ADDRESS_FIELDS_SIZE == PROBE_SIZE);
 
     Probe packet = {};
     sys_put_be16(1, &packet[QUESTION_COUNT_OFFSET]);
     sys_put_be16(1, &packet[AUTHORITY_COUNT_OFFSET]);
 
     // Ask for all records belonging to opendeck.local and request a direct reply.
-    size_t pos = HEADER;
-    for (const auto label : { HOSTNAME_PREFIX, LOCAL_DOMAIN })
-    {
-        packet[pos++] = static_cast<uint8_t>(label.size());
-        std::copy(label.begin(), label.end(), &packet[pos]);
-        pos += label.size();
-    }
-    packet[pos++] = 0;
-
-    const auto append_u16 = [&](uint16_t value)
-    {
-        sys_put_be16(value, &packet[pos]);
-        pos += sizeof(value);
-    };
-    append_u16(DNS_QUERY_TYPE_ANY);
-    append_u16(INTERNET_CLASS | UNICAST_RESPONSE);
+    write_name(std::span(packet).subspan<HEADER, NAME_SIZE>());
+    sys_put_be16(DNS_QUERY_TYPE_ANY, &packet[QUESTION_FIELDS]);
+    sys_put_be16(INTERNET_CLASS | UNICAST_RESPONSE, &packet[QUESTION_FIELDS + 2]);
 
     // Other boards probing at the same time compare proposed addresses.
     // The record refers back to the name immediately after the DNS header.
-    append_u16(NAME_POINTER | HEADER);
-    append_u16(DNS_QUERY_TYPE_A);
-    append_u16(INTERNET_CLASS);
-    sys_put_be32(CONFIG_MDNS_RESPONDER_TTL, &packet[pos]);
-    pos += sizeof(uint32_t);
-    append_u16(local.size());
-    std::copy(local.begin(), local.end(), &packet[pos]);
+    sys_put_be16(NAME_POINTER | HEADER, &packet[AUTHORITY]);
+    write_address(std::span(packet).last<ADDRESS_FIELDS_SIZE>(), local, INTERNET_CLASS, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+    return packet;
+}
+
+alias::Announcement alias::make_announcement(std::array<uint8_t, 4> local, uint32_t ttl)
+{
+    constexpr uint16_t AUTHORITATIVE = 0x0400;
+    constexpr uint16_t CACHE_FLUSH   = 0x8000;
+    static_assert(HEADER + NAME_SIZE + ADDRESS_FIELDS_SIZE == ANNOUNCEMENT_SIZE);
+
+    Announcement packet = {};
+    sys_put_be16(RESPONSE | AUTHORITATIVE, &packet[FLAGS_OFFSET]);
+    sys_put_be16(1, &packet[ANSWER_COUNT_OFFSET]);
+
+    // There is no question to point back to. The answer carries the full name.
+    write_name(std::span(packet).subspan<HEADER, NAME_SIZE>());
+    write_address(std::span(packet).last<ADDRESS_FIELDS_SIZE>(), local, INTERNET_CLASS | CACHE_FLUSH, ttl);
     return packet;
 }
 

@@ -1,0 +1,141 @@
+diff --git a/subsys/net/lib/dns/Kconfig b/subsys/net/lib/dns/Kconfig
+--- a/subsys/net/lib/dns/Kconfig
++++ b/subsys/net/lib/dns/Kconfig
+@@ -276,4 +276,13 @@
+ 	  DNS-SD advertisements remain unchanged.
+
++config MDNS_RESPONDER_ALIAS_TTL
++	int "Time-to-live of the additional hostname in seconds"
++	depends on MDNS_RESPONDER_ALIAS
++	default MDNS_RESPONDER_TTL
++	range 1 2147483647
++	help
++	  An alias that can move between devices may need a shorter cache
++	  lifetime than the interface's own hostname.
++
+ config MDNS_RESPONDER_RATE_LIMIT_SIZE
+ 	int "Multicast answers remembered for the rate limit"
+diff --git a/subsys/net/lib/dns/mdns_responder.c b/subsys/net/lib/dns/mdns_responder.c
+--- a/subsys/net/lib/dns/mdns_responder.c
++++ b/subsys/net/lib/dns/mdns_responder.c
+@@ -517,4 +517,5 @@
+ 	struct net_buf *query;
+ 	enum dns_rr_type qtype;
++	uint32_t ttl;
+ 	int answer_count;
+ 	uint16_t name_offset;
+@@ -622,10 +623,9 @@
+ 	}
+
+-	add_a_aaaa_answer(ctx, ctx->legacy ? MDNS_LEGACY_TTL : MDNS_TTL,
+-			  addr_len, addr, include_name_ptr);
++	add_a_aaaa_answer(ctx, ctx->ttl, addr_len, addr, include_name_ptr);
+ }
+
+ static int create_answer(struct net_buf *query, enum dns_rr_type qtype,
+-			 struct net_if *iface, bool legacy, uint16_t dns_id)
++			 struct net_if *iface, bool legacy, uint16_t dns_id, uint32_t ttl)
+ {
+ 	struct answer_ctx ctx = {
+@@ -634,4 +634,5 @@
+ 		.name_offset = DNS_MSG_HEADER_SIZE,
+ 		.legacy = legacy,
++		.ttl = legacy ? MIN(ttl, MDNS_LEGACY_TTL) : ttl,
+ 	};
+ 	int ret;
+@@ -918,5 +919,5 @@
+ 			 struct net_if *recv_if,
+ 			 uint16_t dns_id,
+-			 int min_interval_ms)
++			 int min_interval_ms, uint32_t ttl)
+ {
+ 	struct net_if *iface;
+@@ -949,5 +950,5 @@
+ 	}
+
+-	ret = create_answer(query, qtype, iface, is_legacy_query(src_addr), dns_id);
++	ret = create_answer(query, qtype, iface, is_legacy_query(src_addr), dns_id, ttl);
+ 	if (ret != 0) {
+ 		return -ENOMEM;
+@@ -1279,5 +1280,5 @@
+ #endif
+
+-static bool matches_hostname(const char *name, size_t len)
++static bool matches_hostname(const char *name, size_t len, uint32_t *ttl)
+ {
+ 	const char *hostname = net_hostname_get();
+@@ -1285,4 +1286,5 @@
+
+ 	if (strlen(hostname) == len && strncasecmp(name, hostname, len) == 0) {
++		*ttl = MDNS_TTL;
+ 		return true;
+ 	}
+@@ -1294,4 +1296,5 @@
+ 			strncasecmp(name, hostname_alias, len) == 0;
+ 	}
++	*ttl = CONFIG_MDNS_RESPONDER_ALIAS_TTL;
+ #endif
+
+@@ -1363,4 +1366,5 @@
+ 		enum dns_class qclass;
+ 		uint8_t *lquery;
++		uint32_t ttl;
+
+ 		(void)memset(result->data, 0, net_buf_tailroom(result));
+@@ -1380,9 +1384,9 @@
+ 		if (lquery != NULL && strcasecmp(lquery, ".local") == 0) {
+ 			if (qtype != DNS_RR_TYPE_PTR &&
+-			    matches_hostname(result->data, lquery - result->data)) {
++			    matches_hostname(result->data, lquery - result->data, &ttl)) {
+ 				NET_DBG("mDNS %s query for %s",
+ 					family == NET_AF_INET ? "IPv4" : "IPv6", result->data);
+ 				send_response(sock, family, src_addr, addrlen, result, qtype,
+-					      recv_if, dns_id, min_interval_ms);
++					      recv_if, dns_id, min_interval_ms, ttl);
+ 			} else if (IS_ENABLED(CONFIG_MDNS_RESPONDER_DNS_SD) &&
+ 				   (qtype == DNS_RR_TYPE_PTR || qtype == DNS_RR_TYPE_SRV ||
+@@ -1393,5 +1397,5 @@
+ 		} else if (qtype == DNS_RR_TYPE_PTR && is_own_reverse_name(result->data, recv_if)) {
+ 			send_response(sock, family, src_addr, addrlen, result, qtype, recv_if,
+-				      dns_id, min_interval_ms);
++				      dns_id, min_interval_ms, MDNS_TTL);
+ 		}
+
+diff --git a/tests/net/lib/mdns_responder/src/main.c b/tests/net/lib/mdns_responder/src/main.c
+--- a/tests/net/lib/mdns_responder/src/main.c
++++ b/tests/net/lib/mdns_responder/src/main.c
+@@ -850,4 +850,7 @@
+ 	/* First AAAA record */
+ 	zassert_ok(net_pkt_read(pkt, &resp_record, sizeof(resp_record)), "net_pkt read failed");
++	if (strcmp(hostname, "zephyr") == 0) {
++		zassert_equal(net_ntohl(resp_record.ttl), CONFIG_MDNS_RESPONDER_TTL);
++	}
+ 	zassert_equal(net_ntohs(resp_record.type), DNS_RR_TYPE_AAAA, "Invalid record type");
+ 	zassert_equal(net_ntohs(resp_record.rdlength), sizeof(struct net_in6_addr),
+@@ -2316,4 +2319,5 @@
+ 	validate_label(pkt, "local", true);
+ 	zassert_ok(net_pkt_read(pkt, &record, sizeof(record)));
++	zassert_equal(net_ntohl(record.ttl), CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+ 	zassert_equal(net_ntohs(record.type), DNS_RR_TYPE_A);
+ 	zassert_ok(net_pkt_read(pkt, &address, sizeof(address)));
+@@ -2342,4 +2346,5 @@
+ 	validate_label(pkt, "local", true);
+ 	zassert_ok(net_pkt_read(pkt, &record, sizeof(record)));
++	zassert_equal(net_ntohl(record.ttl), CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+ 	zassert_equal(net_ntohs(record.type), DNS_RR_TYPE_A);
+ 	zassert_equal(net_ntohs(record.rdlength), sizeof(struct net_in_addr));
+@@ -2349,4 +2354,5 @@
+ 		skip_labels(pkt);
+ 		zassert_ok(net_pkt_read(pkt, &record, sizeof(record)));
++		zassert_equal(net_ntohl(record.ttl), CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+ 		zassert_equal(net_ntohs(record.type), DNS_RR_TYPE_AAAA);
+ 		zassert_equal(net_ntohs(record.rdlength), sizeof(struct net_in6_addr));
+diff --git a/tests/net/lib/mdns_responder/tests.yaml b/tests/net/lib/mdns_responder/tests.yaml
+--- a/tests/net/lib/mdns_responder/tests.yaml
++++ b/tests/net/lib/mdns_responder/tests.yaml
+@@ -11,4 +11,5 @@
+     extra_configs:
+       - CONFIG_MDNS_RESPONDER_ALIAS=y
++      - CONFIG_MDNS_RESPONDER_ALIAS_TTL=3
+   net.mdns.iface_allowlist:
+     min_ram: 21

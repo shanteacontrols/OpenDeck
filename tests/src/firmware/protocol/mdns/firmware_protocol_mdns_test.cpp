@@ -130,6 +130,16 @@ namespace
                 timeout_ms);
         }
 
+        bool wait_for_announcements(size_t count)
+        {
+            return tests::wait_until(
+                [this, count]()
+                {
+                    return _hwa.announcements.load() == count;
+                },
+                1300);
+        }
+
         tests::NoOpDatabaseHandlers   _handlers;
         protocol::mdns::Builder       _builder;
         database::Admin&              _database_admin = _builder._default_database_builder.instance();
@@ -350,6 +360,112 @@ TEST_F(MdnsTest, SkipsProbingWhenCustomHostnameAlreadyMatches)
     _hwa.deliver(mdns_test::lookup());
     k_sleep(K_MSEC(400));
     EXPECT_EQ(_hwa.probes.load(), 0U);
+}
+
+TEST_F(MdnsTest, ClaimsAliasAlongsidePrimaryNameAndAnnouncesTwice)
+{
+    NetworkIdentityCollector collector;
+    set_custom_hostname("studio-left");
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(3, 1000));
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+    ASSERT_TRUE(wait_for_announcements(1));
+    EXPECT_TRUE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.hostname, "studio-left");
+    EXPECT_EQ(_hwa.service_instance, "studio-left");
+    EXPECT_EQ(_hwa.announced_address.load(), _hwa.proposed_address.load());
+
+    // Our own announcement, a new lookup and another board's probe cannot
+    // dislodge an owner. Zephyr answers the questions directly.
+    _hwa.deliver(protocol::mdns::alias::make_announcement(_hwa.announced_address.load(), CONFIG_MDNS_RESPONDER_ALIAS_TTL));
+    _hwa.deliver(mdns_test::lookup());
+    _hwa.deliver(protocol::mdns::alias::make_probe({ 192, 168, 1, 113 }));
+    k_sleep(K_MSEC(900));
+    EXPECT_EQ(_hwa.announcements.load(), 1U);
+    ASSERT_TRUE(wait_for_announcements(2));
+    k_sleep(K_MSEC(1200));
+    EXPECT_EQ(_hwa.announcements.load(), 2U);
+    EXPECT_EQ(_hwa.probes.load(), 3U);
+    EXPECT_EQ(_hwa.queries.load(), 0U);
+    EXPECT_TRUE(_hwa.alias_enabled.load());
+
+    ASSERT_TRUE(_mdns.deinit());
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.goodbyes.load(), 1U);
+}
+
+TEST_F(MdnsTest, WithdrawsOnlyTheOldAddressAndWaitsForAnotherLookup)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_announcements(1));
+
+    _hwa.trigger_ip_change();
+    wait_for_signals(collector, 2);
+    EXPECT_TRUE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.goodbyes.load(), 0U);
+
+    _hwa.ip_address_value = "192.168.1.113";
+    _hwa.trigger_ip_change();
+    wait_for_signals(collector, 3);
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.goodbyes.load(), 1U);
+    EXPECT_EQ(_hwa.announced_address.load().back(), 112);
+    k_sleep(K_MSEC(1200));
+    EXPECT_EQ(_hwa.announcements.load(), 1U);
+    EXPECT_EQ(_hwa.probes.load(), 3U);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_announcements(2));
+    EXPECT_EQ(_hwa.announced_address.load().back(), 113);
+}
+
+TEST_F(MdnsTest, TakesOverOnlyWhenAnExistingOwnerStopsAnswering)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(1));
+    _hwa.deliver(mdns_test::announcement());
+    k_sleep(K_MSEC(1100));
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.announcements.load(), 0U);
+
+    // The owner disappeared. A new lookup triggers a fresh attempt.
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_announcements(1));
+    EXPECT_TRUE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.probes.load(), 4U);
+
+    // If the previous owner comes back, stop replying and probe again.
+    _hwa.deliver(mdns_test::announcement());
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+    ASSERT_TRUE(wait_for_probes(5, 1300));
+    _hwa.deliver(mdns_test::announcement());
+    k_sleep(K_MSEC(1100));
+    EXPECT_EQ(_hwa.announcements.load(), 1U);
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+}
+
+TEST_F(MdnsTest, NeverAdvertisesAnAliasRejectedByTheResponder)
+{
+    NetworkIdentityCollector collector;
+    _hwa.alias_result = false;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(3, 1000));
+    k_sleep(K_MSEC(400));
+    EXPECT_FALSE(_hwa.alias_enabled.load());
+    EXPECT_EQ(_hwa.announcements.load(), 0U);
+    ASSERT_TRUE(_mdns.deinit());
+    EXPECT_EQ(_hwa.goodbyes.load(), 0U);
 }
 
 TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)

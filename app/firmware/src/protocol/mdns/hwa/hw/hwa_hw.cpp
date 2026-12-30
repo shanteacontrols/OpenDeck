@@ -12,6 +12,7 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/dns_sd.h>
+#include <zephyr/net/mdns_responder.h>
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/socket.h>
 #include <zephyr/net_buf.h>
@@ -169,6 +170,17 @@ bool HwaHw::query()
 bool HwaHw::probe(Peers::Address local)
 {
     return multicast(alias::make_probe(local));
+}
+
+bool HwaHw::set_alias(bool enabled)
+{
+    using opendeck::common::protocols::mdns::HOSTNAME_PREFIX;
+    return mdns_responder_set_alias(enabled ? HOSTNAME_PREFIX.data() : nullptr) == 0;
+}
+
+void HwaHw::announce_alias(Peers::Address local, uint32_t ttl)
+{
+    multicast(alias::make_announcement(local, ttl));
 }
 
 bool HwaHw::multicast(std::span<const uint8_t> packet)

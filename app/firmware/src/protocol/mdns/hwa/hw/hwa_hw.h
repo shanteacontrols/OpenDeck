@@ -41,6 +41,23 @@ namespace opendeck::firmware::protocol::mdns
          */
         bool probe(Peers::Address local) override;
 
+        /**
+         * @brief Enables or disables replies for `opendeck.local` alongside the primary hostname.
+         *
+         * @param enabled Whether this board owns the shared name.
+         *
+         * @return `true` if the responder accepted the change.
+         */
+        bool set_alias(bool enabled) override;
+
+        /**
+         * @brief Multicasts this board's address for `opendeck.local`.
+         *
+         * @param local IPv4 address in network byte order.
+         * @param ttl Lifetime in seconds, or zero to withdraw the address.
+         */
+        void announce_alias(Peers::Address local, uint32_t ttl) override;
+
         private:
         PacketCallback        _packet_callback = {};
         dns_socket_dispatcher _dispatcher      = {};
