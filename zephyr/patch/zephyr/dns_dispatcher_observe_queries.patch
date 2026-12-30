@@ -1,0 +1,99 @@
+diff --git a/include/zephyr/net/dns_resolve.h b/include/zephyr/net/dns_resolve.h
+--- a/include/zephyr/net/dns_resolve.h
++++ b/include/zephyr/net/dns_resolve.h
+@@ -307,2 +307,8 @@ struct dns_socket_dispatcher {
+ 	bool paired;
++	/** Let a paired resolver observe incoming queries through its callback.
++	 * Set before registration. The observer must treat the shared packet
++	 * and source address as read-only. Its return value is ignored.
++	 * The responder still handles the query.
++	 */
++	bool observe_queries;
+ 	/** Mutex lock protecting access to this dispatcher context */
+diff --git a/subsys/net/lib/dns/dispatcher.c b/subsys/net/lib/dns/dispatcher.c
+--- a/subsys/net/lib/dns/dispatcher.c
++++ b/subsys/net/lib/dns/dispatcher.c
+@@ -106,3 +106,15 @@ static int dns_dispatch(struct dns_socket_dispatcher *dispatcher,
+ 	if (is_query) {
++		struct dns_socket_dispatcher *resolver =
++			dispatcher->type == DNS_SOCKET_RESOLVER ? dispatcher : pair;
++
+ 		NET_DBG("Received %d byte DNS query message", dns_msg.msg_size);
++
++		/* A paired resolver may need to see questions, e.g. competing
++		 * mDNS probes. Let it inspect the packet before the responder
++		 * processes it. Only the responder determines the result.
++		 */
++		if (pair != NULL && resolver->observe_queries) {
++			(void)resolver->cb(resolver, sock, addr, addrlen, dns_data, data_len);
++		}
++
+ 		if (dispatcher->type == DNS_SOCKET_RESPONDER) {
+diff --git a/tests/net/lib/dns_dispatcher/src/main.c b/tests/net/lib/dns_dispatcher/src/main.c
+--- a/tests/net/lib/dns_dispatcher/src/main.c
++++ b/tests/net/lib/dns_dispatcher/src/main.c
+@@ -881,2 +881,64 @@ static void inject_dns_query(uint16_t port)
+
++static int count_delivery(struct dns_socket_dispatcher *ctx, int sock,
++			  struct net_sockaddr *addr, size_t addrlen,
++			  struct net_buf *buf, size_t len)
++{
++	ARG_UNUSED(sock);
++	ARG_UNUSED(addr);
++	ARG_UNUSED(addrlen);
++	ARG_UNUSED(buf);
++	ARG_UNUSED(len);
++
++	k_sem_give(ctx->ctx);
++	return 0;
++}
++
++static void check_query_delivery(bool resolver_first, bool observe)
++{
++	struct dns_socket_dispatcher *first = resolver_first ? &pair_resv : &pair_resp;
++	struct dns_socket_dispatcher *second = resolver_first ? &pair_resp : &pair_resv;
++	struct k_sem responder;
++	struct k_sem resolver;
++	int sock = pair_create_socket();
++
++	k_sem_init(&responder, 0, 2);
++	k_sem_init(&resolver, 0, 2);
++	pair_setup(&pair_resp, DNS_SOCKET_RESPONDER, net_if_get_by_iface(iface1), sock,
++		   &pair_resp_fd);
++	pair_setup(&pair_resv, DNS_SOCKET_RESOLVER, 0, sock, &pair_resv_fd);
++	pair_resp.cb = count_delivery;
++	pair_resp.ctx = &responder;
++	pair_resv.cb = count_delivery;
++	pair_resv.ctx = &resolver;
++	pair_resv.observe_queries = observe;
++
++	zassert_ok(dns_dispatcher_register(first));
++	zassert_ok(dns_dispatcher_register(second));
++	zassert_equal_ptr(first->pair, second);
++
++	inject_dns_query(TEST_DNS_PAIR_PORT);
++	zexpect_ok(k_sem_take(&responder, K_SECONDS(1)), "Responder missed the query");
++	if (observe) {
++		zexpect_ok(k_sem_take(&resolver, K_SECONDS(1)), "Observer missed the query");
++	}
++
++	inject_dns_answer();
++	zexpect_ok(k_sem_take(&resolver, K_SECONDS(1)), "Resolver missed the answer");
++
++	/* Unregister waits for both callbacks before we check for extra deliveries. */
++	zassert_ok(dns_dispatcher_unregister(second));
++	zassert_ok(dns_dispatcher_unregister(first));
++	zassert_ok(zsock_close(sock));
++	zassert_equal(k_sem_count_get(&responder), 0);
++	zassert_equal(k_sem_count_get(&resolver), 0);
++}
++
++ZTEST(dns_dispatcher, test_observe_queries)
++{
++	check_query_delivery(false, false);
++	check_query_delivery(false, true);
++	check_query_delivery(true, false);
++	check_query_delivery(true, true);
++}
++
+ static void slot_setup(struct dns_socket_dispatcher *d, int sock, uint16_t port)
