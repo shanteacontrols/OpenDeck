@@ -1,0 +1,75 @@
+diff --git a/subsys/net/lib/dns/mdns_responder.c b/subsys/net/lib/dns/mdns_responder.c
+--- a/subsys/net/lib/dns/mdns_responder.c
++++ b/subsys/net/lib/dns/mdns_responder.c
+@@ -654,8 +654,17 @@ static int create_answer(struct net_buf *query, enum dns_rr_type qtype,
+
+-	if ((qtype == DNS_RR_TYPE_A) && IS_ENABLED(CONFIG_NET_IPV4)) {
+-		net_if_ipv4_addr_foreach(iface, answer_addr_cb, &ctx);
+-	} else if ((qtype == DNS_RR_TYPE_AAAA) && IS_ENABLED(CONFIG_NET_IPV6)) {
+-		net_if_ipv6_addr_foreach(iface, answer_addr_cb, &ctx);
+-	} else if (qtype == DNS_RR_TYPE_PTR) {
++	/* Probes ask for ANY (RFC 6762 section 8.1). Each answer must carry
++	 * its actual address type, even when both families share a reply.
++	 */
++	if (qtype == DNS_RR_TYPE_PTR) {
+ 		add_hostname_answer(&ctx, legacy ? MDNS_LEGACY_TTL : MDNS_TTL, legacy);
++	} else if (qtype == DNS_RR_TYPE_A || qtype == DNS_RR_TYPE_AAAA ||
++		   qtype == DNS_RR_TYPE_ANY) {
++		if (IS_ENABLED(CONFIG_NET_IPV4) && qtype != DNS_RR_TYPE_AAAA) {
++			ctx.qtype = DNS_RR_TYPE_A;
++			net_if_ipv4_addr_foreach(iface, answer_addr_cb, &ctx);
++		}
++		if (IS_ENABLED(CONFIG_NET_IPV6) && qtype != DNS_RR_TYPE_A) {
++			ctx.qtype = DNS_RR_TYPE_AAAA;
++			net_if_ipv6_addr_foreach(iface, answer_addr_cb, &ctx);
++		}
+ 	} else {
+diff --git a/tests/net/lib/mdns_responder/src/main.c b/tests/net/lib/mdns_responder/src/main.c
+--- a/tests/net/lib/mdns_responder/src/main.c
++++ b/tests/net/lib/mdns_responder/src/main.c
+@@ -1284,6 +1284,4 @@ static const uint8_t rate_limit_probe[] = {
+ 	0x06, 0x7a, 0x65, 0x70, 0x68, 0x79, 0x72, 0x05, 0x6c, 0x6f, 0x63, 0x61, 0x6c, 0x00,
+-	/* AAAA record, unicast response (a real probe asks for ANY,
+-	 * which the responder doesn't answer)
+-	 */
+-	0x00, 0x1c, 0x80, 0x01,
++	/* Probe for all records owned by this name, requesting a unicast response. */
++	0x00, DNS_RR_TYPE_ANY, 0x80, 0x01,
+ 	/* Authority: zephyr.local (a pointer to the question), AAAA, the
+@@ -2324,2 +2322,36 @@ ZTEST(test_mdns_responder, test_hostname_alias_ipv4)
+
++ZTEST(test_mdns_responder, test_hostname_alias_any)
++{
++	static const uint8_t alias[] = "\005alias\005local";
++	struct dns_header header;
++	struct dns_rr record;
++	struct net_pkt *pkt;
++
++	add_extra_addr4();
++	send_name_query(alias, sizeof(alias), DNS_RR_TYPE_ANY);
++	zassert_ok(k_sem_take(&wait_data, RESPONSE_TIMEOUT));
++	pkt = response_pkts[0];
++	net_pkt_cursor_init(pkt);
++	net_pkt_set_overwrite(pkt, true);
++	zassert_ok(net_pkt_skip(pkt, NET_IPV6UDPH_LEN));
++	zassert_ok(net_pkt_read(pkt, &header, sizeof(header)));
++	zassert_equal(net_ntohs(header.ancount), 3);
++
++	/* The interface has one IPv4 address and two IPv6 addresses. */
++	validate_label(pkt, "alias", false);
++	validate_label(pkt, "local", true);
++	zassert_ok(net_pkt_read(pkt, &record, sizeof(record)));
++	zassert_equal(net_ntohs(record.type), DNS_RR_TYPE_A);
++	zassert_equal(net_ntohs(record.rdlength), sizeof(struct net_in_addr));
++	zassert_ok(net_pkt_skip(pkt, sizeof(struct net_in_addr)));
++
++	for (int i = 0; i < 2; i++) {
++		skip_labels(pkt);
++		zassert_ok(net_pkt_read(pkt, &record, sizeof(record)));
++		zassert_equal(net_ntohs(record.type), DNS_RR_TYPE_AAAA);
++		zassert_equal(net_ntohs(record.rdlength), sizeof(struct net_in6_addr));
++		zassert_ok(net_pkt_skip(pkt, sizeof(struct net_in6_addr)));
++	}
++}
++
+ ZTEST(test_mdns_responder, test_invalid_hostname_alias)
