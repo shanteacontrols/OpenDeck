@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/protocol/osc/instance/impl/osc.h"
+#include "firmware/src/io/indicators/shared/common.h"
 #include "firmware/src/protocol/osc/packet/packet.h"
 #include "firmware/src/protocol/osc/shared/paths.h"
 #include "firmware/src/io/outputs/shared/common.h"
@@ -629,10 +630,7 @@ bool Osc::send_packet_to(std::span<const uint8_t> packet, const sockaddr_in& des
         return false;
     }
 
-    signaling::publish(signaling::TrafficSignal{
-        .transport = signaling::TrafficTransport::Network,
-        .direction = signaling::SignalDirection::Out,
-    });
+    io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::Out);
 
     return true;
 }
@@ -807,10 +805,7 @@ bool Osc::receive_packet(int listen_sock)
             return true;
         }
 
-        signaling::publish(signaling::TrafficSignal{
-            .transport = signaling::TrafficTransport::Network,
-            .direction = signaling::SignalDirection::In,
-        });
+        io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::In);
 
         send_discovery_response(sender, listen_sock);
         return true;
@@ -828,20 +823,14 @@ bool Osc::receive_packet(int listen_sock)
             .system_event = signaling::SystemEvent::OscRefreshReq,
         });
 
-        signaling::publish(signaling::TrafficSignal{
-            .transport = signaling::TrafficTransport::Network,
-            .direction = signaling::SignalDirection::In,
-        });
+        io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::In);
 
         return true;
     }
 
     if (handle_message(*message))
     {
-        signaling::publish(signaling::TrafficSignal{
-            .transport = signaling::TrafficTransport::Network,
-            .direction = signaling::SignalDirection::In,
-        });
+        io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::In);
     }
 
     return true;

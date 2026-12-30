@@ -10,6 +10,7 @@
 #endif
 #include "tests/shared/helpers/misc.h"
 #include "firmware/src/database/shared/layout.h"
+#include "firmware/src/io/indicators/shared/common.h"
 #include "firmware/src/global/midi_program.h"
 #include "firmware/src/io/inputs/analog/shared/common.h"
 #include "firmware/src/io/inputs/digital/encoders/shared/common.h"
@@ -1326,6 +1327,22 @@ TEST_F(SystemTest, ConfigurationSessionTimesOutAfterInactivity)
     ASSERT_EQ(static_cast<uint8_t>(zlibs::utils::sysex_conf::Status::ErrorConnection), response.at(4));
 }
 #endif
+
+TEST_F(SystemTest, PublishesTrafficOnlyWhenIndicatorsAreSupported)
+{
+    size_t received = 0;
+    signaling::subscribe<signaling::TrafficSignal>(
+        [&](const signaling::TrafficSignal& signal)
+        {
+            EXPECT_EQ(signaling::TrafficTransport::Network, signal.transport);
+            EXPECT_EQ(signaling::SignalDirection::Out, signal.direction);
+            ++received;
+        });
+
+    io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::Out);
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    EXPECT_EQ(IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_TRAFFIC_INDICATORS) ? 1U : 0U, received);
+}
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_TRAFFIC_INDICATORS
 TEST_F(SystemTest, IndicatorsInvertWhileConfigurationSessionIsOpen)

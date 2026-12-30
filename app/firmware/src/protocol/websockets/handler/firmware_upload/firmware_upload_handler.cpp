@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/protocol/websockets/handler/firmware_upload/firmware_upload_handler.h"
+#include "firmware/src/io/indicators/shared/common.h"
 #include "firmware/src/signaling/signaling.h"
 
 #include <zephyr/logging/log.h>
@@ -14,14 +15,6 @@ using namespace opendeck::firmware;
 namespace
 {
     LOG_MODULE_REGISTER(websockets_firmware_upload, CONFIG_OPENDECK_LOG_LEVEL);    // NOLINT
-
-    void publish_network_traffic(signaling::SignalDirection direction)
-    {
-        signaling::publish(signaling::TrafficSignal{
-            .transport = signaling::TrafficTransport::Network,
-            .direction = direction,
-        });
-    }
 }    // namespace
 
 FirmwareUploadHandler::FirmwareUploadHandler(firmware::dfu::staged_update_writer::StagedUpdateWriter& staged_update_writer)
@@ -55,9 +48,9 @@ std::optional<FirmwareUploadHandler::Response> FirmwareUploadHandler::handle_fra
         return std::nullopt;
     }
 
-    publish_network_traffic(signaling::SignalDirection::In);
+    io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::In);
 
-    publish_network_traffic(signaling::SignalDirection::Out);
+    io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::Out);
 
     if (response->finished)
     {

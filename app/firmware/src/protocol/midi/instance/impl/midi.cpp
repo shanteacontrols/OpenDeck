@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/protocol/midi/instance/impl/midi.h"
+#include "firmware/src/io/indicators/shared/common.h"
 #include "firmware/src/system/shared/config.h"
 #include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/signaling/signaling.h"
@@ -410,10 +411,7 @@ void Midi::read_interface(size_t interface_index)
             break;
         }
 
-        signaling::publish(signaling::TrafficSignal{
-            .transport = interface_to_transport(interface_index),
-            .direction = signaling::SignalDirection::In,
-        });
+        io::indicators::notify_traffic(interface_to_transport(interface_index), signaling::SignalDirection::In);
 
         const auto message = decode_message(packet.value());
 
@@ -789,10 +787,7 @@ void Midi::send(const signaling::UmpSignal& event)
                         static_cast<int>(UMP_MT(event.packet)));
             }
 
-            signaling::publish(signaling::TrafficSignal{
-                .transport = transport,
-                .direction = signaling::SignalDirection::Out,
-            });
+            io::indicators::notify_traffic(transport, signaling::SignalDirection::Out);
         }
     }
 }

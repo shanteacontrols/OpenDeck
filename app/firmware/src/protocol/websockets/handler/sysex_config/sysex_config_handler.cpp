@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/protocol/websockets/handler/sysex_config/sysex_config_handler.h"
+#include "firmware/src/io/indicators/shared/common.h"
 
 #include "zlibs/utils/midi/midi.h"
 
@@ -15,14 +16,6 @@ using namespace opendeck::firmware;
 namespace
 {
     LOG_MODULE_REGISTER(websockets_sysex_config, CONFIG_OPENDECK_LOG_LEVEL);    // NOLINT
-
-    void publish_network_traffic(signaling::SignalDirection direction)
-    {
-        signaling::publish(signaling::TrafficSignal{
-            .transport = signaling::TrafficTransport::Network,
-            .direction = direction,
-        });
-    }
 }    // namespace
 
 void SysexConfigHandler::init(opendeck::common::protocols::websockets::HandlerEndpoint& endpoint)
@@ -52,7 +45,7 @@ std::optional<SysexConfigHandler::Response> SysexConfigHandler::handle_frame(std
     if (data.size() > signaling::ConfigRequestSignal::DATA_SIZE)
     {
         LOG_WRN_ONCE("Ignoring oversized WebSockets SysEx frame");
-        publish_network_traffic(signaling::SignalDirection::In);
+        io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::In);
         return Response{};
     }
 
@@ -65,7 +58,7 @@ std::optional<SysexConfigHandler::Response> SysexConfigHandler::handle_frame(std
     _session_active    = true;
 
     signaling::publish(request);
-    publish_network_traffic(signaling::SignalDirection::In);
+    io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::In);
 
     return Response{};
 }
@@ -125,7 +118,7 @@ void SysexConfigHandler::send_response_packet(const midi_ump& packet, uint32_t s
     {
         LOG_DBG("Sending WebSockets binary response (%zu bytes)", _response_size);
         _destination->queue_frame(std::span<const uint8_t>(_response_buffer.data(), _response_size), session_id);
-        publish_network_traffic(signaling::SignalDirection::Out);
+        io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::Out);
         _response_size = 0;
     }
 }
