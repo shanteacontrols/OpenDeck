@@ -21,64 +21,31 @@ namespace
 {
     LOG_MODULE_REGISTER(mdns_peers, CONFIG_OPENDECK_LOG_LEVEL);    // NOLINT
 
-    constexpr std::string_view HOST_SUFFIX          = ".local";
-    constexpr size_t           RECORD_FIELDS_SIZE   = 10;
-    constexpr size_t           RECORD_LENGTH_OFFSET = 8;
-    constexpr size_t           SRV_TARGET_OFFSET    = 6;    // Priority, weight and port.
-    constexpr uint8_t          LOOPBACK_PREFIX      = 127;
-    constexpr uint8_t          MULTICAST_PREFIX     = 224;
+    constexpr std::string_view HOST_SUFFIX       = ".local";
+    constexpr size_t           SRV_TARGET_OFFSET = 6;    // Priority, weight and port.
+    constexpr uint8_t          LOOPBACK_PREFIX   = 127;
+    constexpr uint8_t          MULTICAST_PREFIX  = 224;
     // Bound per-packet stack usage independently of the persistent peer table.
     constexpr size_t MAX_RECORDS = 32;
 
-    /**
-     * @brief Tracks a DNS record by byte offset so we can decode names on demand.
-     *
-     * The owner is the name this record describes. For an A record mapping
-     * deck-a.local to 192.168.1.10, owner points to the encoded hostname and
-     * [data, end) spans the four IPv4 address bytes in the same packet.
-     */
-    struct Record
+    /** @brief Searches the length-prefixed TXT strings for the WebSocket configuration path. */
+    bool has_config_path(Packet packet, const Record& record)
     {
-        size_t   owner;
-        size_t   data;
-        size_t   end;
-        uint16_t type;
-        uint32_t ttl;
-
-        /** @brief Checks whether this record describes the expected name. */
-        bool matches(Packet packet, std::string_view expected) const
+        for (auto pos = record.data; pos < record.end;)
         {
-            Name name;
-            auto pos = owner;
-            return name.read(packet, pos) && name.view() == expected;
-        }
-
-        /** @brief Reads the name stored in the record's value, skipping the numeric fields for SRV. */
-        bool target(Packet packet, Name& name, size_t skip = 0) const
-        {
-            auto pos = data + skip;
-            return pos < end && name.read(packet, pos) && pos == end;
-        }
-
-        /** @brief Searches the length-prefixed TXT strings for the WebSocket configuration path. */
-        bool config_path(Packet packet) const
-        {
-            for (auto pos = data; pos < end;)
+            const auto length = packet[pos++];
+            if (pos + length > record.end)
             {
-                const auto length = packet[pos++];
-                if (pos + length > end)
-                {
-                    return false;
-                }
-                if (length == WEBSOCKETS_TXT[0] && !memcmp(&packet[pos], WEBSOCKETS_TXT + 1, length))
-                {
-                    return true;
-                }
-                pos += length;
+                return false;
             }
-            return false;
+            if (length == WEBSOCKETS_TXT[0] && !memcmp(&packet[pos], WEBSOCKETS_TXT + 1, length))
+            {
+                return true;
+            }
+            pos += length;
         }
-    };
+        return false;
+    }
 }    // namespace
 
 // OpenDeck sends all four records in one datagram. Zephyr's resolver callbacks
@@ -121,22 +88,10 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
     auto answers = std::span(records).first(count);
     for (auto& rr : answers)
     {
-        rr.owner = pos;
-        if (!name.read(packet, pos) || pos + RECORD_FIELDS_SIZE > packet.size())
+        if (!rr.read(packet, name, pos))
         {
             return;
         }
-        // After the owner come TYPE, CLASS, TTL and RDLENGTH, followed by the value.
-        // Mark non-Internet records with type zero so the searches below skip them.
-        rr.type = (sys_get_be16(&packet[pos + 2]) & CLASS_MASK) == 1 ? sys_get_be16(&packet[pos]) : 0;
-        rr.ttl  = sys_get_be32(&packet[pos + 4]);
-        rr.data = pos + RECORD_FIELDS_SIZE;
-        rr.end  = rr.data + sys_get_be16(&packet[pos + RECORD_LENGTH_OFFSET]);
-        if (rr.end > packet.size())
-        {
-            return;
-        }
-        pos = rr.end;
     }
 
     expire(now);
@@ -164,7 +119,7 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
             {
                 srv = &rr;
             }
-            if (rr.type == DNS_QUERY_TYPE_TXT && rr.matches(packet, instance) && rr.config_path(packet))
+            if (rr.type == DNS_QUERY_TYPE_TXT && rr.matches(packet, instance) && has_config_path(packet, rr))
             {
                 txt = &rr;
             }

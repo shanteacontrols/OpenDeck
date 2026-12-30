@@ -15,7 +15,6 @@ using namespace opendeck::firmware::protocol::mdns::internal;
 namespace
 {
     constexpr std::string_view HOSTNAME               = "opendeck.local";
-    constexpr uint16_t         INTERNET_CLASS         = 1;
     constexpr size_t           FLAGS_OFFSET           = 2;
     constexpr size_t           QUESTION_COUNT_OFFSET  = 4;
     constexpr size_t           AUTHORITY_COUNT_OFFSET = 8;

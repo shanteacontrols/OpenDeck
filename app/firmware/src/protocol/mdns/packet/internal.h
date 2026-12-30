@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <zephyr/sys/byteorder.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -21,6 +23,9 @@ namespace opendeck::firmware::protocol::mdns::internal
 
     /** @brief Size of the type and class fields following each question name. */
     constexpr inline size_t QUESTION_FIELDS_SIZE = 4;
+
+    /** @brief Internet class (IN) used by both questions and resource records. */
+    constexpr inline uint16_t INTERNET_CLASS = 1;
 
     /** @brief Ignore the unicast-response bit in questions and the cache-flush bit in records. */
     constexpr inline uint16_t CLASS_MASK = 0x7fff;
@@ -118,6 +123,71 @@ namespace opendeck::firmware::protocol::mdns::internal
                 }
             }
             return false;
+        }
+    };
+
+    /**
+     * @brief Tracks a DNS record by byte offset so we can decode names on demand.
+     *
+     * The owner is the name this record describes. For an A record mapping
+     * deck-a.local to 192.168.1.10, owner points to the encoded hostname and
+     * [data, end) spans the four IPv4 address bytes in the same packet.
+     */
+    struct Record
+    {
+        size_t   owner;
+        size_t   data;
+        size_t   end;
+        uint16_t type;
+        uint32_t ttl;
+
+        /**
+         * @brief Reads one resource record and locates its value in the packet.
+         *
+         * @param packet Raw mDNS datagram.
+         * @param name Reusable buffer for the name this record describes.
+         * @param pos On success, advances from the record's name to the next record.
+         *
+         * @return `true` if the name, fixed fields and value fit in the packet.
+         */
+        bool read(Packet packet, Name& name, size_t& pos)
+        {
+            constexpr size_t RECORD_FIELDS_SIZE   = 10;
+            constexpr size_t RECORD_LENGTH_OFFSET = 8;
+
+            owner = pos;
+            if (!name.read(packet, pos) || pos + RECORD_FIELDS_SIZE > packet.size())
+            {
+                return false;
+            }
+
+            // After the owner come TYPE, CLASS, TTL and RDLENGTH, followed by the value.
+            // Mark non-Internet records with type zero so callers skip them.
+            type = (sys_get_be16(&packet[pos + 2]) & CLASS_MASK) == INTERNET_CLASS ? sys_get_be16(&packet[pos]) : 0;
+            ttl  = sys_get_be32(&packet[pos + 4]);
+            data = pos + RECORD_FIELDS_SIZE;
+            end  = data + sys_get_be16(&packet[pos + RECORD_LENGTH_OFFSET]);
+            if (end > packet.size())
+            {
+                return false;
+            }
+            pos = end;
+            return true;
+        }
+
+        /** @brief Checks whether this record describes the expected name. */
+        bool matches(Packet packet, std::string_view expected) const
+        {
+            Name name;
+            auto pos = owner;
+            return name.read(packet, pos) && name.view() == expected;
+        }
+
+        /** @brief Reads the name stored in the record's value, skipping the numeric fields for SRV. */
+        bool target(Packet packet, Name& name, size_t skip = 0) const
+        {
+            auto pos = data + skip;
+            return pos < end && name.read(packet, pos) && pos == end;
         }
     };
 }    // namespace opendeck::firmware::protocol::mdns::internal
