@@ -51,13 +51,13 @@ namespace opendeck::firmware::protocol::mdns
         bool deinit() override;
 
         /**
-         * @brief Copies a snapshot of unexpired peers under the discovery lock.
+         * @brief Requests a scan and copies the current list without waiting for replies.
          *
-         * @param output Storage for up to `output.size()` peers.
+         * @param output Storage for the local board followed by unexpired peers.
          *
-         * @return Number of peers copied.
+         * @return Device count, or zero if discovery is unavailable or output is empty.
          */
-        size_t copy_peers(std::span<Peer> output);
+        size_t discover(std::span<Peer> output);
 
         private:
         Hwa&                                                                         _hwa;
@@ -75,7 +75,6 @@ namespace opendeck::firmware::protocol::mdns
         std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> _name{};
         bool                                                                   _enabled        = false;
         int64_t                                                                _reply_deadline = 0;
-        zlibs::utils::misc::KworkDelayable                                     _discovery_work;
 
         /**
          * @brief Stops discovery and clears the peer table while the caller holds the discovery lock.
@@ -83,16 +82,11 @@ namespace opendeck::firmware::protocol::mdns
         void reset_discovery();
 
         /**
-         * @brief Restarts discovery when the local name and IPv4 address are available.
+         * @brief Clears old results and saves the local identity for the next request.
          *
          * @param identity Local network identity used to exclude this device.
          */
         void update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity);
-
-        /**
-         * @brief Sends the next query and sets the deadline for accepting replies.
-         */
-        void run_discovery();
 
         /** @brief Processes answers received within the current query's reply window. */
         void handle_reply(std::span<const uint8_t> packet);

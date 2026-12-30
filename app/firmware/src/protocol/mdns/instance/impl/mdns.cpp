@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/protocol/mdns/instance/impl/mdns.h"
+#include "common/src/protocols/websockets/shared/common.h"
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 
@@ -19,8 +20,6 @@ namespace
 {
     LOG_MODULE_REGISTER(mdns, CONFIG_OPENDECK_LOG_LEVEL);    // NOLINT
 
-    /** @brief Time between multicast queries. */
-    constexpr int QUERY_MS = 4000;
     /** @brief Time to accept answers after each query. */
     constexpr int WINDOW_MS = 1000;
 }    // namespace
@@ -45,14 +44,6 @@ Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
                              {
                                  return threads::SystemWorkqueue::handle();
                              })
-    , _discovery_work([this]()
-                      {
-                          run_discovery();
-                      },
-                      []()
-                      {
-                          return threads::SystemWorkqueue::handle();
-                      })
 {
     ConfigHandler.register_config(
         // read
@@ -204,7 +195,6 @@ void Mdns::publish_network_identity(const opendeck::common::protocols::mdns::Net
 
 void Mdns::reset_discovery()
 {
-    _discovery_work.cancel();
     _reply_deadline = 0;
     _name[0]        = 0;
     _peers.expire(INT64_MAX);
@@ -225,30 +215,35 @@ void Mdns::update_discovery(const opendeck::common::protocols::mdns::NetworkIden
     }
     std::copy(identity.name.begin(), identity.name.end(), _name.begin());
     _name[identity.name.size()] = 0;
-    _discovery_work.reschedule(0);
 }
 
-size_t Mdns::copy_peers(std::span<Peer> output)
+size_t Mdns::discover(std::span<Peer> output)
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
-    _peers.expire(k_uptime_get());
-    const auto peers = _peers.entries();
-    const auto count = std::min(peers.size(), output.size());
-    std::copy_n(peers.begin(), count, output.begin());
-    return count;
-}
-
-void Mdns::run_discovery()
-{
-    zlibs::utils::misc::LockGuard guard(_discovery_mutex);
-    if (!_name[0])
+    if (!_name[0] || output.empty())
     {
-        return;
+        return 0;
     }
 
-    _peers.expire(k_uptime_get());
-    _reply_deadline = _hwa.query() ? k_uptime_get() + WINDOW_MS : 0;
-    _discovery_work.reschedule(QUERY_MS);
+    // All pickers on this board share one query per second. No timer
+    // starts the next query, so closing the picker needs no stop message.
+    const auto now = k_uptime_get();
+    if (now >= _reply_deadline)
+    {
+        if (!_hwa.query())
+        {
+            return 0;
+        }
+        _reply_deadline = k_uptime_get() + WINDOW_MS;
+    }
+
+    // Return immediately. Replies to this query appear on the next poll.
+    output.front() = Peer{ .hostname = _name, .address = _local, .port = opendeck::common::protocols::websockets::DEFAULT_PORT };
+    _peers.expire(now);
+    const auto peers = _peers.entries();
+    const auto count = std::min(peers.size(), output.size() - 1);
+    std::copy_n(peers.begin(), count, output.begin() + 1);
+    return 1 + count;
 }
 
 void Mdns::handle_reply(std::span<const uint8_t> packet)
