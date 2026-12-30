@@ -14,6 +14,8 @@ using namespace opendeck::firmware::protocol::mdns;
 
 namespace
 {
+    constexpr std::array<uint8_t, 4> LOCAL = { 192, 168, 1, 1 };
+
     std::vector<uint8_t> lookup(uint8_t type = DNS_QUERY_TYPE_A)
     {
         // clang-format off
@@ -21,6 +23,18 @@ namespace
             0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
             8, 'o','p','e','n','d','e','c','k', 5, 'l','o','c','a','l', 0,
             0, type, 0, 1,
+        };
+        // clang-format on
+    }
+
+    std::vector<uint8_t> announcement()
+    {
+        // One A record for opendeck.local with a three-second lifetime.
+        // clang-format off
+        return {
+            0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+            8, 'o','p','e','n','d','e','c','k', 5, 'l','o','c','a','l', 0,
+            0, DNS_QUERY_TYPE_A, 0x80, 1, 0, 0, 0, 3, 0, 4, 192, 168, 1, 2,
         };
         // clang-format on
     }
@@ -65,6 +79,7 @@ TEST(MdnsAlias, IgnoresUnrelatedQuestionsRepliesAndProbes)
     packet[9] = 1;    // Proposed IPv4 address in the authority section.
     packet.insert(packet.end(), { 0xc0, 12, 0, DNS_QUERY_TYPE_A, 0, 1, 0, 0, 0, 3, 0, 4, 192, 168, 1, 2 });
     EXPECT_FALSE(alias::is_lookup(packet));
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
 }
 
 TEST(MdnsAlias, RejectsIncompleteOrMalformedQuestions)
@@ -80,4 +95,66 @@ TEST(MdnsAlias, RejectsIncompleteOrMalformedQuestions)
     packet[5] = 2;
     packet.insert(packet.end(), { 0xc0, 32, 0, DNS_QUERY_TYPE_A, 0, 1 });    // Self-referencing name.
     EXPECT_FALSE(alias::is_lookup(packet));
+}
+
+TEST(MdnsAlias, RecognizesAnotherOwnerAndIgnoresOwnAnnouncements)
+{
+    auto packet = announcement();
+    EXPECT_TRUE(alias::has_other_owner(packet, LOCAL));
+    packet.back() = LOCAL.back();
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+
+    // The first record is ours. Another device's address follows in the
+    // additional section, referring back to the same name at byte 12.
+    packet[11] = 1;
+    packet.insert(packet.end(), { 0xc0, 12, 0, DNS_QUERY_TYPE_A, 0, 1, 0, 0, 0, 3, 0, 4, 192, 168, 1, 2 });
+    EXPECT_TRUE(alias::has_other_owner(packet, LOCAL));
+
+    // The same record in the authority section is not an address answer.
+    packet[11] = 0;
+    packet[9]  = 1;
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+}
+
+TEST(MdnsAlias, DistinguishesCachedAnswersInQuestionsFromReplies)
+{
+    auto packet = lookup();
+    packet[7]   = 1;
+    packet.insert(packet.end(), { 0xc0, 12, 0, DNS_QUERY_TYPE_A, 0, 1, 0, 0, 0, 3, 0, 4, 192, 168, 1, 2 });
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+    packet[2] = 0x84;    // Reply echoing the question.
+    EXPECT_TRUE(alias::has_other_owner(packet, LOCAL));
+}
+
+TEST(MdnsAlias, IgnoresWithdrawnUnrelatedAndInvalidAddresses)
+{
+    auto packet = announcement();
+    packet[35]  = 0;    // Zero TTL withdraws the address.
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+    packet     = announcement();
+    packet[13] = 'x';
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+    packet     = announcement();
+    packet[31] = 3;    // Non-Internet class.
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+    packet     = announcement();
+    packet[29] = DNS_QUERY_TYPE_TXT;
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+    packet = announcement();
+    for (const auto prefix : { 0, 127, 224, 255 })
+    {
+        packet[38] = prefix;
+        EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
+    }
+}
+
+TEST(MdnsAlias, RejectsIncompleteRepliesEvenAfterAMatchingRecord)
+{
+    auto packet = announcement();
+    for (size_t size = 0; size < packet.size(); ++size)
+    {
+        EXPECT_FALSE(alias::has_other_owner(std::span(packet).first(size), LOCAL));
+    }
+    packet[7] = 2;    // Missing second answer.
+    EXPECT_FALSE(alias::has_other_owner(packet, LOCAL));
 }
