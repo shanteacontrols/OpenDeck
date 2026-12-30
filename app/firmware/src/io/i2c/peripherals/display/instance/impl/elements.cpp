@@ -71,46 +71,38 @@ Display::Elements::Elements(Display& display)
 
 void Display::Elements::update()
 {
-    if ((k_uptime_get_32() - _last_refresh_time) < REFRESH_TIME)
+    const auto now = k_uptime_get_32();
+    if ((now - _last_refresh_time) < REFRESH_TIME)
     {
-        return;    // we don't need to update lcd in real time
+        return;
     }
 
-    for (size_t i = 0; i < _elements.size(); i++)
+    for (auto* element : _elements)
     {
-        auto element = _elements.at(i);
-
-        if (_message_retention_time)
+        if (_message_retention_time && element->use_retention() && element->text()[0] &&
+            (k_uptime_get_32() - element->last_update_time() > _message_retention_time))
         {
-            if (element->use_retention())
+            element->set_text("");
+        }
+
+        const auto change = element->change();
+        if (!change)
+        {
+            continue;
+        }
+
+        for (size_t index = 0; index < element->max_length(); index++)
+        {
+            if (zlibs::utils::misc::bit_read(change, index))
             {
-                if (strlen(element->text()))
-                {
-                    if (((k_uptime_get_32() - element->last_update_time()) > _message_retention_time))
-                    {
-                        element->set_text("");
-                    }
-                }
+                u8x8_DrawGlyph(&_display._u8x8,
+                               element->column() + index,
+                               Display::ROW_MAP[_display._resolution][element->row()],
+                               element->text()[index]);
             }
         }
 
-        auto change = element->change();
-
-        if (change)
-        {
-            for (size_t index = 0; index < element->max_length(); index++)
-            {
-                if (zlibs::utils::misc::bit_read(change, index))
-                {
-                    u8x8_DrawGlyph(&_display._u8x8,
-                                   element->column() + index,
-                                   Display::ROW_MAP[_display._resolution][element->row()],
-                                   element->text()[index]);
-                }
-            }
-
-            element->clear_change();
-        }
+        element->clear_change();
     }
 
     _last_refresh_time = k_uptime_get_32();
