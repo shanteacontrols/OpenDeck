@@ -157,28 +157,9 @@ namespace opendeck::firmware::io::i2c::display
             };
 
             /**
-             * @brief Displays the incoming-MIDI activity marker.
+             * @brief Restores the initial text after the controller clears its screen.
              */
-            class InMessageIndicator : public DisplayElement<INDICATOR_TEXT_LENGTH, 0, 0, false>
-            {
-                public:
-                InMessageIndicator()
-                {
-                    set_text(Strings::IN_EVENT_STRING);
-                }
-            };
-
-            /**
-             * @brief Displays the outgoing-MIDI activity marker.
-             */
-            class OutMessageIndicator : public DisplayElement<INDICATOR_TEXT_LENGTH, 2, 0, false>
-            {
-                public:
-                OutMessageIndicator()
-                {
-                    set_text(Strings::OUT_EVENT_STRING);
-                }
-            };
+            void reset();
 
             /**
              * @brief Renders changed elements to the display when the refresh interval expires.
@@ -215,8 +196,8 @@ namespace opendeck::firmware::io::i2c::display
             DisplayElement<MESSAGE_TEXT_LENGTH, 2, 1, true>             _message_type_out;
             DisplayElement<MESSAGE_TEXT_LENGTH, 3, 0, true>             _message_value_out;
             DisplayElement<PRESET_TEXT_LENGTH, 0, PRESET_COLUMN, false> _preset;
-            InMessageIndicator                                          _in_message_indicator;
-            OutMessageIndicator                                         _out_message_indicator;
+            DisplayElement<INDICATOR_TEXT_LENGTH, 0, 0, false>          _in_message_indicator;
+            DisplayElement<INDICATOR_TEXT_LENGTH, 2, 0, false>          _out_message_indicator;
             uint32_t                                                    _last_refresh_time      = 0;
             uint32_t                                                    _message_retention_time = 0;
             std::array<DisplayTextControl*, 7>                          _elements               = {

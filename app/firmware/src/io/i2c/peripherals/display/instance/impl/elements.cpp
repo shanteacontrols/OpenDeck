@@ -71,6 +71,20 @@ Display::Elements::Elements(Display& display)
         });
 }
 
+void Display::Elements::reset()
+{
+    const zlibs::utils::misc::LockGuard lock(_mutex);
+    _message_type_in       = {};
+    _message_value_in      = {};
+    _message_type_out      = {};
+    _message_value_out     = {};
+    _preset                = {};
+    _in_message_indicator  = {};
+    _out_message_indicator = {};
+    _in_message_indicator.set_text(Strings::IN_EVENT_STRING);
+    _out_message_indicator.set_text(Strings::OUT_EVENT_STRING);
+}
+
 void Display::Elements::update()
 {
     const auto now = k_uptime_get_32();

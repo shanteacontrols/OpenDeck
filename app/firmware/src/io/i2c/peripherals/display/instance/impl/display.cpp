@@ -89,6 +89,7 @@ bool Display::init(size_t address_index)
             }
         }
 
+        _elements.reset();
         _elements.use_alternate_note(_database.read(database::Config::Section::I2c::Display,
                                                     Setting::MidiNotesAlternate));
         _elements.set_preset(_database.current_preset());
