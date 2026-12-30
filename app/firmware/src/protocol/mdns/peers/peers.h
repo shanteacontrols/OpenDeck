@@ -32,8 +32,14 @@ namespace opendeck::firmware::protocol::mdns
     class Peers
     {
         public:
+        /** @brief Maximum number of remote peers, excluding the local board. */
         static constexpr size_t CAPACITY = CONFIG_OPENDECK_MDNS_MAX_PEERS;
-        using Address                    = std::array<uint8_t, 4>;
+
+        /** @brief Maximum lifetime in seconds after the last reply. A shorter DNS TTL takes precedence. */
+        static constexpr uint32_t MAX_AGE_SECONDS = 3;
+
+        /** @brief IPv4 address in network byte order. */
+        using Address = std::array<uint8_t, 4>;
 
         /**
          * @brief Updates peers from complete DNS-SD records in a single reply.

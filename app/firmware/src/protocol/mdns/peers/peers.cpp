@@ -34,9 +34,7 @@ namespace
     constexpr uint8_t          MULTICAST_PREFIX     = 224;
     constexpr size_t           HEADER               = 12;
     // Bound per-packet stack usage independently of the persistent peer table.
-    constexpr size_t MAX_RECORDS = 32;
-    // Allow several missed queries, even if a service advertises an hours-long TTL.
-    constexpr uint32_t MAX_AGE_SECONDS         = 15;
+    constexpr size_t   MAX_RECORDS             = 32;
     constexpr uint16_t RESPONSE                = 0x8000;
     constexpr uint16_t OPCODE_TRUNCATION_RCODE = 0x7a0f;
     using Packet                               = std::span<const uint8_t>;

@@ -16,6 +16,7 @@ namespace
     using mdns_test::response;
     using Packet = std::vector<uint8_t>;
     constexpr Peers::Address LOCAL{ 192, 168, 1, 1 };
+    constexpr int64_t        MAX_AGE_MS = Peers::MAX_AGE_SECONDS * MSEC_PER_SEC;
 
     void ingest(Peers& peers, const Packet& packet, int64_t now = 0)
     {
@@ -25,15 +26,18 @@ namespace
 
 TEST(MdnsPeers, MatchesCompressedRecordsByOwnerAndRefreshesExpiry)
 {
+    constexpr int64_t REFRESH_AT_MS = MSEC_PER_SEC;
+    constexpr int64_t EXPIRES_AT_MS = REFRESH_AT_MS + MAX_AGE_MS;
+
     Peers peers;
-    ingest(peers, response('A'));
-    ingest(peers, response(), 4000);
-    peers.expire(10000);
+    ingest(peers, response('A', 2, 60));
+    ingest(peers, response('a', 2, 60), REFRESH_AT_MS);
+    peers.expire(EXPIRES_AT_MS - 1);
     ASSERT_EQ(peers.entries().size(), 1U);
     EXPECT_STREQ(peers.entries()[0].hostname.data(), "a.local");
     EXPECT_EQ(peers.entries()[0].address[3], 2);
     EXPECT_EQ(peers.entries()[0].port, 80);
-    peers.expire(14000);
+    peers.expire(EXPIRES_AT_MS);
     EXPECT_TRUE(peers.entries().empty());
 }
 
@@ -92,9 +96,9 @@ TEST(MdnsPeers, BoundsStorageAndReusesExpiredSlots)
         ingest(peers, response('a' + i, 2, 60));
     }
     ASSERT_EQ(peers.entries().size(), Peers::CAPACITY);
-    peers.expire(15000);
+    peers.expire(MAX_AGE_MS);
     EXPECT_TRUE(peers.entries().empty());
-    ingest(peers, response('z'), 15000);
+    ingest(peers, response('z'), MAX_AGE_MS);
     ASSERT_EQ(peers.entries().size(), 1U);
     EXPECT_STREQ(peers.entries()[0].hostname.data(), "z.local");
 }
