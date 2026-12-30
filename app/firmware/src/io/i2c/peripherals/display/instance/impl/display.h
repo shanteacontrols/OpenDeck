@@ -13,6 +13,7 @@
 
 #include <u8x8.h>
 
+#include <atomic>
 #include <bits/char_traits.h>
 #include <optional>
 
@@ -165,12 +166,12 @@ namespace opendeck::firmware::io::i2c::display
             class MessageTypeIn : public DisplayElement<MESSAGE_TEXT_LENGTH, 0, 1, true>
             {
                 public:
-                MessageTypeIn()
+                explicit MessageTypeIn(Display& display)
                 {
                     opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::UmpSignal>(
-                        [this](const opendeck::firmware::signaling::UmpSignal& event)
+                        [this, &display](const opendeck::firmware::signaling::UmpSignal& event)
                         {
-                            if (event.direction != opendeck::firmware::signaling::SignalDirection::In)
+                            if (!display._initialized || event.direction != opendeck::firmware::signaling::SignalDirection::In)
                             {
                                 return;
                             }
@@ -191,13 +192,13 @@ namespace opendeck::firmware::io::i2c::display
             class MessageValueIn : public DisplayElement<MESSAGE_TEXT_LENGTH, 1, 0, true>
             {
                 public:
-                explicit MessageValueIn(MIDIUpdater& midi_updater)
+                MessageValueIn(Display& display, MIDIUpdater& midi_updater)
                     : _midi_updater(midi_updater)
                 {
                     opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::UmpSignal>(
-                        [this](const opendeck::firmware::signaling::UmpSignal& event)
+                        [this, &display](const opendeck::firmware::signaling::UmpSignal& event)
                         {
-                            if (event.direction != opendeck::firmware::signaling::SignalDirection::In)
+                            if (!display._initialized || event.direction != opendeck::firmware::signaling::SignalDirection::In)
                             {
                                 return;
                             }
@@ -225,11 +226,16 @@ namespace opendeck::firmware::io::i2c::display
             class MessageTypeOut : public DisplayElement<MESSAGE_TEXT_LENGTH, 2, 1, true>
             {
                 public:
-                MessageTypeOut()
+                explicit MessageTypeOut(Display& display)
                 {
                     opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::MidiIoSignal>(
-                        [this](const opendeck::firmware::signaling::MidiIoSignal& signal)
+                        [this, &display](const opendeck::firmware::signaling::MidiIoSignal& signal)
                         {
+                            if (!display._initialized)
+                            {
+                                return;
+                            }
+
                             switch (signal.source)
                             {
                             case opendeck::firmware::signaling::IoEventSource::Analog:
@@ -253,12 +259,17 @@ namespace opendeck::firmware::io::i2c::display
             class MessageValueOut : public DisplayElement<MESSAGE_TEXT_LENGTH, 3, 0, true>
             {
                 public:
-                explicit MessageValueOut(MIDIUpdater& midi_updater)
+                MessageValueOut(Display& display, MIDIUpdater& midi_updater)
                     : _midi_updater(midi_updater)
                 {
                     opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::MidiIoSignal>(
-                        [this](const opendeck::firmware::signaling::MidiIoSignal& signal)
+                        [this, &display](const opendeck::firmware::signaling::MidiIoSignal& signal)
                         {
+                            if (!display._initialized)
+                            {
+                                return;
+                            }
+
                             switch (signal.source)
                             {
                             case opendeck::firmware::signaling::IoEventSource::Analog:
@@ -289,12 +300,12 @@ namespace opendeck::firmware::io::i2c::display
             class Preset : public DisplayElement<PRESET_TEXT_LENGTH, 0, PRESET_COLUMN, false>
             {
                 public:
-                Preset()
+                explicit Preset(Display& display)
                 {
                     opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::SystemSignal>(
-                        [this](const opendeck::firmware::signaling::SystemSignal& event)
+                        [this, &display](const opendeck::firmware::signaling::SystemSignal& event)
                         {
-                            if (event.system_event == opendeck::firmware::signaling::SystemEvent::PresetChanged)
+                            if (display._initialized && event.system_event == opendeck::firmware::signaling::SystemEvent::PresetChanged)
                             {
                                 set_preset(event.value + 1);
                             }
@@ -365,11 +376,11 @@ namespace opendeck::firmware::io::i2c::display
             private:
             Display&            _display;
             MIDIUpdater         _midi_updater;
-            MessageTypeIn       _message_type_in;
-            MessageValueIn      _message_value_in = MessageValueIn(_midi_updater);
-            MessageTypeOut      _message_type_out;
-            MessageValueOut     _message_value_out = MessageValueOut(_midi_updater);
-            Preset              _preset;
+            MessageTypeIn       _message_type_in   = MessageTypeIn(_display);
+            MessageValueIn      _message_value_in  = MessageValueIn(_display, _midi_updater);
+            MessageTypeOut      _message_type_out  = MessageTypeOut(_display);
+            MessageValueOut     _message_value_out = MessageValueOut(_display, _midi_updater);
+            Preset              _preset            = Preset(_display);
             InMessageIndicator  _in_message_indicator;
             OutMessageIndicator _out_message_indicator;
             uint32_t            _last_refresh_time      = 0;
@@ -390,11 +401,11 @@ namespace opendeck::firmware::io::i2c::display
         Hwa&              _hwa;
         Database&         _database;
         u8x8_t            _u8x8                          = {};
+        std::atomic<bool> _initialized                   = false;
         Elements          _elements                      = Elements(*this);
         uint8_t           _u8x8_buffer[U8X8_BUFFER_SIZE] = {};
         size_t            _u8x8_counter                  = 0;
         DisplayResolution _resolution                    = DisplayResolution::Count;
-        bool              _initialized                   = false;
         bool              _startup_info_shown            = false;
         size_t            _selected_i2c_address_index    = 0;
         size_t            _rows                          = 0;

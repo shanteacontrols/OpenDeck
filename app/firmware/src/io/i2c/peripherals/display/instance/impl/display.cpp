@@ -70,6 +70,7 @@ bool Display::init(size_t address_index)
         return false;
     }
 
+    _initialized                = false;
     _selected_i2c_address_index = address_index;
 
     auto controller = static_cast<DisplayController>(_database.read(database::Config::Section::I2c::Display, Setting::Controller));
@@ -77,8 +78,7 @@ bool Display::init(size_t address_index)
 
     if (init_u8x8(i2c_address(), controller, resolution))
     {
-        _resolution  = resolution;
-        _initialized = true;
+        _resolution = resolution;
 
         if (!_startup_info_shown)
         {
@@ -97,14 +97,14 @@ bool Display::init(size_t address_index)
     }
     else
     {
-        _initialized = false;
         return false;
     }
 
     // make sure welcome message on startup isn't shown anymore when init is called
     _startup_info_shown = true;
+    _initialized        = true;
 
-    return _initialized;
+    return true;
 }
 
 bool Display::init_u8x8(uint8_t i2c_address, DisplayController controller, DisplayResolution resolution)
@@ -202,10 +202,9 @@ bool Display::deinit()
         return false;    // nothing to do
     }
 
-    u8x8_SetupDefaults(&_u8x8);
-
-    _rows        = 0;
     _initialized = false;
+    u8x8_SetupDefaults(&_u8x8);
+    _rows = 0;
 
     return true;
 }
@@ -244,11 +243,6 @@ uint8_t Display::get_text_center(uint8_t text_size)
 
 void Display::display_welcome_message()
 {
-    if (!_initialized)
-    {
-        return;
-    }
-
     uint8_t start_row;
     bool    show_board = _rows >= 4;
 
@@ -391,7 +385,7 @@ std::optional<uint8_t> Display::sys_config_set(sys::Config::Section::I2c section
 
     if (result == sys::Config::Status::Ack)
     {
-        if (init_action == common::InitAction::Init)
+        if (_initialized && init_action == common::InitAction::Init)
         {
             init(_selected_i2c_address_index);
         }
