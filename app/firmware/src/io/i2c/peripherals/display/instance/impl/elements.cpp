@@ -12,6 +12,106 @@
 using namespace opendeck::firmware::io::i2c::display;
 using namespace opendeck::firmware::protocol;
 
+Display::Elements::MessageTypeIn::MessageTypeIn(Display& display)
+{
+    opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::UmpSignal>(
+        [this, &display](const opendeck::firmware::signaling::UmpSignal& event)
+        {
+            if (!display._initialized || event.direction != opendeck::firmware::signaling::SignalDirection::In)
+            {
+                return;
+            }
+
+            const auto midi_message = protocol::midi::decode_message(event.packet);
+
+            if (midi_message.type != protocol::midi::MessageType::SysEx)
+            {
+                set_text("%s", Strings::midi_message(midi_message.type));
+            }
+        });
+}
+
+Display::Elements::MessageValueIn::MessageValueIn(Display& display, MIDIUpdater& midi_updater)
+    : _midi_updater(midi_updater)
+{
+    opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::UmpSignal>(
+        [this, &display](const opendeck::firmware::signaling::UmpSignal& event)
+        {
+            if (!display._initialized || event.direction != opendeck::firmware::signaling::SignalDirection::In)
+            {
+                return;
+            }
+
+            const auto midi_message = protocol::midi::decode_message(event.packet);
+
+            if (midi_message.type != protocol::midi::MessageType::SysEx)
+            {
+                _midi_updater.update_midi_value(*this,
+                                                midi_message.channel,
+                                                midi_message.data1,
+                                                midi_message.data2,
+                                                midi_message.type);
+            }
+        });
+}
+
+Display::Elements::MessageTypeOut::MessageTypeOut(Display& display)
+{
+    opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::MidiIoSignal>(
+        [this, &display](const opendeck::firmware::signaling::MidiIoSignal& signal)
+        {
+            if (!display._initialized)
+            {
+                return;
+            }
+
+            switch (signal.source)
+            {
+            case opendeck::firmware::signaling::IoEventSource::Analog:
+            case opendeck::firmware::signaling::IoEventSource::Switch:
+            case opendeck::firmware::signaling::IoEventSource::Encoder:
+            {
+                set_text("%s", Strings::midi_message(signal.message));
+            }
+            break;
+
+            default:
+                break;
+            }
+        });
+}
+
+Display::Elements::MessageValueOut::MessageValueOut(Display& display, MIDIUpdater& midi_updater)
+    : _midi_updater(midi_updater)
+{
+    opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::MidiIoSignal>(
+        [this, &display](const opendeck::firmware::signaling::MidiIoSignal& signal)
+        {
+            if (!display._initialized)
+            {
+                return;
+            }
+
+            switch (signal.source)
+            {
+            case opendeck::firmware::signaling::IoEventSource::Analog:
+            case opendeck::firmware::signaling::IoEventSource::Switch:
+            case opendeck::firmware::signaling::IoEventSource::Encoder:
+            {
+                _midi_updater.update_midi_value(*this,
+                                                signal.channel,
+                                                signal.index,
+                                                signal.value,
+                                                signal.message);
+            }
+            break;
+
+            default:
+                break;
+            }
+        });
+}
+
 void Display::Elements::update()
 {
     if ((k_uptime_get_32() - _last_refresh_time) < REFRESH_TIME)
