@@ -6,7 +6,6 @@
 #include "firmware/src/io/i2c/peripherals/display/instance/impl/display.h"
 #include "firmware/src/io/i2c/instance/impl/i2c.h"
 #include "firmware/src/protocol/midi/shared/common.h"
-#include "firmware/src/io/shared/common.h"
 #include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/util/configurable/configurable.h"
 
@@ -71,6 +70,7 @@ bool Display::init(size_t address_index)
     }
 
     _initialized                = false;
+    _reinit_requested           = false;
     _selected_i2c_address_index = address_index;
 
     const auto controller = static_cast<DisplayController>(_database.read(database::Config::Section::I2c::Display, Setting::Controller));
@@ -207,6 +207,11 @@ bool Display::update()
         return false;
     }
 
+    if (_reinit_requested)
+    {
+        return init(_selected_i2c_address_index);
+    }
+
     _elements.update();
 
     return true;
@@ -320,7 +325,7 @@ std::optional<uint8_t> Display::sys_config_set(sys::Config::Section::I2c section
         return {};
     }
 
-    auto init_action = common::InitAction::AsIs;
+    bool reinit = false;
 
     switch (section)
     {
@@ -334,7 +339,7 @@ std::optional<uint8_t> Display::sys_config_set(sys::Config::Section::I2c section
         {
             if ((value <= static_cast<uint8_t>(DisplayController::Count)) && (value >= 0))
             {
-                init_action = common::InitAction::Init;
+                reinit = true;
             }
         }
         break;
@@ -343,7 +348,7 @@ std::optional<uint8_t> Display::sys_config_set(sys::Config::Section::I2c section
         {
             if ((value <= static_cast<uint8_t>(DisplayResolution::Count)) && (value >= 0))
             {
-                init_action = common::InitAction::Init;
+                reinit = true;
             }
         }
         break;
@@ -374,16 +379,10 @@ std::optional<uint8_t> Display::sys_config_set(sys::Config::Section::I2c section
                       ? sys::Config::Status::Ack
                       : sys::Config::Status::ErrorWrite;
 
-    if (result == sys::Config::Status::Ack)
+    if (result == sys::Config::Status::Ack && reinit)
     {
-        if (_initialized && init_action == common::InitAction::Init)
-        {
-            init(_selected_i2c_address_index);
-        }
-        else if (init_action == common::InitAction::DeInit)
-        {
-            deinit();
-        }
+        // Let the I2C thread reinitialize the controller between display updates.
+        _reinit_requested = true;
     }
 
     return result;

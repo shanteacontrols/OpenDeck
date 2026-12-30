@@ -47,7 +47,7 @@ namespace opendeck::firmware::io::i2c::display
         bool init(size_t address_index) override;
 
         /**
-         * @brief Refreshes display elements when the display is initialized.
+         * @brief Applies pending controller or resolution changes before refreshing the display.
          *
          * @return `true` when the display is initialized, otherwise `false`.
          */
@@ -217,6 +217,7 @@ namespace opendeck::firmware::io::i2c::display
         Database&         _database;
         u8x8_t            _u8x8                          = {};
         std::atomic<bool> _initialized                   = false;
+        std::atomic<bool> _reinit_requested              = false;
         Elements          _elements                      = Elements(*this);
         uint8_t           _u8x8_buffer[U8X8_BUFFER_SIZE] = {};
         size_t            _u8x8_counter                  = 0;
