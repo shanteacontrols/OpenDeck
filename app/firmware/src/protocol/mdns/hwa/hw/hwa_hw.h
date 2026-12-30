@@ -8,6 +8,8 @@
 #include "firmware/src/protocol/mdns/instance/impl/deps.h"
 #include "common/src/protocols/mdns/hwa/hw/hwa_hw.h"
 
+#include <zephyr/net/dns_resolve.h>
+
 namespace opendeck::firmware::protocol::mdns
 {
     /** @brief Shared Zephyr mDNS hooks plus firmware-only DNS-SD queries. */
@@ -17,27 +19,21 @@ namespace opendeck::firmware::protocol::mdns
         using opendeck::common::protocols::mdns::HwaHw::HwaHw;
 
         /**
-         * @brief Opens the multicast socket and sends the DNS-SD query.
+         * @brief Stores the reply callback after detaching any previous registration.
+         *
+         * @param callback Callback to store. Passing an empty callback disables notifications.
+         */
+        void register_reply_callback(ReplyCallback callback) override;
+
+        /**
+         * @brief Shares Zephyr's mDNS listener and sends a DNS-SD query.
          *
          * @return `true` if the query was sent and the receiver is ready.
          */
         bool query() override;
 
-        /**
-         * @brief Reads one mDNS datagram without blocking.
-         *
-         * @param buffer Destination for one datagram.
-         *
-         * @return Bytes copied, or zero if no usable reply was read.
-         */
-        size_t receive(std::span<uint8_t> buffer) override;
-
-        /**
-         * @brief Closes the discovery socket if open.
-         */
-        void close() override;
-
         private:
-        int _socket = -1;
+        ReplyCallback         _reply_callback = {};
+        dns_socket_dispatcher _dispatcher     = {};
     };
 }    // namespace opendeck::firmware::protocol::mdns

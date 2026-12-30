@@ -11,7 +11,6 @@
 #include <atomic>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace opendeck::firmware::protocol::mdns
 {
@@ -26,6 +25,9 @@ namespace opendeck::firmware::protocol::mdns
         std::string                   hostname            = {};
         std::string                   service_instance    = {};
         Hwa::IpAddressChangedCallback ip_changed_callback = {};
+        Hwa::ReplyCallback            reply_callback      = {};
+        std::atomic<size_t>           queries             = 0;
+        bool                          query_result        = true;
         bool                          hostname_result     = true;
         bool                          service_result      = true;
         size_t                        advertise_count     = 0;
@@ -131,55 +133,38 @@ namespace opendeck::firmware::protocol::mdns
             }
         }
 
-        /** @brief Each query replays the datagrams supplied before initialization. */
-        std::vector<std::vector<uint8_t>> replies;
-        std::atomic<bool>                 listening = false;
-        std::atomic<size_t>               queries   = 0;
-
         /**
-         * @brief Restarts playback of the configured replies.
+         * @brief Stores the callback used by tests to emulate replies.
          *
-         * @return Always `true`.
+         * @param callback Callback to store.
          */
+        void register_reply_callback(ReplyCallback callback) override
+        {
+            reply_callback = std::move(callback);
+        }
+
+        /** @brief Simulates a query with the configured result. */
         bool query() override
         {
-            _next_reply = 0;
-            listening   = true;
+            if (!reply_callback)
+            {
+                return false;
+            }
             ++queries;
-            return true;
+            return query_result;
         }
 
         /**
-         * @brief Copies the next simulated reply while listening.
+         * @brief Simulates delivery by the mDNS dispatcher.
          *
-         * @param buffer Destination for one datagram.
-         *
-         * @return Bytes copied, or zero if no usable reply was read.
+         * @param packet Answer available for the duration of the callback.
          */
-        size_t receive(std::span<uint8_t> buffer) override
+        void deliver(std::span<const uint8_t> packet)
         {
-            if (!listening || _next_reply >= replies.size())
+            if (reply_callback)
             {
-                return 0;
+                reply_callback(packet);
             }
-            const auto& packet = replies[_next_reply++];
-            if (packet.size() > buffer.size())
-            {
-                return 0;
-            }
-            std::copy(packet.begin(), packet.end(), buffer.begin());
-            return packet.size();
         }
-
-        /**
-         * @brief Stops playback until the next query.
-         */
-        void close() override
-        {
-            listening = false;
-        }
-
-        private:
-        size_t _next_reply = 0;
     };
 }    // namespace opendeck::firmware::protocol::mdns

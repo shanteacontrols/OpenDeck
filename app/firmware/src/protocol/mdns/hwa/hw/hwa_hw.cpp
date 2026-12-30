@@ -11,11 +11,14 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/dns_sd.h>
+#include <zephyr/net/net_if.h>
 #include <zephyr/net/socket.h>
+#include <zephyr/net_buf.h>
 #include <zephyr/sys/byteorder.h>
 
 #include <array>
 #include <bit>
+#include <utility>
 
 using namespace opendeck::firmware::protocol::mdns;
 
@@ -87,50 +90,82 @@ namespace
     }
 
     constexpr auto BROWSE_QUERY = make_browse_query();
+
+    // Zephyr dispatches questions to its responder and passes answers here.
+    // Parse the bytes before Zephyr releases its buffer.
+    int handle_reply(dns_socket_dispatcher* dispatcher, int, net_sockaddr* source, size_t, net_buf* buffer, size_t length)
+    {
+        // We only discover IPv4 peers. mDNS replies must come from UDP port 5353.
+        // The sender's port is stored in network byte order.
+        if (source->sa_family == NET_AF_INET && net_sin(source)->sin_port == sys_cpu_to_be16(MDNS_PORT))
+        {
+            const auto& callback = *static_cast<Hwa::ReplyCallback*>(dispatcher->ctx);
+            callback({ buffer->data, length });
+        }
+        return 0;
+    }
 }    // namespace
+
+void HwaHw::register_reply_callback(ReplyCallback callback)
+{
+    // Zephyr waits for any in-flight call before we replace the callback.
+    if (_dispatcher.paired)
+    {
+        dns_dispatcher_unregister(&_dispatcher);
+    }
+    _reply_callback = std::move(callback);
+}
 
 bool HwaHw::query()
 {
-    // Zephyr's responder joins the group and binds its multicast address.
-    // A wildcard bind receives multicast copies alongside the responder.
-    close();
-    _socket           = zsock_socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    const int   reuse = 1;
-    sockaddr_in local{};
-    local.sin_family     = AF_INET;
-    local.sin_port       = sys_cpu_to_be16(MDNS_PORT);
-    auto dest            = local;
-    dest.sin_addr.s_addr = sys_cpu_to_be32(MDNS_GROUP);
-    if (_socket < 0 ||
-        zsock_setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0 ||
-        zsock_setsockopt(_socket, IPPROTO_IP, IP_MULTICAST_TTL, &MULTICAST_TTL, sizeof(MULTICAST_TTL)) < 0 ||
-        zsock_bind(_socket, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) < 0 ||
-        zsock_sendto(_socket, BROWSE_QUERY.data(), BROWSE_QUERY.size(), ZSOCK_MSG_DONTWAIT, reinterpret_cast<const sockaddr*>(&dest), sizeof(dest)) < 0)
+    if (!_reply_callback)
     {
-        LOG_WRN("Peer query failed: %d", errno);
-        close();
         return false;
     }
+
+    auto* local = net_sin(net_sad(&_dispatcher.local_addr_storage));
+    if (!_dispatcher.paired)
+    {
+        // Pair with the responder on this interface. With no socket of our
+        // own, registration fails if the responder isn't ready. Retry next query.
+        local->sin_family   = NET_AF_INET;
+        local->sin_port     = sys_cpu_to_be16(MDNS_PORT);
+        _dispatcher.type    = DNS_SOCKET_RESOLVER;
+        _dispatcher.sock    = -1;
+        _dispatcher.ifindex = net_if_get_by_iface(net_if_get_default());
+        _dispatcher.ctx     = &_reply_callback;
+        _dispatcher.cb      = handle_reply;
+
+        const int result = dns_dispatcher_register(&_dispatcher);
+        if (result < 0)
+        {
+            LOG_WRN("Peer listener registration failed: %d", result);
+            return false;
+        }
+    }
+
+    // Send from port 5353 so peers multicast their answers. Close immediately
+    // so Zephyr needn't duplicate incoming multicast traffic for this socket.
+    const int fd = zsock_socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd < 0)
+    {
+        LOG_WRN("Peer socket creation failed: %d", errno);
+        return false;
+    }
+
+    const int reuse      = 1;
+    auto      dest       = *local;
+    dest.sin_addr.s_addr = sys_cpu_to_be32(MDNS_GROUP);
+    if (zsock_setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0 ||
+        zsock_setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &MULTICAST_TTL, sizeof(MULTICAST_TTL)) < 0 ||
+        zsock_bind(fd, net_sad(&_dispatcher.local_addr_storage), sizeof(*local)) < 0 ||
+        zsock_sendto(fd, BROWSE_QUERY.data(), BROWSE_QUERY.size(), ZSOCK_MSG_DONTWAIT, reinterpret_cast<const sockaddr*>(&dest), sizeof(dest)) < 0)
+    {
+        LOG_WRN("Peer query failed: %d", errno);
+        zsock_close(fd);
+        return false;
+    }
+
+    zsock_close(fd);
     return true;
-}
-
-size_t HwaHw::receive(std::span<uint8_t> buffer)
-{
-    sockaddr_in source{};
-    socklen_t   len   = sizeof(source);
-    const auto  bytes = zsock_recvfrom(_socket, buffer.data(), buffer.size(), ZSOCK_MSG_DONTWAIT, reinterpret_cast<sockaddr*>(&source), &len);
-    if (bytes <= 0 || static_cast<size_t>(bytes) > buffer.size() || source.sin_port != sys_cpu_to_be16(MDNS_PORT))
-    {
-        return 0;
-    }
-    return static_cast<size_t>(bytes);
-}
-
-void HwaHw::close()
-{
-    if (_socket >= 0)
-    {
-        zsock_close(_socket);
-        _socket = -1;
-    }
 }

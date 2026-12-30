@@ -9,6 +9,7 @@
 #include "common/src/protocols/mdns/shared/deps.h"
 #include "firmware/src/database/instance/impl/database.h"
 
+#include <functional>
 #include <span>
 
 namespace opendeck::firmware::protocol::mdns
@@ -22,26 +23,21 @@ namespace opendeck::firmware::protocol::mdns
     class Hwa : public virtual opendeck::common::protocols::mdns::Hwa
     {
         public:
+        using ReplyCallback = std::function<void(std::span<const uint8_t>)>;
+
+        /**
+         * @brief Registers the callback for mDNS replies. Packet data is valid only during the call.
+         *
+         * @param callback Callback to store. Passing an empty callback disables notifications.
+         */
+        virtual void register_reply_callback(ReplyCallback callback) = 0;
+
         /**
          * @brief Sends a PTR query for OpenDeck WebSocket services.
          *
          * @return `true` if the query was sent and the receiver is ready.
          */
         virtual bool query() = 0;
-
-        /**
-         * @brief Reads one reply without blocking.
-         *
-         * @param buffer Destination for one datagram.
-         *
-         * @return Bytes copied, or zero if no usable reply was read.
-         */
-        virtual size_t receive(std::span<uint8_t> buffer) = 0;
-
-        /**
-         * @brief Stops listening for replies. Safe to call when idle.
-         */
-        virtual void close() = 0;
     };
 
     /**

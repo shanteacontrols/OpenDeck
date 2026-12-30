@@ -107,6 +107,14 @@ namespace
             }
         }
 
+        bool wait_for_query()
+        {
+            return tests::wait_until([this]()
+                                     {
+                                         return _hwa.queries.load() > 0;
+                                     });
+        }
+
         void wait_for_signals(const NetworkIdentityCollector& collector, size_t count)
         {
             ASSERT_TRUE(tests::wait_until(
@@ -240,6 +248,7 @@ TEST_F(MdnsTest, FailsWhenOscServiceCannotBeAdvertised)
     _hwa.advertise_fail_at = 2;
 
     EXPECT_FALSE(_mdns.init());
+    EXPECT_FALSE(_hwa.reply_callback);
     EXPECT_EQ(_hwa.queries.load(), 0U);
 }
 
@@ -247,60 +256,100 @@ TEST_F(MdnsTest, DiscoveryFollowsNetworkIdentityAndStopsOnDeinit)
 {
     NetworkIdentityCollector collector;
     set_custom_hostname("a");
-    _hwa.replies = { mdns_test::response('a'), mdns_test::response('b', 112), mdns_test::response('c', 113) };
+    const auto send_replies = [this]()
+    {
+        _hwa.deliver(mdns_test::response('a'));
+        _hwa.deliver(mdns_test::response('b', 112));
+        _hwa.deliver(mdns_test::response('c', 113));
+    };
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
     // Both the local hostname and local IP are excluded by the real peer table.
-    std::array<protocol::mdns::Peer, 3> output{};
-    ASSERT_TRUE(tests::wait_until([&]()
-                                  {
-                                      return _mdns.copy_peers(output) == 1;
-                                  },
-                                  1000));
+    std::array<protocol::mdns::Peer, 3> output = {};
+    ASSERT_TRUE(wait_for_query());
+    send_replies();
+    ASSERT_EQ(_mdns.copy_peers(output), 1U);
     EXPECT_STREQ(output[0].hostname.data(), "c.local");
 
     _hwa.ip_address_value.clear();
     _hwa.trigger_ip_change();
     wait_for_signals(collector, 2);
-    EXPECT_FALSE(_hwa.listening.load());
+    send_replies();
     EXPECT_EQ(_mdns.copy_peers(output), 0U);
 
     _hwa.ip_address_value = "192.168.1.113";
     _hwa.trigger_ip_change();
     wait_for_signals(collector, 3);
-    ASSERT_TRUE(tests::wait_until([&]()
+    ASSERT_TRUE(tests::wait_until([this]()
                                   {
-                                      return _mdns.copy_peers(output) == 1;
-                                  },
-                                  1000));
+                                      return _hwa.queries.load() == 2;
+                                  }));
+    send_replies();
+    ASSERT_EQ(_mdns.copy_peers(output), 1U);
     EXPECT_STREQ(output[0].hostname.data(), "b.local");
 
+    const auto callback = _hwa.reply_callback;
+    ASSERT_TRUE(callback);
     ASSERT_TRUE(_mdns.deinit());
-    EXPECT_FALSE(_hwa.listening.load());
+    EXPECT_FALSE(_hwa.reply_callback);
+    callback(mdns_test::response());
     EXPECT_EQ(_mdns.copy_peers(output), 0U);
 }
 
-TEST_F(MdnsTest, CollectsDistinctPeersAcrossPollsAndBoundsSnapshots)
+TEST_F(MdnsTest, ProcessesEachReplyImmediatelyAndBoundsSnapshots)
 {
+    ASSERT_TRUE(_mdns.init());
+    ASSERT_TRUE(wait_for_query());
+
     // Test configuration deliberately exceeds the default hardware capacity.
-    constexpr auto capacity = protocol::mdns::Peers::CAPACITY;
+    constexpr auto                             capacity = protocol::mdns::Peers::CAPACITY;
+    std::array<protocol::mdns::Peer, capacity> output   = {};
     for (size_t i = 0; i < capacity; ++i)
     {
         const auto packet = mdns_test::response(static_cast<uint8_t>('a' + i));
-        _hwa.replies.push_back(packet);
-        _hwa.replies.push_back(packet);
+        _hwa.deliver(packet);
+        _hwa.deliver(packet);
+        EXPECT_EQ(_mdns.copy_peers(output), i + 1);
     }
-
-    ASSERT_TRUE(_mdns.init());
-    std::array<protocol::mdns::Peer, capacity> output{};
-    ASSERT_TRUE(tests::wait_until([&]()
-                                  {
-                                      return _mdns.copy_peers(output) == capacity;
-                                  },
-                                  1500));
     EXPECT_GT(capacity, 8U);
     EXPECT_STREQ(output.front().hostname.data(), "a.local");
     EXPECT_EQ(output.back().hostname.front(), 'a' + capacity - 1);
     EXPECT_EQ(_mdns.copy_peers(std::span(output).first(1)), 1U);
+}
+
+TEST_F(MdnsTest, IgnoresAnswersBetweenQueries)
+{
+    ASSERT_TRUE(_mdns.init());
+    ASSERT_TRUE(wait_for_query());
+    std::array<protocol::mdns::Peer, 2> output = {};
+    _hwa.deliver(mdns_test::response('a'));
+    ASSERT_EQ(_mdns.copy_peers(output), 1U);
+
+    // Zephyr keeps dispatching answers after the one-second window ends.
+    k_sleep(K_MSEC(1100));
+    _hwa.deliver(mdns_test::response('b'));
+    EXPECT_EQ(_hwa.queries.load(), 1U);
+    ASSERT_EQ(_mdns.copy_peers(output), 1U);
+    EXPECT_STREQ(output[0].hostname.data(), "a.local");
+}
+
+TEST_F(MdnsTest, RetriesFailedQueryWithoutOpeningAReplyWindow)
+{
+    _hwa.query_result = false;
+    ASSERT_TRUE(_mdns.init());
+    ASSERT_TRUE(tests::wait_until([this]()
+                                  {
+                                      return _hwa.queries.load() == 1;
+                                  }));
+    std::array<protocol::mdns::Peer, 1> output = {};
+    _hwa.deliver(mdns_test::response());
+    EXPECT_EQ(_mdns.copy_peers(output), 0U);
+    ASSERT_TRUE(tests::wait_until([this]()
+                                  {
+                                      return _hwa.queries.load() == 2;
+                                  },
+                                  4500));
+    _hwa.deliver(mdns_test::response());
+    EXPECT_EQ(_mdns.copy_peers(output), 0U);
 }

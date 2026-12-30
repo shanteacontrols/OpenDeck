@@ -28,7 +28,7 @@ namespace opendeck::firmware::protocol::mdns
         int64_t expires = 0;
     };
 
-    /** @brief Fixed-capacity peer table owned by the mDNS worker. */
+    /** @brief Fixed-capacity peer table protected by the discovery mutex. */
     class Peers
     {
         public:

@@ -11,7 +11,6 @@
 #include <zephyr/net/net_ip.h>
 
 #include <algorithm>
-#include <array>
 
 using namespace opendeck::firmware::protocol::mdns;
 using namespace opendeck::firmware;
@@ -22,14 +21,8 @@ namespace
 
     /** @brief Time between multicast queries. */
     constexpr int QUERY_MS = 4000;
-    /** @brief Time to keep the socket open after each query. */
-    constexpr int    WINDOW_MS         = 1000;
-    constexpr int    REPLY_POLL_MS     = 100;
-    constexpr int    IDLE_POLL_MS      = 1000;
-    constexpr size_t MAX_DATAGRAM_SIZE = 768;
-
-    /** @brief Limit work per poll so other workqueue users can run during bursts. */
-    constexpr size_t MAX_DATAGRAMS_PER_POLL = 8;
+    /** @brief Time to accept answers after each query. */
+    constexpr int WINDOW_MS = 1000;
 }    // namespace
 
 Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
@@ -54,7 +47,7 @@ Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
                              })
     , _discovery_work([this]()
                       {
-                          poll_discovery();
+                          run_discovery();
                       },
                       []()
                       {
@@ -109,6 +102,12 @@ bool Mdns::init()
         }
     }
 
+    _hwa.register_reply_callback(
+        [this](std::span<const uint8_t> packet)
+        {
+            handle_reply(packet);
+        });
+
     {
         zlibs::utils::misc::LockGuard guard(_discovery_mutex);
         _enabled = true;
@@ -129,9 +128,13 @@ bool Mdns::deinit()
 {
     _base_mdns.register_ip_address_changed_callback({});
     _network_identity_work.cancel();
-    zlibs::utils::misc::LockGuard guard(_discovery_mutex);
-    _enabled = false;
-    reset_discovery();
+    {
+        zlibs::utils::misc::LockGuard guard(_discovery_mutex);
+        _enabled = false;
+        reset_discovery();
+    }
+    // Unregistering waits for any running reply callback, which takes this mutex.
+    _hwa.register_reply_callback({});
     return true;
 }
 
@@ -202,9 +205,8 @@ void Mdns::publish_network_identity(const opendeck::common::protocols::mdns::Net
 void Mdns::reset_discovery()
 {
     _discovery_work.cancel();
-    _hwa.close();
-    _listening = false;
-    _name[0]   = 0;
+    _reply_deadline = 0;
+    _name[0]        = 0;
     _peers.expire(INT64_MAX);
 }
 
@@ -223,7 +225,6 @@ void Mdns::update_discovery(const opendeck::common::protocols::mdns::NetworkIden
     }
     std::copy(identity.name.begin(), identity.name.end(), _name.begin());
     _name[identity.name.size()] = 0;
-    _next_query                 = 0;
     _discovery_work.reschedule(0);
 }
 
@@ -237,7 +238,7 @@ size_t Mdns::copy_peers(std::span<Peer> output)
     return count;
 }
 
-void Mdns::poll_discovery()
+void Mdns::run_discovery()
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
     if (!_name[0])
@@ -245,32 +246,22 @@ void Mdns::poll_discovery()
         return;
     }
 
-    const auto now = k_uptime_get();
-    _peers.expire(now);
-    if (now >= _next_query)
+    _peers.expire(k_uptime_get());
+    _reply_deadline = _hwa.query() ? k_uptime_get() + WINDOW_MS : 0;
+    _discovery_work.reschedule(QUERY_MS);
+}
+
+void Mdns::handle_reply(std::span<const uint8_t> packet)
+{
+    zlibs::utils::misc::LockGuard guard(_discovery_mutex);
+    const auto                    now = k_uptime_get();
+
+    // Zephyr keeps forwarding mDNS answers between queries. Only parse
+    // answers received within one second of our last successful query.
+    if (now < _reply_deadline)
     {
-        _next_query = now + QUERY_MS;
-        _listening  = _hwa.query();
+        _peers.receive(packet, _name.data(), _local, now);
     }
-    else if (_listening)
-    {
-        std::array<uint8_t, MAX_DATAGRAM_SIZE> packet{};
-        for (size_t i = 0; i < MAX_DATAGRAMS_PER_POLL; ++i)
-        {
-            const auto bytes = _hwa.receive(packet);
-            if (!bytes)
-            {
-                break;
-            }
-            _peers.receive(std::span(packet).first(bytes), _name.data(), _local, now);
-        }
-        if (now >= _next_query - QUERY_MS + WINDOW_MS)
-        {
-            _hwa.close();
-            _listening = false;
-        }
-    }
-    _discovery_work.reschedule(_listening ? REPLY_POLL_MS : IDLE_POLL_MS);
 }
 
 void Mdns::schedule_network_identity_publish()

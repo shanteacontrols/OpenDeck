@@ -73,9 +73,8 @@ namespace opendeck::firmware::protocol::mdns
         Peers                                                                  _peers;
         Peers::Address                                                         _local{};
         std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> _name{};
-        int64_t                                                                _next_query = 0;
-        bool                                                                   _enabled    = false;
-        bool                                                                   _listening  = false;
+        bool                                                                   _enabled        = false;
+        int64_t                                                                _reply_deadline = 0;
         zlibs::utils::misc::KworkDelayable                                     _discovery_work;
 
         /**
@@ -91,9 +90,12 @@ namespace opendeck::firmware::protocol::mdns
         void update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity);
 
         /**
-         * @brief Sends a scheduled query or processes a bounded batch of replies.
+         * @brief Sends the next query and sets the deadline for accepting replies.
          */
-        void poll_discovery();
+        void run_discovery();
+
+        /** @brief Processes answers received within the current query's reply window. */
+        void handle_reply(std::span<const uint8_t> packet);
 
         /**
          * @brief Builds the hostname used by mDNS.
