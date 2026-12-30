@@ -19,21 +19,28 @@ namespace opendeck::firmware::protocol::mdns
         using opendeck::common::protocols::mdns::HwaHw::HwaHw;
 
         /**
-         * @brief Stores the reply callback after detaching any previous registration.
+         * @brief Shares Zephyr's mDNS listener to receive questions and answers.
          *
          * @param callback Callback to store. Passing an empty callback disables notifications.
          */
-        void register_reply_callback(ReplyCallback callback) override;
+        void register_packet_callback(PacketCallback callback) override;
 
         /**
-         * @brief Shares Zephyr's mDNS listener and sends a DNS-SD query.
+         * @brief Sends a DNS-SD query, retrying listener registration if needed.
          *
          * @return `true` if the query was sent and the receiver is ready.
          */
         bool query() override;
 
         private:
-        ReplyCallback         _reply_callback = {};
-        dns_socket_dispatcher _dispatcher     = {};
+        PacketCallback        _packet_callback = {};
+        dns_socket_dispatcher _dispatcher      = {};
+
+        /**
+         * @brief Attaches the packet callback to Zephyr's mDNS responder without sending a query.
+         *
+         * @return `true` if the listener is ready.
+         */
+        bool listen();
     };
 }    // namespace opendeck::firmware::protocol::mdns

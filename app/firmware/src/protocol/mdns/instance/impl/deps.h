@@ -40,14 +40,14 @@ namespace opendeck::firmware::protocol::mdns
     class Hwa : public virtual opendeck::common::protocols::mdns::Hwa
     {
         public:
-        using ReplyCallback = std::function<void(std::span<const uint8_t>)>;
+        using PacketCallback = std::function<void(std::span<const uint8_t>)>;
 
         /**
-         * @brief Registers the callback for mDNS replies. Packet data is valid only during the call.
+         * @brief Starts listening for mDNS questions and answers. Packet data is valid only during the call.
          *
          * @param callback Callback to store. Passing an empty callback disables notifications.
          */
-        virtual void register_reply_callback(ReplyCallback callback) = 0;
+        virtual void register_packet_callback(PacketCallback callback) = 0;
 
         /**
          * @brief Sends a PTR query for OpenDeck WebSocket services.

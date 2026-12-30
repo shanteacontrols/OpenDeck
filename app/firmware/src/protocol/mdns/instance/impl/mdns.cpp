@@ -93,10 +93,10 @@ bool Mdns::init()
         }
     }
 
-    _hwa.register_reply_callback(
+    _hwa.register_packet_callback(
         [this](std::span<const uint8_t> packet)
         {
-            handle_reply(packet);
+            handle_packet(packet);
         });
 
     {
@@ -124,8 +124,8 @@ bool Mdns::deinit()
         _enabled = false;
         reset_discovery();
     }
-    // Unregistering waits for any running reply callback, which takes this mutex.
-    _hwa.register_reply_callback({});
+    // Unregistering waits for any running packet callback, which takes this mutex.
+    _hwa.register_packet_callback({});
     return true;
 }
 
@@ -225,8 +225,8 @@ size_t Mdns::discover(std::span<Peer> output)
         return 0;
     }
 
-    // All pickers on this board share one query per second. No timer
-    // starts the next query, so closing the picker needs no stop message.
+    // Send a query only on request. For one second after a successful
+    // query, return the results so far without sending another query.
     const auto now = k_uptime_get();
     if (now >= _reply_deadline)
     {
@@ -246,13 +246,13 @@ size_t Mdns::discover(std::span<Peer> output)
     return 1 + count;
 }
 
-void Mdns::handle_reply(std::span<const uint8_t> packet)
+void Mdns::handle_packet(std::span<const uint8_t> packet)
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
     const auto                    now = k_uptime_get();
 
-    // Zephyr keeps forwarding mDNS answers between queries. Only parse
-    // answers received within one second of our last successful query.
+    // Zephyr forwards mDNS questions and answers even when discovery is idle.
+    // Only accept peer replies within one second of our last successful query.
     if (now < _reply_deadline)
     {
         _peers.receive(packet, _name.data(), _local, now);

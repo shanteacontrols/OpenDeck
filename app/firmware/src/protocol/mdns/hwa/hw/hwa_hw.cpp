@@ -91,57 +91,80 @@ namespace
 
     constexpr auto BROWSE_QUERY = make_browse_query();
 
-    // Zephyr dispatches questions to its responder and passes answers here.
-    // Parse the bytes before Zephyr releases its buffer.
-    int handle_reply(dns_socket_dispatcher* dispatcher, int, net_sockaddr* source, size_t, net_buf* buffer, size_t length)
+    // Zephyr passes questions to its responder after this callback returns.
+    // Read the shared packet without modifying it or keeping a pointer to it.
+    int handle_packet(dns_socket_dispatcher* dispatcher, int, net_sockaddr* source, size_t, net_buf* buffer, size_t length)
     {
-        // We only discover IPv4 peers. mDNS replies must come from UDP port 5353.
-        // The sender's port is stored in network byte order.
-        if (source->sa_family == NET_AF_INET && net_sin(source)->sin_port == sys_cpu_to_be16(MDNS_PORT))
+        constexpr size_t   FLAGS_OFFSET = 2;
+        constexpr uint16_t RESPONSE     = 0x8000;
+
+        if (source->sa_family != NET_AF_INET || length < FLAGS_OFFSET + sizeof(uint16_t))
         {
-            const auto& callback = *static_cast<Hwa::ReplyCallback*>(dispatcher->ctx);
-            callback({ buffer->data, length });
+            return 0;
         }
+
+        // Questions may originate from a temporary UDP port.
+        // Answers must always originate from UDP port 5353.
+        if ((sys_get_be16(&buffer->data[FLAGS_OFFSET]) & RESPONSE) && net_sin(source)->sin_port != sys_cpu_to_be16(MDNS_PORT))
+        {
+            return 0;
+        }
+
+        const auto& callback = *static_cast<Hwa::PacketCallback*>(dispatcher->ctx);
+        callback({ buffer->data, length });
         return 0;
     }
 }    // namespace
 
-void HwaHw::register_reply_callback(ReplyCallback callback)
+void HwaHw::register_packet_callback(PacketCallback callback)
 {
     // Zephyr waits for any in-flight call before we replace the callback.
     if (_dispatcher.paired)
     {
         dns_dispatcher_unregister(&_dispatcher);
     }
-    _reply_callback = std::move(callback);
+    _packet_callback = std::move(callback);
+
+    // A client can ask for opendeck.local before the first peer discovery request.
+    if (_packet_callback)
+    {
+        listen();
+    }
+}
+
+bool HwaHw::listen()
+{
+    if (_dispatcher.paired)
+    {
+        return true;
+    }
+
+    // Share the responder's socket on this interface. Without a socket of
+    // our own, registration fails if the responder isn't ready yet.
+    auto* local                 = net_sin(net_sad(&_dispatcher.local_addr_storage));
+    local->sin_family           = NET_AF_INET;
+    local->sin_port             = sys_cpu_to_be16(MDNS_PORT);
+    _dispatcher.type            = DNS_SOCKET_RESOLVER;
+    _dispatcher.sock            = -1;
+    _dispatcher.ifindex         = net_if_get_by_iface(net_if_get_default());
+    _dispatcher.ctx             = &_packet_callback;
+    _dispatcher.cb              = handle_packet;
+    _dispatcher.observe_queries = true;
+
+    const int result = dns_dispatcher_register(&_dispatcher);
+    if (result < 0)
+    {
+        LOG_WRN("mDNS listener registration failed: %d", result);
+        return false;
+    }
+    return true;
 }
 
 bool HwaHw::query()
 {
-    if (!_reply_callback)
+    if (!_packet_callback || !listen())
     {
         return false;
-    }
-
-    auto* local = net_sin(net_sad(&_dispatcher.local_addr_storage));
-    if (!_dispatcher.paired)
-    {
-        // Pair with the responder on this interface. With no socket of our
-        // own, registration fails if the responder isn't ready. Retry next query.
-        local->sin_family   = NET_AF_INET;
-        local->sin_port     = sys_cpu_to_be16(MDNS_PORT);
-        _dispatcher.type    = DNS_SOCKET_RESOLVER;
-        _dispatcher.sock    = -1;
-        _dispatcher.ifindex = net_if_get_by_iface(net_if_get_default());
-        _dispatcher.ctx     = &_reply_callback;
-        _dispatcher.cb      = handle_reply;
-
-        const int result = dns_dispatcher_register(&_dispatcher);
-        if (result < 0)
-        {
-            LOG_WRN("Peer listener registration failed: %d", result);
-            return false;
-        }
     }
 
     // Send from port 5353 so peers multicast their answers. Close immediately
@@ -153,8 +176,9 @@ bool HwaHw::query()
         return false;
     }
 
-    const int reuse      = 1;
-    auto      dest       = *local;
+    const auto* local    = net_sin(net_sad(&_dispatcher.local_addr_storage));
+    const int   reuse    = 1;
+    auto        dest     = *local;
     dest.sin_addr.s_addr = sys_cpu_to_be32(MDNS_GROUP);
     if (zsock_setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0 ||
         zsock_setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &MULTICAST_TTL, sizeof(MULTICAST_TTL)) < 0 ||

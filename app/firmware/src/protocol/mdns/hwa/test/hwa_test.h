@@ -25,7 +25,7 @@ namespace opendeck::firmware::protocol::mdns
         std::string                   hostname            = {};
         std::string                   service_instance    = {};
         Hwa::IpAddressChangedCallback ip_changed_callback = {};
-        Hwa::ReplyCallback            reply_callback      = {};
+        Hwa::PacketCallback           packet_callback     = {};
         std::atomic<size_t>           queries             = 0;
         bool                          query_result        = true;
         bool                          hostname_result     = true;
@@ -134,19 +134,19 @@ namespace opendeck::firmware::protocol::mdns
         }
 
         /**
-         * @brief Stores the callback used by tests to emulate replies.
+         * @brief Stores the callback used by tests to emulate incoming mDNS packets.
          *
          * @param callback Callback to store.
          */
-        void register_reply_callback(ReplyCallback callback) override
+        void register_packet_callback(PacketCallback callback) override
         {
-            reply_callback = std::move(callback);
+            packet_callback = std::move(callback);
         }
 
         /** @brief Simulates a query with the configured result. */
         bool query() override
         {
-            if (!reply_callback)
+            if (!packet_callback)
             {
                 return false;
             }
@@ -157,13 +157,13 @@ namespace opendeck::firmware::protocol::mdns
         /**
          * @brief Simulates delivery by the mDNS dispatcher.
          *
-         * @param packet Answer available for the duration of the callback.
+         * @param packet Packet available for the duration of the callback.
          */
         void deliver(std::span<const uint8_t> packet)
         {
-            if (reply_callback)
+            if (packet_callback)
             {
-                reply_callback(packet);
+                packet_callback(packet);
             }
         }
     };

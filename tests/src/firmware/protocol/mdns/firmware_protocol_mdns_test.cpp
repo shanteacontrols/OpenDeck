@@ -243,7 +243,7 @@ TEST_F(MdnsTest, FailsWhenOscServiceCannotBeAdvertised)
     _hwa.advertise_fail_at = 2;
 
     EXPECT_FALSE(_mdns.init());
-    EXPECT_FALSE(_hwa.reply_callback);
+    EXPECT_FALSE(_hwa.packet_callback);
     EXPECT_EQ(_hwa.queries.load(), 0U);
 }
 
@@ -260,7 +260,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     EXPECT_EQ(_hwa.queries.load(), 0U);
-    EXPECT_TRUE(_hwa.reply_callback);
+    EXPECT_TRUE(_hwa.packet_callback);
 
     std::array<protocol::mdns::Peer, 3> output = {};
     ASSERT_EQ(_mdns.discover(output), 1U);
@@ -291,12 +291,33 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     ASSERT_EQ(_mdns.discover(output), 2U);
     EXPECT_STREQ(output[1].hostname.data(), "b.local");
 
-    const auto callback = _hwa.reply_callback;
+    const auto callback = _hwa.packet_callback;
     ASSERT_TRUE(callback);
     ASSERT_TRUE(_mdns.deinit());
-    EXPECT_FALSE(_hwa.reply_callback);
+    EXPECT_FALSE(_hwa.packet_callback);
     callback(mdns_test::response());
     EXPECT_EQ(_mdns.discover(output), 0U);
+}
+
+TEST_F(MdnsTest, IncomingQuestionsDoNotStartDiscoveryOrAddPeers)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+    ASSERT_TRUE(_hwa.packet_callback);
+
+    // A question can include records the sender already knows. Even during
+    // a scan, those records are not a reply from the advertised board.
+    auto question = mdns_test::response();
+    question[2]   = 0;
+    _hwa.deliver(question);
+    EXPECT_EQ(_hwa.queries.load(), 0U);
+
+    std::array<protocol::mdns::Peer, 2> output = {};
+    ASSERT_EQ(_mdns.discover(output), 1U);
+    _hwa.deliver(question);
+    EXPECT_EQ(_mdns.discover(output), 1U);
+    EXPECT_EQ(_hwa.queries.load(), 1U);
 }
 
 TEST_F(MdnsTest, ProcessesEachReplyImmediatelyAndBoundsSnapshots)

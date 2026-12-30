@@ -88,8 +88,8 @@ namespace opendeck::firmware::protocol::mdns
          */
         void update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity);
 
-        /** @brief Processes answers received within the current query's reply window. */
-        void handle_reply(std::span<const uint8_t> packet);
+        /** @brief Receives mDNS packets and accepts peer answers only during the current reply window. */
+        void handle_packet(std::span<const uint8_t> packet);
 
         /**
          * @brief Builds the hostname used by mDNS.
