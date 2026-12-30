@@ -73,38 +73,28 @@ bool Display::init(size_t address_index)
     _initialized                = false;
     _selected_i2c_address_index = address_index;
 
-    auto controller = static_cast<DisplayController>(_database.read(database::Config::Section::I2c::Display, Setting::Controller));
-    auto resolution = static_cast<DisplayResolution>(_database.read(database::Config::Section::I2c::Display, Setting::Resolution));
+    const auto controller = static_cast<DisplayController>(_database.read(database::Config::Section::I2c::Display, Setting::Controller));
+    const auto resolution = static_cast<DisplayResolution>(_database.read(database::Config::Section::I2c::Display, Setting::Resolution));
 
-    if (init_u8x8(i2c_address(), controller, resolution))
-    {
-        _resolution = resolution;
-
-        if (!_startup_info_shown)
-        {
-            if (_database.read(database::Config::Section::I2c::Display, Setting::DeviceInfoMsg) && !_startup_info_shown)
-            {
-                display_welcome_message();
-                u8x8_ClearDisplay(&_u8x8);
-            }
-        }
-
-        _elements.reset();
-        _elements.use_alternate_note(_database.read(database::Config::Section::I2c::Display,
-                                                    Setting::MidiNotesAlternate));
-        _elements.set_preset(_database.current_preset());
-        _elements.set_retention_time(_database.read(database::Config::Section::I2c::Display, Setting::EventTime) *
-                                     EVENT_RETENTION_TIME_SCALE_MS);
-    }
-    else
+    if (!init_u8x8(i2c_address(), controller, resolution))
     {
         return false;
     }
 
-    // make sure welcome message on startup isn't shown anymore when init is called
+    _resolution = resolution;
+    if (!_startup_info_shown && _database.read(database::Config::Section::I2c::Display, Setting::DeviceInfoMsg))
+    {
+        display_welcome_message();
+        u8x8_ClearDisplay(&_u8x8);
+    }
+
+    _elements.reset();
+    _elements.use_alternate_note(_database.read(database::Config::Section::I2c::Display, Setting::MidiNotesAlternate));
+    _elements.set_preset(_database.current_preset());
+    _elements.set_retention_time(_database.read(database::Config::Section::I2c::Display, Setting::EventTime) *
+                                 EVENT_RETENTION_TIME_SCALE_MS);
     _startup_info_shown = true;
     _initialized        = true;
-
     return true;
 }
 
