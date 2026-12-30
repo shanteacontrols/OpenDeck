@@ -5,6 +5,7 @@
 
 #include "firmware/src/protocol/mdns/packet/alias.h"
 #include "firmware/src/protocol/mdns/packet/internal.h"
+#include "common/src/protocols/mdns/shared/common.h"
 
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/sys/byteorder.h>
@@ -25,6 +26,53 @@ namespace
     constexpr uint8_t          LOOPBACK_PREFIX         = 127;
     constexpr uint8_t          MULTICAST_PREFIX        = 224;
 }    // namespace
+
+alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
+{
+    using opendeck::common::protocols::mdns::HOSTNAME_PREFIX;
+    using opendeck::common::protocols::mdns::LOCAL_DOMAIN;
+
+    constexpr uint16_t UNICAST_RESPONSE = 0x8000;
+    constexpr uint16_t NAME_POINTER     = 0xc000;
+    constexpr size_t   NAME_SIZE        = 1 + HOSTNAME_PREFIX.size() + 1 + LOCAL_DOMAIN.size() + 1;
+    constexpr size_t   QUESTION_SIZE    = NAME_SIZE + QUESTION_FIELDS_SIZE;
+    constexpr size_t   RECORD_SIZE      = 4 * sizeof(uint16_t) + sizeof(uint32_t) + local.size();
+
+    static_assert(HEADER + QUESTION_SIZE + RECORD_SIZE == PROBE_SIZE);
+
+    Probe packet = {};
+    sys_put_be16(1, &packet[QUESTION_COUNT_OFFSET]);
+    sys_put_be16(1, &packet[AUTHORITY_COUNT_OFFSET]);
+
+    // Ask for all records belonging to opendeck.local and request a direct reply.
+    size_t pos = HEADER;
+    for (const auto label : { HOSTNAME_PREFIX, LOCAL_DOMAIN })
+    {
+        packet[pos++] = static_cast<uint8_t>(label.size());
+        std::copy(label.begin(), label.end(), &packet[pos]);
+        pos += label.size();
+    }
+    packet[pos++] = 0;
+
+    const auto append_u16 = [&](uint16_t value)
+    {
+        sys_put_be16(value, &packet[pos]);
+        pos += sizeof(value);
+    };
+    append_u16(DNS_QUERY_TYPE_ANY);
+    append_u16(INTERNET_CLASS | UNICAST_RESPONSE);
+
+    // Other boards probing at the same time compare proposed addresses.
+    // The record refers back to the name immediately after the DNS header.
+    append_u16(NAME_POINTER | HEADER);
+    append_u16(DNS_QUERY_TYPE_A);
+    append_u16(INTERNET_CLASS);
+    sys_put_be32(CONFIG_MDNS_RESPONDER_TTL, &packet[pos]);
+    pos += sizeof(uint32_t);
+    append_u16(local.size());
+    std::copy(local.begin(), local.end(), &packet[pos]);
+    return packet;
+}
 
 bool alias::is_lookup(Packet packet)
 {

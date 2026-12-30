@@ -6,11 +6,27 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
 namespace opendeck::firmware::protocol::mdns::alias
 {
+    /** @brief DNS header (12 bytes), opendeck.local question (20 bytes) and proposed IPv4 record (16 bytes). */
+    constexpr inline size_t PROBE_SIZE = 48;
+
+    /** @brief Complete mDNS probe ready for transmission. */
+    using Probe = std::array<uint8_t, PROBE_SIZE>;
+
+    /**
+     * @brief Builds an ownership probe for `opendeck.local` without sending it.
+     *
+     * @param local This board's IPv4 address in network byte order.
+     *
+     * @return mDNS question containing the proposed address in its authority section.
+     */
+    Probe make_probe(std::array<uint8_t, 4> local);
+
     /**
      * @brief Checks whether a client is looking up the shared hostname.
      *

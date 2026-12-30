@@ -7,7 +7,9 @@
 #include "firmware/src/protocol/mdns/packet/alias.h"
 
 #include <zephyr/net/dns_resolve.h>
+#include <zephyr/sys/byteorder.h>
 
+#include <algorithm>
 #include <vector>
 
 using namespace opendeck::firmware::protocol::mdns;
@@ -39,6 +41,22 @@ namespace
         // clang-format on
     }
 }    // namespace
+
+TEST(MdnsAlias, ProbesForAllRecordsAndProposesLocalAddress)
+{
+    auto expected = lookup(DNS_QUERY_TYPE_ANY);
+    expected[9]   = 1;       // One authority record.
+    expected[30]  = 0x80;    // Request a unicast response.
+
+    // The A record points to opendeck.local at byte 12 and proposes 192.168.1.1.
+    expected.insert(expected.end(), { 0xc0, 12, 0, DNS_QUERY_TYPE_A, 0, 1, 0, 0, 0, 0, 0, 4, 192, 168, 1, 1 });
+    sys_put_be32(CONFIG_MDNS_RESPONDER_TTL, &expected[38]);
+
+    const auto probe = alias::make_probe(LOCAL);
+    EXPECT_TRUE(std::equal(probe.begin(), probe.end(), expected.begin(), expected.end()));
+    EXPECT_FALSE(alias::is_lookup(probe));
+    EXPECT_FALSE(alias::has_other_owner(probe, { 192, 168, 1, 2 }));
+}
 
 TEST(MdnsAlias, RecognizesAddressLookups)
 {
