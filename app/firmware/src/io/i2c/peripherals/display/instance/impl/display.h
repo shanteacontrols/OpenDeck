@@ -112,9 +112,7 @@ namespace opendeck::firmware::io::i2c::display
              *
              * @param display Owning display instance used for rendering.
              */
-            explicit Elements(Display& display)
-                : _display(display)
-            {}
+            explicit Elements(Display& display);
 
             /**
              * @brief Container type used to store pointers to display text controls.
@@ -158,48 +156,6 @@ namespace opendeck::firmware::io::i2c::display
 
                 private:
                 bool _use_alternate_note = false;
-            };
-
-            /**
-             * @brief Displays the most recent incoming MIDI message type.
-             */
-            class MessageTypeIn : public DisplayElement<MESSAGE_TEXT_LENGTH, 0, 1, true>
-            {
-                public:
-                explicit MessageTypeIn(Display& display);
-            };
-
-            /**
-             * @brief Displays the most recent incoming MIDI message value.
-             */
-            class MessageValueIn : public DisplayElement<MESSAGE_TEXT_LENGTH, 1, 0, true>
-            {
-                public:
-                MessageValueIn(Display& display, MIDIUpdater& midi_updater);
-
-                private:
-                MIDIUpdater& _midi_updater;
-            };
-
-            /**
-             * @brief Displays the most recent outgoing MIDI message type.
-             */
-            class MessageTypeOut : public DisplayElement<MESSAGE_TEXT_LENGTH, 2, 1, true>
-            {
-                public:
-                explicit MessageTypeOut(Display& display);
-            };
-
-            /**
-             * @brief Displays the most recent outgoing MIDI message value.
-             */
-            class MessageValueOut : public DisplayElement<MESSAGE_TEXT_LENGTH, 3, 0, true>
-            {
-                public:
-                MessageValueOut(Display& display, MIDIUpdater& midi_updater);
-
-                private:
-                MIDIUpdater& _midi_updater;
             };
 
             /**
@@ -282,18 +238,18 @@ namespace opendeck::firmware::io::i2c::display
             void set_preset(uint8_t preset);
 
             private:
-            Display&            _display;
-            MIDIUpdater         _midi_updater;
-            MessageTypeIn       _message_type_in   = MessageTypeIn(_display);
-            MessageValueIn      _message_value_in  = MessageValueIn(_display, _midi_updater);
-            MessageTypeOut      _message_type_out  = MessageTypeOut(_display);
-            MessageValueOut     _message_value_out = MessageValueOut(_display, _midi_updater);
-            Preset              _preset            = Preset(_display);
-            InMessageIndicator  _in_message_indicator;
-            OutMessageIndicator _out_message_indicator;
-            uint32_t            _last_refresh_time      = 0;
-            uint32_t            _message_retention_time = 0;
-            ElementsVec         _elements               = {
+            Display&                                        _display;
+            MIDIUpdater                                     _midi_updater;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 0, 1, true> _message_type_in;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 1, 0, true> _message_value_in;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 2, 1, true> _message_type_out;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 3, 0, true> _message_value_out;
+            Preset                                          _preset = Preset(_display);
+            InMessageIndicator                              _in_message_indicator;
+            OutMessageIndicator                             _out_message_indicator;
+            uint32_t                                        _last_refresh_time      = 0;
+            uint32_t                                        _message_retention_time = 0;
+            ElementsVec                                     _elements               = {
                 &_message_type_in,
                 &_message_value_in,
                 &_message_type_out,
