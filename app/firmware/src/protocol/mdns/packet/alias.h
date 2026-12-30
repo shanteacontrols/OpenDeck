@@ -9,9 +9,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace opendeck::firmware::protocol::mdns::alias
 {
+    /** @brief Shared hostname, including the local domain. */
+    constexpr inline std::string_view HOSTNAME = "opendeck.local";
+
     /** @brief DNS header (12 bytes), opendeck.local question (20 bytes) and proposed IPv4 record (16 bytes). */
     constexpr inline size_t PROBE_SIZE = 48;
 

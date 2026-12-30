@@ -4,12 +4,14 @@
  */
 
 #include "firmware/src/protocol/mdns/instance/impl/mdns.h"
+#include "firmware/src/protocol/mdns/packet/alias.h"
 #include "common/src/protocols/websockets/shared/common.h"
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 
 #include <zephyr/logging/log.h>
 #include <zephyr/net/net_ip.h>
+#include <zephyr/random/random.h>
 
 #include <algorithm>
 
@@ -22,6 +24,11 @@ namespace
 
     /** @brief Time to accept answers after each query. */
     constexpr int WINDOW_MS = 1000;
+
+    // RFC 6762 sections 8.1 and 8.2.
+    constexpr uint8_t  PROBE_COUNT       = 3;
+    constexpr uint32_t PROBE_INTERVAL_MS = 250;
+    constexpr uint32_t PROBE_RETRY_MS    = 1000;
 }    // namespace
 
 Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
@@ -44,6 +51,14 @@ Mdns::Mdns(Hwa& hwa, Services& services, Database& database)
                              {
                                  return threads::SystemWorkqueue::handle();
                              })
+    , _probe_work([this]()
+                  {
+                      run_probe();
+                  },
+                  []()
+                  {
+                      return threads::SystemWorkqueue::handle();
+                  })
 {
     ConfigHandler.register_config(
         // read
@@ -124,7 +139,8 @@ bool Mdns::deinit()
         _enabled = false;
         reset_discovery();
     }
-    // Unregistering waits for any running packet callback, which takes this mutex.
+    // Both operations can wait for callbacks that take the discovery mutex.
+    _probe_work.cancel();
     _hwa.register_packet_callback({});
     return true;
 }
@@ -195,6 +211,7 @@ void Mdns::publish_network_identity(const opendeck::common::protocols::mdns::Net
 
 void Mdns::reset_discovery()
 {
+    _probe_due.reset();
     _reply_deadline = 0;
     _name[0]        = 0;
     _peers.expire(INT64_MAX);
@@ -249,14 +266,83 @@ size_t Mdns::discover(std::span<Peer> output)
 void Mdns::handle_packet(std::span<const uint8_t> packet)
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
-    const auto                    now = k_uptime_get();
+    if (!_name[0])
+    {
+        return;
+    }
+
+    handle_alias_packet(packet);
 
     // Zephyr forwards mDNS questions and answers even when discovery is idle.
     // Only accept peer replies within one second of our last successful query.
+    const auto now = k_uptime_get();
     if (now < _reply_deadline)
     {
         _peers.receive(packet, _name.data(), _local, now);
     }
+}
+
+void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
+{
+    if (!_probe_due)
+    {
+        // A custom hostname of "opendeck" already makes Zephyr answer for this name.
+        if (alias::is_lookup(packet) && std::string_view(_name.data()) != alias::HOSTNAME)
+        {
+            _probes_sent = 0;
+            schedule_probe(sys_rand32_get() % (PROBE_INTERVAL_MS + 1));
+        }
+        return;
+    }
+
+    // Repeated lookups must not restart a sequence already in progress.
+    if (alias::has_other_owner(packet, _local))
+    {
+        _probe_due.reset();
+    }
+    else if (_probes_sent && alias::should_defer(packet, _local))
+    {
+        // Give the other board a second to finish. If it disappears before
+        // announcing the name, start again with a full set of probes.
+        _probes_sent = 0;
+        schedule_probe(PROBE_RETRY_MS);
+    }
+}
+
+void Mdns::schedule_probe(uint32_t delay_ms)
+{
+    _probe_due = k_uptime_get() + delay_ms;
+    if (!_probe_work.reschedule(delay_ms))
+    {
+        _probe_due.reset();
+    }
+}
+
+void Mdns::run_probe()
+{
+    zlibs::utils::misc::LockGuard guard(_discovery_mutex);
+
+    // Work may already be queued when a reply cancels the attempt or a
+    // competing probe moves the deadline. Ignore that earlier wakeup.
+    if (!_probe_due || k_uptime_get() < *_probe_due)
+    {
+        return;
+    }
+
+    // Leave one full response interval after the third successful send.
+    if (_probes_sent == PROBE_COUNT)
+    {
+        _probe_due.reset();
+        return;
+    }
+
+    if (!_hwa.probe(_local))
+    {
+        _probe_due.reset();
+        return;
+    }
+    ++_probes_sent;
+    schedule_probe(PROBE_INTERVAL_MS);
 }
 
 void Mdns::schedule_network_identity_publish()

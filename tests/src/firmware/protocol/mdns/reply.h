@@ -5,11 +5,36 @@
 
 #pragma once
 
+#include <zephyr/net/dns_resolve.h>
+
 #include <cstdint>
 #include <vector>
 
 namespace mdns_test
 {
+    inline std::vector<uint8_t> lookup(uint8_t type = DNS_QUERY_TYPE_A)
+    {
+        // clang-format off
+        return {
+            0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+            8, 'o','p','e','n','d','e','c','k', 5, 'l','o','c','a','l', 0,
+            0, type, 0, 1,
+        };
+        // clang-format on
+    }
+
+    inline std::vector<uint8_t> announcement()
+    {
+        // One A record for opendeck.local with a three-second lifetime.
+        // clang-format off
+        return {
+            0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+            8, 'o','p','e','n','d','e','c','k', 5, 'l','o','c','a','l', 0,
+            0, DNS_QUERY_TYPE_A, 0x80, 1, 0, 0, 0, 3, 0, 4, 192, 168, 1, 2,
+        };
+        // clang-format on
+    }
+
     // One question at offset 12. Records share its service and local suffixes.
     inline std::vector<uint8_t> response(uint8_t host = 'a', uint8_t address = 2, uint8_t ttl = 10)
     {

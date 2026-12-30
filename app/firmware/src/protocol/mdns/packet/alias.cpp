@@ -17,14 +17,15 @@ using namespace opendeck::firmware::protocol::mdns::internal;
 
 namespace
 {
-    constexpr std::string_view HOSTNAME                = "opendeck.local";
-    constexpr size_t           FLAGS_OFFSET            = 2;
-    constexpr size_t           QUESTION_COUNT_OFFSET   = 4;
-    constexpr size_t           ANSWER_COUNT_OFFSET     = 6;
-    constexpr size_t           AUTHORITY_COUNT_OFFSET  = 8;
-    constexpr size_t           ADDITIONAL_COUNT_OFFSET = 10;
-    constexpr uint8_t          LOOPBACK_PREFIX         = 127;
-    constexpr uint8_t          MULTICAST_PREFIX        = 224;
+    using alias::HOSTNAME;
+
+    constexpr size_t  FLAGS_OFFSET            = 2;
+    constexpr size_t  QUESTION_COUNT_OFFSET   = 4;
+    constexpr size_t  ANSWER_COUNT_OFFSET     = 6;
+    constexpr size_t  AUTHORITY_COUNT_OFFSET  = 8;
+    constexpr size_t  ADDITIONAL_COUNT_OFFSET = 10;
+    constexpr uint8_t LOOPBACK_PREFIX         = 127;
+    constexpr uint8_t MULTICAST_PREFIX        = 224;
 
     enum class Query
     {

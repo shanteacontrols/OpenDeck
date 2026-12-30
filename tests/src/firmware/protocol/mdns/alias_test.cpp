@@ -4,6 +4,7 @@
  */
 
 #include "tests/shared/common.h"
+#include "reply.h"
 #include "firmware/src/protocol/mdns/packet/alias.h"
 
 #include <zephyr/net/dns_resolve.h>
@@ -18,28 +19,8 @@ namespace
 {
     constexpr std::array<uint8_t, 4> LOCAL = { 192, 168, 1, 1 };
 
-    std::vector<uint8_t> lookup(uint8_t type = DNS_QUERY_TYPE_A)
-    {
-        // clang-format off
-        return {
-            0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-            8, 'o','p','e','n','d','e','c','k', 5, 'l','o','c','a','l', 0,
-            0, type, 0, 1,
-        };
-        // clang-format on
-    }
-
-    std::vector<uint8_t> announcement()
-    {
-        // One A record for opendeck.local with a three-second lifetime.
-        // clang-format off
-        return {
-            0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0,
-            8, 'o','p','e','n','d','e','c','k', 5, 'l','o','c','a','l', 0,
-            0, DNS_QUERY_TYPE_A, 0x80, 1, 0, 0, 0, 3, 0, 4, 192, 168, 1, 2,
-        };
-        // clang-format on
-    }
+    using mdns_test::announcement;
+    using mdns_test::lookup;
 }    // namespace
 
 TEST(MdnsAlias, ProbesForAllRecordsAndProposesLocalAddress)

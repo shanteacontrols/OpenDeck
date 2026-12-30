@@ -44,7 +44,7 @@ namespace opendeck::firmware::protocol::mdns
         bool init() override;
 
         /**
-         * @brief Stops peer discovery and leaves Zephyr's mDNS responder running.
+         * @brief Stops probing and peer discovery and leaves Zephyr's mDNS responder running.
          *
          * @return Always `true`.
          */
@@ -76,6 +76,11 @@ namespace opendeck::firmware::protocol::mdns
         bool                                                                   _enabled        = false;
         int64_t                                                                _reply_deadline = 0;
 
+        // An empty deadline means there is no ownership attempt in progress.
+        std::optional<int64_t>             _probe_due   = {};
+        uint8_t                            _probes_sent = 0;
+        zlibs::utils::misc::KworkDelayable _probe_work;
+
         /**
          * @brief Stops discovery and clears the peer table while the caller holds the discovery lock.
          */
@@ -88,8 +93,21 @@ namespace opendeck::firmware::protocol::mdns
          */
         void update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity);
 
-        /** @brief Receives mDNS packets and accepts peer answers only during the current reply window. */
+        /** @brief Handles alias traffic independently of the peer discovery reply window. */
         void handle_packet(std::span<const uint8_t> packet);
+
+        /** @brief Starts, stops or postpones probing while the caller holds the discovery lock. */
+        void handle_alias_packet(std::span<const uint8_t> packet);
+
+        /**
+         * @brief Schedules the next probe or the end of the final response window.
+         *
+         * @param delay_ms Delay in milliseconds before the next step.
+         */
+        void schedule_probe(uint32_t delay_ms);
+
+        /** @brief Sends at most one probe and returns without waiting for replies. */
+        void run_probe();
 
         /**
          * @brief Builds the hostname used by mDNS.

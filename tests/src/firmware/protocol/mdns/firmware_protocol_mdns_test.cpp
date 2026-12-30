@@ -9,6 +9,7 @@
 #include "tests/shared/helpers/misc.h"
 
 #include "firmware/src/protocol/mdns/builder/builder.h"
+#include "firmware/src/protocol/mdns/packet/alias.h"
 #include "firmware/src/protocol/mdns/http/devices.h"
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
@@ -117,6 +118,16 @@ namespace
                 {
                     return collector.signals().size() == count;
                 }));
+        }
+
+        bool wait_for_probes(size_t count, int32_t timeout_ms = 500)
+        {
+            return tests::wait_until(
+                [this, count]()
+                {
+                    return _hwa.probes.load() == count;
+                },
+                timeout_ms);
         }
 
         tests::NoOpDatabaseHandlers   _handlers;
@@ -245,6 +256,100 @@ TEST_F(MdnsTest, FailsWhenOscServiceCannotBeAdvertised)
     EXPECT_FALSE(_mdns.init());
     EXPECT_FALSE(_hwa.packet_callback);
     EXPECT_EQ(_hwa.queries.load(), 0U);
+}
+
+TEST_F(MdnsTest, RepeatedAliasLookupsShareThreeSpacedProbes)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(1));
+    EXPECT_EQ(_hwa.proposed_address.load(), (protocol::mdns::Peers::Address{ 192, 168, 1, 112 }));
+    _hwa.deliver(mdns_test::lookup());
+    const auto first = k_uptime_get();
+    ASSERT_TRUE(wait_for_probes(3, 800));
+    // Allow one 20 ms polling interval when measuring from the first observed send.
+    EXPECT_GE(k_uptime_get() - first, 480);
+    _hwa.deliver(mdns_test::lookup());
+    k_sleep(K_MSEC(600));
+    EXPECT_EQ(_hwa.probes.load(), 3U);
+    EXPECT_EQ(_hwa.queries.load(), 0U);
+}
+
+TEST_F(MdnsTest, AliasReplyStopsPendingProbes)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(1));
+    _hwa.deliver(mdns_test::announcement());
+    k_sleep(K_MSEC(400));
+    EXPECT_EQ(_hwa.probes.load(), 1U);
+}
+
+TEST_F(MdnsTest, LosingATieDelaysRetryAndRestartsAllThreeProbes)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(1));
+    _hwa.deliver(protocol::mdns::alias::make_probe({ 192, 168, 1, 113 }));
+    _hwa.deliver(mdns_test::lookup());
+    k_sleep(K_MSEC(900));
+    EXPECT_EQ(_hwa.probes.load(), 1U);
+    ASSERT_TRUE(wait_for_probes(4, 900));
+}
+
+TEST_F(MdnsTest, AddressChangeAndDeinitDiscardPendingProbes)
+{
+    NetworkIdentityCollector collector;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(1));
+    _hwa.ip_address_value = "192.168.1.113";
+    _hwa.trigger_ip_change();
+    wait_for_signals(collector, 2);
+    k_sleep(K_MSEC(400));
+    EXPECT_EQ(_hwa.probes.load(), 1U);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(2));
+    EXPECT_EQ(_hwa.proposed_address.load().back(), 113);
+    ASSERT_TRUE(_mdns.deinit());
+    k_sleep(K_MSEC(400));
+    EXPECT_EQ(_hwa.probes.load(), 2U);
+}
+
+TEST_F(MdnsTest, FailedProbeStopsTheAttempt)
+{
+    NetworkIdentityCollector collector;
+    _hwa.probe_result = false;
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    _hwa.deliver(mdns_test::lookup());
+    ASSERT_TRUE(wait_for_probes(1));
+    k_sleep(K_MSEC(400));
+    EXPECT_EQ(_hwa.probes.load(), 1U);
+}
+
+TEST_F(MdnsTest, SkipsProbingWhenCustomHostnameAlreadyMatches)
+{
+    NetworkIdentityCollector collector;
+    set_custom_hostname("OpenDeck");
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+    _hwa.deliver(mdns_test::lookup());
+    k_sleep(K_MSEC(400));
+    EXPECT_EQ(_hwa.probes.load(), 0U);
 }
 
 TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
