@@ -1,0 +1,27 @@
+diff --git a/subsys/net/lib/dns/Kconfig b/subsys/net/lib/dns/Kconfig
+--- a/subsys/net/lib/dns/Kconfig
++++ b/subsys/net/lib/dns/Kconfig
+@@ -77,10 +77,2 @@ config DNS_RESOLVER_AI_MAX_ENTRIES
+
+-config DNS_RESOLVER_MAX_ANSWER_SIZE
+-	int "Max length of a DNS answer"
+-	range 1 $(UINT16_MAX)
+-	default 512
+-	help
+-	  Max length of the returned DNS answer we can process.
+-	  Recommended value by RFC 1035 is 512 bytes.
+-
+ config DNS_RESOLVER_MAX_QUERY_LEN
+@@ -560,3 +552,12 @@ config DNS_SOCKET_DISPATCHER
+ if DNS_SOCKET_DISPATCHER
+
++config DNS_RESOLVER_MAX_ANSWER_SIZE
++	int "Max length of a DNS answer"
++	range 1 $(UINT16_MAX)
++	default 512
++	help
++	  Max length of the returned DNS answer we can process.
++	  The dispatcher also receives mDNS packets when the DNS resolver
++	  is disabled. Recommended value by RFC 1035 is 512 bytes.
++
+ config DNS_RESOLVER_ADDITIONAL_BUF_CTR
