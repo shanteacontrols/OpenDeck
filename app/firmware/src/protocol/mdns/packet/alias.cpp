@@ -25,6 +25,66 @@ namespace
     constexpr size_t           ADDITIONAL_COUNT_OFFSET = 10;
     constexpr uint8_t          LOOPBACK_PREFIX         = 127;
     constexpr uint8_t          MULTICAST_PREFIX        = 224;
+
+    enum class Query
+    {
+        Lookup,
+        Probe
+    };
+
+    /** @brief Checks the query and advances pos past all questions to the first record. */
+    bool read_query(Packet packet, Query expected, size_t& pos)
+    {
+        if (packet.size() < HEADER || (sys_get_be16(&packet[FLAGS_OFFSET]) & (RESPONSE | OPCODE_TRUNCATION_RCODE)) != 0)
+        {
+            return false;
+        }
+
+        // A board probing for ownership also asks about opendeck.local, but
+        // includes its proposed address in the authority section.
+        const auto query = sys_get_be16(&packet[AUTHORITY_COUNT_OFFSET]) ? Query::Probe : Query::Lookup;
+        if (query != expected)
+        {
+            return false;
+        }
+
+        // A single packet can ask about several names. Check the entire
+        // question section so a malformed question invalidates the query.
+        const auto count = sys_get_be16(&packet[QUESTION_COUNT_OFFSET]);
+        bool       found = false;
+        Name       name;
+        for (size_t i = 0; i < count; ++i)
+        {
+            if (!name.read(packet, pos) || pos + QUESTION_FIELDS_SIZE > packet.size())
+            {
+                return false;
+            }
+
+            const auto type        = sys_get_be16(&packet[pos]);
+            const auto query_class = sys_get_be16(&packet[pos + 2]) & CLASS_MASK;
+            pos += QUESTION_FIELDS_SIZE;
+
+            // An IPv6-only question cannot compete with our proposed IPv4 address.
+            const bool asks_for_ipv4 = type == DNS_QUERY_TYPE_A || type == DNS_QUERY_TYPE_ANY;
+            if (query_class == INTERNET_CLASS && name.view() == HOSTNAME &&
+                (asks_for_ipv4 || (query == Query::Lookup && type == DNS_QUERY_TYPE_AAAA)))
+            {
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    /** @brief Checks for a live IPv4 address belonging to the shared hostname. */
+    bool is_alias_address(Packet packet, const Name& name, const Record& record)
+    {
+        if (name.view() != HOSTNAME || record.type != DNS_QUERY_TYPE_A || !record.ttl || record.end - record.data != sizeof(uint32_t))
+        {
+            return false;
+        }
+        const auto prefix = packet[record.data];
+        return prefix && prefix != LOOPBACK_PREFIX && prefix < MULTICAST_PREFIX;
+    }
 }    // namespace
 
 alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
@@ -76,42 +136,52 @@ alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
 
 bool alias::is_lookup(Packet packet)
 {
-    if (packet.size() < HEADER || (sys_get_be16(&packet[FLAGS_OFFSET]) & (RESPONSE | OPCODE_TRUNCATION_RCODE)) != 0)
+    size_t pos = HEADER;
+    return read_query(packet, Query::Lookup, pos);
+}
+
+bool alias::should_defer(Packet packet, std::array<uint8_t, 4> local)
+{
+    size_t pos = HEADER;
+    if (!read_query(packet, Query::Probe, pos))
     {
         return false;
     }
 
-    // A board probing for ownership also asks about opendeck.local, but
-    // includes its proposed address in the authority section.
-    if (sys_get_be16(&packet[AUTHORITY_COUNT_OFFSET]) != 0)
-    {
-        return false;
-    }
-
-    // A single packet can ask about several names. Check the entire
-    // question section so a malformed question invalidates the lookup.
-    const auto count = sys_get_be16(&packet[QUESTION_COUNT_OFFSET]);
-    size_t     pos   = HEADER;
-    bool       found = false;
-    Name       name;
+    // Only the authority section contains proposed addresses. Skip any
+    // cached answers before it and ignore additional records after it.
+    const size_t answers       = sys_get_be16(&packet[ANSWER_COUNT_OFFSET]);
+    const size_t authority_end = answers + sys_get_be16(&packet[AUTHORITY_COUNT_OFFSET]);
+    const size_t count         = authority_end + sys_get_be16(&packet[ADDITIONAL_COUNT_OFFSET]);
+    const auto   ours          = sys_get_be32(local.data());
+    bool         defer         = false;
+    Name         name;
     for (size_t i = 0; i < count; ++i)
     {
-        if (!name.read(packet, pos) || pos + QUESTION_FIELDS_SIZE > packet.size())
+        Record record = {};
+        if (!record.read(packet, name, pos))
         {
             return false;
         }
-
-        const auto type        = sys_get_be16(&packet[pos]);
-        const auto query_class = sys_get_be16(&packet[pos + 2]) & CLASS_MASK;
-        pos += QUESTION_FIELDS_SIZE;
-
-        if (query_class == INTERNET_CLASS && name.view() == HOSTNAME &&
-            (type == DNS_QUERY_TYPE_A || type == DNS_QUERY_TYPE_AAAA || type == DNS_QUERY_TYPE_ANY))
+        if (i < answers || i >= authority_end || !is_alias_address(packet, name, record))
         {
-            found = true;
+            continue;
+        }
+
+        // RFC 6762 section 8.2 compares the addresses in network byte order.
+        // We propose one address, so the lowest competing address is compared
+        // with ours first. An echo of our own probe is a tie.
+        const auto proposed = sys_get_be32(&packet[record.data]);
+        if (proposed < ours)
+        {
+            return false;
+        }
+        if (proposed > ours)
+        {
+            defer = true;
         }
     }
-    return found;
+    return defer;
 }
 
 bool alias::has_other_owner(Packet packet, std::array<uint8_t, 4> local)
@@ -155,13 +225,7 @@ bool alias::has_other_owner(Packet packet, std::array<uint8_t, 4> local)
 
         // A zero TTL withdraws the address. We can also receive our own
         // multicast announcement, which must not make us give up the name.
-        if (name.view() != HOSTNAME || record.type != DNS_QUERY_TYPE_A || !record.ttl || record.end - record.data != local.size())
-        {
-            continue;
-        }
-        const auto* address = &packet[record.data];
-        if (address[0] && address[0] != LOOPBACK_PREFIX && address[0] < MULTICAST_PREFIX &&
-            !std::equal(local.begin(), local.end(), address))
+        if (is_alias_address(packet, name, record) && !std::equal(local.begin(), local.end(), &packet[record.data]))
         {
             found = true;
         }

@@ -37,6 +37,16 @@ namespace opendeck::firmware::protocol::mdns::alias
     bool is_lookup(std::span<const uint8_t> packet);
 
     /**
+     * @brief Compares a competing probe with this board's proposal for `opendeck.local`.
+     *
+     * @param packet Raw mDNS datagram received while probing.
+     * @param local This board's proposed IPv4 address in network byte order.
+     *
+     * @return `true` if the other proposal wins and this board should wait before retrying.
+     */
+    bool should_defer(std::span<const uint8_t> packet, std::array<uint8_t, 4> local);
+
+    /**
      * @brief Checks whether a reply advertises another device's IPv4 address for `opendeck.local`.
      *
      * @param packet Raw mDNS datagram.

@@ -58,6 +58,55 @@ TEST(MdnsAlias, ProbesForAllRecordsAndProposesLocalAddress)
     EXPECT_FALSE(alias::has_other_owner(probe, { 192, 168, 1, 2 }));
 }
 
+TEST(MdnsAlias, OnlyTheBoardWithTheLowerAddressDefers)
+{
+    // The third byte decides the tie even though the last byte is smaller.
+    constexpr std::array<uint8_t, 4> LOWER  = { 169, 254, 99, 200 };
+    constexpr std::array<uint8_t, 4> HIGHER = { 169, 254, 200, 50 };
+    EXPECT_TRUE(alias::should_defer(alias::make_probe(HIGHER), LOWER));
+    EXPECT_FALSE(alias::should_defer(alias::make_probe(LOWER), HIGHER));
+    EXPECT_FALSE(alias::should_defer(alias::make_probe(LOCAL), LOCAL));
+}
+
+TEST(MdnsAlias, OnlyCompetingIPv4ProbesCanWinATie)
+{
+    EXPECT_FALSE(alias::should_defer(lookup(DNS_QUERY_TYPE_ANY), LOCAL));
+    EXPECT_FALSE(alias::should_defer(announcement(), LOCAL));
+
+    auto packet = alias::make_probe({ 192, 168, 1, 2 });
+    for (size_t size = 0; size < packet.size(); ++size)
+    {
+        EXPECT_FALSE(alias::should_defer(std::span(packet).first(size), LOCAL));
+    }
+    packet[13] = 'x';    // Different hostname.
+    EXPECT_FALSE(alias::should_defer(packet, LOCAL));
+    packet[13] = 'o';
+    packet[29] = DNS_QUERY_TYPE_AAAA;
+    EXPECT_FALSE(alias::should_defer(packet, LOCAL));
+    packet[29] = DNS_QUERY_TYPE_A;
+    EXPECT_TRUE(alias::should_defer(packet, LOCAL));
+    packet[35] = DNS_QUERY_TYPE_TXT;
+    EXPECT_FALSE(alias::should_defer(packet, LOCAL));
+}
+
+TEST(MdnsAlias, ComparesOnlyAddressesInTheAuthoritySection)
+{
+    const auto                       higher = alias::make_probe({ 192, 168, 1, 3 });
+    const auto                       lower  = alias::make_probe({ 192, 168, 1, 1 });
+    constexpr std::array<uint8_t, 4> OURS   = { 192, 168, 1, 2 };
+    std::vector<uint8_t>             packet(higher.begin(), higher.end());
+    packet.insert(packet.end(), lower.begin() + 32, lower.end());
+
+    packet[7] = 1;    // The higher address is a cached answer.
+    EXPECT_FALSE(alias::should_defer(packet, OURS));
+    packet[7]  = 0;
+    packet[11] = 1;    // The lower address is an additional record.
+    EXPECT_TRUE(alias::should_defer(packet, OURS));
+    packet[11] = 0;
+    packet[9]  = 2;    // Both proposed. Compare the lower address first.
+    EXPECT_FALSE(alias::should_defer(packet, OURS));
+}
+
 TEST(MdnsAlias, RecognizesAddressLookups)
 {
     EXPECT_TRUE(alias::is_lookup(lookup()));
