@@ -58,6 +58,15 @@ Display::Elements::Elements(Display& display)
                 break;
             }
         });
+
+    signaling::subscribe<signaling::SystemSignal>(
+        [this](const signaling::SystemSignal& event)
+        {
+            if (_display._initialized && event.system_event == signaling::SystemEvent::PresetChanged)
+            {
+                set_preset(event.value + 1);
+            }
+        });
 }
 
 void Display::Elements::update()
@@ -136,7 +145,7 @@ void Display::Elements::use_alternate_note(bool state)
 
 void Display::Elements::set_preset(uint8_t preset)
 {
-    _preset.set_preset(preset);
+    _preset.set_text("P%d", preset);
 }
 
 void Display::Elements::MIDIUpdater::use_alternate_note(bool state)

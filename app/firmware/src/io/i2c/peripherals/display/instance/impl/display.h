@@ -159,35 +159,6 @@ namespace opendeck::firmware::io::i2c::display
             };
 
             /**
-             * @brief Displays the active preset number.
-             */
-            class Preset : public DisplayElement<PRESET_TEXT_LENGTH, 0, PRESET_COLUMN, false>
-            {
-                public:
-                explicit Preset(Display& display)
-                {
-                    opendeck::firmware::signaling::subscribe<opendeck::firmware::signaling::SystemSignal>(
-                        [this, &display](const opendeck::firmware::signaling::SystemSignal& event)
-                        {
-                            if (display._initialized && event.system_event == opendeck::firmware::signaling::SystemEvent::PresetChanged)
-                            {
-                                set_preset(event.value + 1);
-                            }
-                        });
-                }
-
-                /**
-                 * @brief Updates the displayed preset number.
-                 *
-                 * @param preset One-based preset number to display.
-                 */
-                void set_preset(uint8_t preset)
-                {
-                    set_text("P%d", preset);
-                }
-            };
-
-            /**
              * @brief Displays the incoming-MIDI activity marker.
              */
             class InMessageIndicator : public DisplayElement<INDICATOR_TEXT_LENGTH, 0, 0, false>
@@ -238,18 +209,18 @@ namespace opendeck::firmware::io::i2c::display
             void set_preset(uint8_t preset);
 
             private:
-            Display&                                        _display;
-            MIDIUpdater                                     _midi_updater;
-            DisplayElement<MESSAGE_TEXT_LENGTH, 0, 1, true> _message_type_in;
-            DisplayElement<MESSAGE_TEXT_LENGTH, 1, 0, true> _message_value_in;
-            DisplayElement<MESSAGE_TEXT_LENGTH, 2, 1, true> _message_type_out;
-            DisplayElement<MESSAGE_TEXT_LENGTH, 3, 0, true> _message_value_out;
-            Preset                                          _preset = Preset(_display);
-            InMessageIndicator                              _in_message_indicator;
-            OutMessageIndicator                             _out_message_indicator;
-            uint32_t                                        _last_refresh_time      = 0;
-            uint32_t                                        _message_retention_time = 0;
-            ElementsVec                                     _elements               = {
+            Display&                                                    _display;
+            MIDIUpdater                                                 _midi_updater;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 0, 1, true>             _message_type_in;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 1, 0, true>             _message_value_in;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 2, 1, true>             _message_type_out;
+            DisplayElement<MESSAGE_TEXT_LENGTH, 3, 0, true>             _message_value_out;
+            DisplayElement<PRESET_TEXT_LENGTH, 0, PRESET_COLUMN, false> _preset;
+            InMessageIndicator                                          _in_message_indicator;
+            OutMessageIndicator                                         _out_message_indicator;
+            uint32_t                                                    _last_refresh_time      = 0;
+            uint32_t                                                    _message_retention_time = 0;
+            ElementsVec                                                 _elements               = {
                 &_message_type_in,
                 &_message_value_in,
                 &_message_type_out,
