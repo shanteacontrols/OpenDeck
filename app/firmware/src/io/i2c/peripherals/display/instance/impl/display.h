@@ -195,7 +195,7 @@ namespace opendeck::firmware::io::i2c::display
                 public:
                 InMessageIndicator()
                 {
-                    set_text("%s", Strings::IN_EVENT_STRING);
+                    set_text(Strings::IN_EVENT_STRING);
                 }
             };
 
@@ -207,7 +207,7 @@ namespace opendeck::firmware::io::i2c::display
                 public:
                 OutMessageIndicator()
                 {
-                    set_text("%s", Strings::OUT_EVENT_STRING);
+                    set_text(Strings::OUT_EVENT_STRING);
                 }
             };
 

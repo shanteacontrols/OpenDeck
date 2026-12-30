@@ -96,20 +96,19 @@ namespace opendeck::firmware::io::i2c::display
         template<typename... Args>
         void set_text(const char* text, Args... args)
         {
-            static constexpr uint8_t TEXT_BUFFER_SIZE = 32;
-
-            char temp_buff[TEXT_BUFFER_SIZE] = {};
-
             if constexpr (sizeof...(args) == 0)
             {
-                [[maybe_unused]] auto ret = snprintf(temp_buff, sizeof(temp_buff), "%s", text);
+                set_text_raw(text);
             }
             else
             {
-                [[maybe_unused]] auto ret = snprintf(temp_buff, sizeof(temp_buff), text, args...);
-            }
+                static constexpr uint8_t TEXT_BUFFER_SIZE = 32;
 
-            set_text_raw(temp_buff);
+                char temp_buff[TEXT_BUFFER_SIZE] = {};
+
+                [[maybe_unused]] auto ret = snprintf(temp_buff, sizeof(temp_buff), text, args...);
+                set_text_raw(temp_buff);
+            }
         }
     };
 

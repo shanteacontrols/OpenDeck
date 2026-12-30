@@ -31,7 +31,7 @@ Display::Elements::Elements(Display& display)
                 return;
             }
 
-            _message_type_in.set_text("%s", Strings::midi_message(message.type));
+            _message_type_in.set_text(Strings::midi_message(message.type));
             _midi_updater.update_midi_value(_message_value_in, message.channel, message.data1, message.data2, message.type);
         });
 
@@ -49,7 +49,7 @@ Display::Elements::Elements(Display& display)
             case signaling::IoEventSource::Switch:
             case signaling::IoEventSource::Encoder:
             {
-                _message_type_out.set_text("%s", Strings::midi_message(signal.message));
+                _message_type_out.set_text(Strings::midi_message(signal.message));
                 _midi_updater.update_midi_value(_message_value_out, signal.channel, signal.index, signal.value, signal.message);
             }
             break;
