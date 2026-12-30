@@ -71,12 +71,13 @@ bool Display::init(size_t address_index)
 
     _initialized                = false;
     _reinit_requested           = false;
+    _transfer_failed            = false;
     _selected_i2c_address_index = address_index;
 
     const auto controller = static_cast<DisplayController>(_database.read(database::Config::Section::I2c::Display, Setting::Controller));
     const auto resolution = static_cast<DisplayResolution>(_database.read(database::Config::Section::I2c::Display, Setting::Resolution));
 
-    if (!init_u8x8(i2c_address(), controller, resolution))
+    if (!init_u8x8(i2c_address(), controller, resolution) || _transfer_failed)
     {
         return false;
     }
@@ -86,6 +87,10 @@ bool Display::init(size_t address_index)
     {
         display_welcome_message();
         u8x8_ClearDisplay(&_u8x8);
+        if (_transfer_failed)
+        {
+            return false;
+        }
     }
 
     _elements.reset();
@@ -142,7 +147,13 @@ bool Display::init_u8x8(uint8_t i2c_address, DisplayController controller, Displ
         break;
 
         case U8X8_MSG_BYTE_END_TRANSFER:
-            return self->_hwa.write(u8x8_GetI2CAddress(u8x8), std::span<const uint8_t>(self->_u8x8_buffer, self->_u8x8_counter));
+            // U8x8 does not propagate every write result to its caller.
+            if (!self->_hwa.write(u8x8_GetI2CAddress(u8x8), std::span<const uint8_t>(self->_u8x8_buffer, self->_u8x8_counter)))
+            {
+                self->_transfer_failed = true;
+                return 0;
+            }
+            return 1;
 
         default:
             return 0;
@@ -213,8 +224,7 @@ bool Display::update()
     }
 
     _elements.update();
-
-    return true;
+    return !_transfer_failed;
 }
 
 constexpr std::string_view Display::name() const

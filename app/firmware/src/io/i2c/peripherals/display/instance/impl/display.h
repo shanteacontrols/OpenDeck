@@ -49,7 +49,7 @@ namespace opendeck::firmware::io::i2c::display
         /**
          * @brief Applies pending controller or resolution changes before refreshing the display.
          *
-         * @return `true` when the display is initialized, otherwise `false`.
+         * @return `false` when inactive or a write fails, so the bus manager can probe again.
          */
         bool update() override;
 
@@ -218,6 +218,7 @@ namespace opendeck::firmware::io::i2c::display
         u8x8_t            _u8x8                          = {};
         std::atomic<bool> _initialized                   = false;
         std::atomic<bool> _reinit_requested              = false;
+        bool              _transfer_failed               = false;
         Elements          _elements                      = Elements(*this);
         uint8_t           _u8x8_buffer[U8X8_BUFFER_SIZE] = {};
         size_t            _u8x8_counter                  = 0;
