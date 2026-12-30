@@ -1,0 +1,239 @@
+diff --git a/include/zephyr/net/mdns_responder.h b/include/zephyr/net/mdns_responder.h
+--- a/include/zephyr/net/mdns_responder.h
++++ b/include/zephyr/net/mdns_responder.h
+@@ -25,2 +25,21 @@ extern "C" {
+
++#if defined(CONFIG_MDNS_RESPONDER_ALIAS) || defined(__DOXYGEN__)
++/**
++ * @brief Set an additional hostname for mDNS address queries.
++ *
++ * The responder copies the label and answers A and AAAA queries for both
++ * names. Reverse lookups and DNS-SD records keep their original names.
++ * The application is responsible for checking ownership of the alias.
++ * Changing it sends no probes, announcements or goodbye packets.
++ *
++ * @kconfig_dep{CONFIG_MDNS_RESPONDER_ALIAS}
++ *
++ * @param alias Single hostname label without the .local suffix, or NULL to remove it.
++ *
++ * @retval 0 on success.
++ * @retval -EINVAL for an invalid hostname label.
++ */
++int mdns_responder_set_alias(const char *alias);
++#endif
++
+ /**
+diff --git a/subsys/net/lib/dns/Kconfig b/subsys/net/lib/dns/Kconfig
+--- a/subsys/net/lib/dns/Kconfig
++++ b/subsys/net/lib/dns/Kconfig
+@@ -278,2 +278,9 @@ config MDNS_RESPONDER_TTL
+
++config MDNS_RESPONDER_ALIAS
++	bool "Additional mDNS hostname"
++	help
++	  Allow the application to set or remove one additional hostname at
++	  runtime with mdns_responder_set_alias(). The network hostname and
++	  DNS-SD advertisements remain unchanged.
++
+ config MDNS_RESPONDER_RATE_LIMIT_SIZE
+diff --git a/subsys/net/lib/dns/mdns_responder.c b/subsys/net/lib/dns/mdns_responder.c
+--- a/subsys/net/lib/dns/mdns_responder.c
++++ b/subsys/net/lib/dns/mdns_responder.c
+@@ -20,2 +20,3 @@ LOG_MODULE_REGISTER(net_mdns_responder, CONFIG_MDNS_RESPONDER_LOG_LEVEL);
+ #include <zephyr/init.h>
++#include <ctype.h>
+ #include <string.h>
+@@ -1239,2 +1240,53 @@ static bool is_own_reverse_name(const char *name, struct net_if *iface)
+
++#if defined(CONFIG_MDNS_RESPONDER_ALIAS)
++static struct k_spinlock alias_lock;
++static char hostname_alias[DNS_LABEL_MAX_SIZE + 1];
++
++int mdns_responder_set_alias(const char *alias)
++{
++	size_t len = 0;
++
++	if (alias == NULL) {
++		alias = "";
++	} else {
++		for (; alias[len] != '\0'; len++) {
++			if (len == DNS_LABEL_MAX_SIZE ||
++			    (!isalnum((unsigned char)alias[len]) && alias[len] != '-')) {
++				return -EINVAL;
++			}
++		}
++
++		if (len == 0 || alias[0] == '-' || alias[len - 1] == '-') {
++			return -EINVAL;
++		}
++	}
++
++	K_SPINLOCK(&alias_lock) {
++		memcpy(hostname_alias, alias, len + 1);
++	}
++
++	return 0;
++}
++#endif
++
++static bool matches_hostname(const char *name, size_t len)
++{
++	const char *hostname = net_hostname_get();
++	bool match = false;
++
++	if (strlen(hostname) == len && strncasecmp(name, hostname, len) == 0) {
++		return true;
++	}
++
++#if defined(CONFIG_MDNS_RESPONDER_ALIAS)
++	/* Only compare the label under the lock. The reply uses the queried name. */
++	K_SPINLOCK(&alias_lock) {
++		match = hostname_alias[0] != '\0' && strlen(hostname_alias) == len &&
++			strncasecmp(name, hostname_alias, len) == 0;
++	}
++#endif
++
++	return match;
++}
++
+ static int dns_read(int sock,
+@@ -1247,4 +1299,2 @@ static int dns_read(int sock,
+ 	/* Helper struct to track the dns msg received from the server */
+-	const char *hostname = net_hostname_get();
+-	int hostname_len = strlen(hostname);
+ 	int family = src_addr->sa_family;
+@@ -1318,17 +1368,9 @@ static int dns_read(int sock,
+
+-		/* Handle only .local queries */
++		/* Match the complete label before the .local suffix. */
+ 		lquery = strrchr(result->data, '.');
+-		if (lquery != NULL && memcmp(lquery, (const void *){".local"}, 7) == 0) {
+-			/* If the query matches to our hostname, then send reply.
+-			 * We skip the first dot, and make sure there is dot after
+-			 * matching hostname.
+-			 */
+-			if (strncasecmp(hostname, result->data, hostname_len) == 0 &&
+-			    (result->len) >= hostname_len &&
+-			    &result->data[hostname_len] == lquery &&
+-				qtype != DNS_RR_TYPE_PTR) {
+-
+-				NET_DBG("%s %s %s to our hostname %s%s", "mDNS",
+-					family == NET_AF_INET ? "IPv4" : "IPv6", "query", hostname,
+-					".local");
++		if (lquery != NULL && strcasecmp(lquery, ".local") == 0) {
++			if (qtype != DNS_RR_TYPE_PTR &&
++			    matches_hostname(result->data, lquery - result->data)) {
++				NET_DBG("mDNS %s query for %s",
++					family == NET_AF_INET ? "IPv4" : "IPv6", result->data);
+ 				send_response(sock, family, src_addr, addrlen, result, qtype,
+diff --git a/tests/net/lib/mdns_responder/src/main.c b/tests/net/lib/mdns_responder/src/main.c
+--- a/tests/net/lib/mdns_responder/src/main.c
++++ b/tests/net/lib/mdns_responder/src/main.c
+@@ -425,2 +425,6 @@ static void before(void *d)
+
++#if defined(CONFIG_MDNS_RESPONDER_ALIAS)
++	zassert_ok(mdns_responder_set_alias("alias"));
++#endif
++
+ 	/* Re-register every time: a test may unregister the records */
+@@ -826,3 +830,3 @@ static void validate_label(struct net_pkt *pkt, const char *label, bool last)
+
+-static void check_basic_query_resp(struct net_pkt *pkt)
++static void check_basic_query_resp(struct net_pkt *pkt, const char *hostname)
+ {
+@@ -842,3 +846,3 @@ static void check_basic_query_resp(struct net_pkt *pkt)
+
+-	validate_label(pkt, "zephyr", false);
++	validate_label(pkt, hostname, false);
+ 	validate_label(pkt, "local", true);
+@@ -889,3 +893,3 @@ ZTEST(test_mdns_responder, test_basic_query)
+
+-	check_basic_query_resp(response_pkts[0]);
++	check_basic_query_resp(response_pkts[0], "zephyr");
+ }
+@@ -1430,3 +1434,6 @@ static void check_basic_dns_sd_query_resp(struct net_pkt *pkt)
+ 	zassert_equal(net_ntohs(resp_record.type), DNS_RR_TYPE_SRV, "Invalid record type");
+-	zassert_ok(net_pkt_skip(pkt, net_ntohs(resp_record.rdlength)), "net_pkt skip failed");
++	/* The SRV target keeps its original hostname even when an alias is active. */
++	zassert_ok(net_pkt_skip(pkt, sizeof(struct dns_srv_rdata)));
++	validate_label(pkt, "zephyr", false);
++	zassert_ok(net_pkt_skip(pkt, DNS_POINTER_SIZE));
+
+@@ -2267,2 +2274,67 @@ static void send_name_query(const uint8_t *name, size_t name_len, uint16_t qtype
+
++#if defined(CONFIG_MDNS_RESPONDER_ALIAS)
++ZTEST(test_mdns_responder, test_hostname_alias)
++{
++	static const uint8_t alias[] = "\005Alias\005local";
++	static const uint8_t other[] = "\006alias2\005local";
++	char label[] = "alias2";
++
++	send_name_query(alias, sizeof(alias), DNS_RR_TYPE_AAAA);
++	zassert_ok(k_sem_take(&wait_data, RESPONSE_TIMEOUT));
++	check_basic_query_resp(response_pkts[0], "Alias");
++
++	/* Replacing the alias copies the caller's label and retires the old name. */
++	zassert_ok(mdns_responder_set_alias(label));
++	label[0] = 'x';
++	mdns_test_reset_rate_limit();
++	send_name_query(alias, sizeof(alias), DNS_RR_TYPE_AAAA);
++	zassert_not_ok(k_sem_take(&wait_data, RESPONSE_TIMEOUT));
++
++	send_name_query(other, sizeof(other), DNS_RR_TYPE_AAAA);
++	zassert_ok(k_sem_take(&wait_data, RESPONSE_TIMEOUT));
++	check_basic_query_resp(response_pkts[1], "alias2");
++
++	zassert_ok(mdns_responder_set_alias(NULL));
++	mdns_test_reset_rate_limit();
++	send_name_query(other, sizeof(other), DNS_RR_TYPE_AAAA);
++	zassert_not_ok(k_sem_take(&wait_data, RESPONSE_TIMEOUT));
++}
++
++ZTEST(test_mdns_responder, test_hostname_alias_ipv4)
++{
++	static const uint8_t alias[] = "\005alias\005local";
++	struct net_in_addr address;
++	struct dns_rr record;
++	struct net_pkt *pkt;
++
++	add_extra_addr4();
++	send_name_query(alias, sizeof(alias), DNS_RR_TYPE_A);
++	zassert_ok(k_sem_take(&wait_data, RESPONSE_TIMEOUT));
++	pkt = response_pkts[0];
++	net_pkt_cursor_init(pkt);
++	net_pkt_set_overwrite(pkt, true);
++	zassert_ok(net_pkt_skip(pkt, NET_IPV6UDPH_LEN + DNS_MSG_HEADER_SIZE));
++	validate_label(pkt, "alias", false);
++	validate_label(pkt, "local", true);
++	zassert_ok(net_pkt_read(pkt, &record, sizeof(record)));
++	zassert_equal(net_ntohs(record.type), DNS_RR_TYPE_A);
++	zassert_ok(net_pkt_read(pkt, &address, sizeof(address)));
++	zassert_mem_equal(&address, &extra_addr4, sizeof(address));
++}
++
++ZTEST(test_mdns_responder, test_invalid_hostname_alias)
++{
++	char label[DNS_LABEL_MAX_SIZE + 2];
++
++	zassert_equal(mdns_responder_set_alias(""), -EINVAL);
++	zassert_equal(mdns_responder_set_alias("alias.local"), -EINVAL);
++	zassert_equal(mdns_responder_set_alias("-alias"), -EINVAL);
++	zassert_equal(mdns_responder_set_alias("alias-"), -EINVAL);
++	memset(label, 'x', sizeof(label) - 1);
++	label[sizeof(label) - 1] = '\0';
++	zassert_equal(mdns_responder_set_alias(label), -EINVAL);
++	zassert_ok(mdns_responder_set_alias(&label[1]));
++}
++#endif
++
+ ZTEST(test_mdns_responder, test_ipv4_ptr_query)
+diff --git a/tests/net/lib/mdns_responder/tests.yaml b/tests/net/lib/mdns_responder/tests.yaml
+--- a/tests/net/lib/mdns_responder/tests.yaml
++++ b/tests/net/lib/mdns_responder/tests.yaml
+@@ -8,2 +8,6 @@ tests:
+     min_ram: 21
++  net.mdns.alias:
++    min_ram: 21
++    extra_configs:
++      - CONFIG_MDNS_RESPONDER_ALIAS=y
+   net.mdns.iface_allowlist:
