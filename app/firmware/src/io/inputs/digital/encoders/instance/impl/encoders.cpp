@@ -46,12 +46,12 @@ Encoders::Encoders(Hwa&      hwa,
 
             const auto message = midi::decode_message(event.packet);
 
-            const uint8_t global_channel     = _database.read(database::Config::Section::Global::MidiSettings, midi::Setting::GlobalChannel);
-            const bool    use_global_channel = _database.read(database::Config::Section::Global::MidiSettings,
-                                                              midi::Setting::UseGlobalChannel);
-
             auto sync_value = [&](Type type, bool match_midi_id)
             {
+                const uint8_t global_channel     = _database.read(database::Config::Section::Global::MidiSettings, midi::Setting::GlobalChannel);
+                const bool    use_global_channel = _database.read(database::Config::Section::Global::MidiSettings,
+                                                                  midi::Setting::UseGlobalChannel);
+
                 for (size_t i = 0; i < Collection::size(); i++)
                 {
                     if (!_database.read(database::Config::Section::Encoder::RemoteSync, i))
