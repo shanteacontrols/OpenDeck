@@ -123,20 +123,16 @@ void Display::Elements::set_retention_time(uint32_t retention_time)
     const zlibs::utils::misc::LockGuard lock(_mutex);
     _message_retention_time = retention_time;
 
-    // clear out elements immediately on change
-    for (size_t i = 0; i < _elements.size(); i++)
+    if (!_message_retention_time)
     {
-        auto element = _elements.at(i);
+        return;
+    }
 
-        if (_message_retention_time)
+    for (auto* element : _elements)
+    {
+        if (element->use_retention() && !element->empty())
         {
-            if (element->use_retention())
-            {
-                if (!element->empty())
-                {
-                    element->set_text("");
-                }
-            }
+            element->set_text("");
         }
     }
 }
