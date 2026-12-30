@@ -17,7 +17,6 @@
 
 #include <array>
 #include <atomic>
-#include <bits/char_traits.h>
 #include <optional>
 
 namespace opendeck::firmware::io::i2c::display
@@ -210,8 +209,6 @@ namespace opendeck::firmware::io::i2c::display
                 &_out_message_indicator,
             };
         };
-
-        friend class Elements;
 
         Hwa&              _hwa;
         Database&         _database;
