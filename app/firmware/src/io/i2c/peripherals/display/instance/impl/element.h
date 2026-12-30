@@ -9,10 +9,9 @@
 
 #include <zephyr/kernel.h>
 
+#include <cstdint>
 #include <cstdio>
 #include <string.h>
-#include <inttypes.h>
-#include <stdarg.h>
 
 namespace opendeck::firmware::io::i2c::display
 {
@@ -102,14 +101,17 @@ namespace opendeck::firmware::io::i2c::display
             }
             else
             {
-                static constexpr uint8_t TEXT_BUFFER_SIZE = 32;
-
-                char temp_buff[TEXT_BUFFER_SIZE] = {};
-
-                [[maybe_unused]] auto ret = snprintf(temp_buff, sizeof(temp_buff), text, args...);
-                set_text_raw(temp_buff);
+                char      buffer[TEXT_BUFFER_SIZE];
+                const int length = snprintf(buffer, sizeof(buffer), text, args...);
+                if (length >= 0 && static_cast<size_t>(length) < sizeof(buffer))
+                {
+                    set_text_raw(buffer);
+                }
             }
         }
+
+        protected:
+        static constexpr size_t TEXT_BUFFER_SIZE = 32;    // Includes space for the terminator.
     };
 
     /**
@@ -183,30 +185,23 @@ namespace opendeck::firmware::io::i2c::display
          */
         void set_text_raw(const char* text) override
         {
-            static constexpr uint8_t TEXT_BUFFER_SIZE = 32;
-
-            static_assert((MaxLength + 1) <= TEXT_BUFFER_SIZE, "Provided element size too large");
-            static char temp_buff[TEXT_BUFFER_SIZE] = {};
-            int         len                         = snprintf(temp_buff, sizeof(temp_buff), "%s", text);
-
-            if (len >= static_cast<int>(sizeof(temp_buff) - 1))
+            static_assert(MaxLength < TEXT_BUFFER_SIZE);
+            const size_t length = strnlen(text, TEXT_BUFFER_SIZE - 1);
+            if (length == TEXT_BUFFER_SIZE - 1)
             {
-                // overflow
                 return;
             }
 
-            memset(&temp_buff[strlen(temp_buff)], ' ', sizeof(temp_buff) - len - 1);
-            temp_buff[sizeof(temp_buff) - 1] = '\0';
-
             for (size_t i = 0; i < MaxLength; i++)
             {
-                if (temp_buff[i] != _text[i])
+                const char ch = i < length ? text[i] : ' ';
+                if (ch != _text[i])
                 {
+                    _text[i] = ch;
                     zlibs::utils::misc::bit_write(_text_change, i, true);
                 }
             }
 
-            strncpy(_text, temp_buff, MaxLength);
             _last_update_time = k_uptime_get_32();
         }
 
