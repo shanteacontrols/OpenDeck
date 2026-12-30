@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/protocol/mdns/peers/peers.h"
+#include "firmware/src/protocol/mdns/packet/internal.h"
 #include "firmware/src/protocol/mdns/services/common.h"
 
 #include <zephyr/logging/log.h>
@@ -14,110 +15,20 @@
 #include <cstring>
 
 using namespace opendeck::firmware::protocol::mdns;
+using namespace opendeck::firmware::protocol::mdns::internal;
 
 namespace
 {
     LOG_MODULE_REGISTER(mdns_peers, CONFIG_OPENDECK_LOG_LEVEL);    // NOLINT
 
-    constexpr std::string_view SERVICE              = "_opendeck._tcp.local";
     constexpr std::string_view HOST_SUFFIX          = ".local";
-    constexpr size_t           MAX_LABEL_SIZE       = 63;
-    constexpr size_t           MAX_NAME_STEPS       = 32;
-    constexpr uint8_t          POINTER_MASK         = 0xc0;
-    constexpr uint8_t          OFFSET_MASK          = 0x3f;
-    constexpr size_t           QUESTION_FIELDS_SIZE = 4;
     constexpr size_t           RECORD_FIELDS_SIZE   = 10;
     constexpr size_t           RECORD_LENGTH_OFFSET = 8;
-    constexpr uint16_t         CLASS_MASK           = 0x7fff;    // Ignore the cache-flush bit.
-    constexpr size_t           SRV_TARGET_OFFSET    = 6;         // Priority, weight and port.
+    constexpr size_t           SRV_TARGET_OFFSET    = 6;    // Priority, weight and port.
     constexpr uint8_t          LOOPBACK_PREFIX      = 127;
     constexpr uint8_t          MULTICAST_PREFIX     = 224;
-    constexpr size_t           HEADER               = 12;
     // Bound per-packet stack usage independently of the persistent peer table.
-    constexpr size_t   MAX_RECORDS             = 32;
-    constexpr uint16_t RESPONSE                = 0x8000;
-    constexpr uint16_t OPCODE_TRUNCATION_RCODE = 0x7a0f;
-    using Packet                               = std::span<const uint8_t>;
-
-    // OpenDeck instances and hostnames each have a single label before their suffix.
-    struct Name
-    {
-        std::array<char, MAX_LABEL_SIZE + 1 + SERVICE.size()> data{};
-        size_t                                                length = 0;
-
-        std::string_view view() const
-        {
-            return { data.data(), length };
-        }
-
-        /**
-         * @brief Decodes a DNS name and folds ASCII letters to lowercase.
-         *
-         * @param packet Datagram containing the name and any compression targets.
-         * @param pos On success, advances past the encoded name in the original stream.
-         *
-         * @return `true` if the complete name fits and all labels are valid.
-         */
-        bool read(Packet packet, size_t& pos)
-        {
-            length        = 0;
-            size_t cursor = pos;
-            bool   jumped = false;
-            // Each compression pointer must reference an earlier name, never itself.
-            size_t limit = pos;
-            for (size_t steps = 0; steps < MAX_NAME_STEPS && cursor < packet.size(); ++steps)
-            {
-                const auto n = packet[cursor++];
-                if ((n & POINTER_MASK) == POINTER_MASK)
-                {
-                    if (cursor >= packet.size())
-                    {
-                        return false;
-                    }
-                    const size_t offset = ((n & OFFSET_MASK) << 8) | packet[cursor++];
-                    if (offset < HEADER || offset >= limit)
-                    {
-                        return false;
-                    }
-                    // A pointer replaces the rest of the name. The caller resumes just
-                    // after this first pointer while cursor follows the shared suffix.
-                    if (!jumped)
-                    {
-                        pos = cursor;
-                    }
-                    jumped = true;
-                    limit = cursor = offset;
-                    continue;
-                }
-                if (!n)
-                {
-                    if (!jumped)
-                    {
-                        pos = cursor;
-                    }
-                    return true;
-                }
-                if (n > MAX_LABEL_SIZE || cursor + n > packet.size() || length + (length != 0) + n > data.size())
-                {
-                    return false;
-                }
-                if (length)
-                {
-                    data[length++] = '.';
-                }
-                for (size_t i = 0; i < n; ++i)
-                {
-                    const auto c = packet[cursor++];
-                    if (c < ' ' || c > '~' || c == '.')
-                    {
-                        return false;
-                    }
-                    data[length++] = static_cast<char>(c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c);
-                }
-            }
-            return false;
-        }
-    };
+    constexpr size_t MAX_RECORDS = 32;
 
     /**
      * @brief Tracks a DNS record by byte offset so we can decode names on demand.
