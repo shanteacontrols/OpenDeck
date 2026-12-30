@@ -87,7 +87,7 @@ void Display::Elements::update()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             // Read the time again since the signaling thread may have updated the element after we captured now.
-            if (_message_retention_time && element->use_retention() && element->text()[0] &&
+            if (_message_retention_time && element->use_retention() && !element->empty() &&
                 (k_uptime_get_32() - element->last_update_time() > _message_retention_time))
             {
                 element->set_text("");
@@ -132,7 +132,7 @@ void Display::Elements::set_retention_time(uint32_t retention_time)
         {
             if (element->use_retention())
             {
-                if (strlen(element->text()))
+                if (!element->empty())
                 {
                     element->set_text("");
                 }

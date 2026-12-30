@@ -59,6 +59,13 @@ namespace opendeck::firmware::io::i2c::display
         virtual const char* text() = 0;
 
         /**
+         * @brief Checks whether the element contains any text.
+         *
+         * @return `true` if the element is empty, otherwise `false`.
+         */
+        virtual bool empty() const = 0;
+
+        /**
          * @brief Replaces the element text with a preformatted string.
          *
          * @param text New text to copy into the element buffer.
@@ -179,6 +186,14 @@ namespace opendeck::firmware::io::i2c::display
         }
 
         /**
+         * @brief Reports whether the original text was empty before padding.
+         */
+        bool empty() const override
+        {
+            return _empty;
+        }
+
+        /**
          * @brief Updates the text buffer and tracks which character positions changed.
          *
          * @param text New text to store.
@@ -192,6 +207,7 @@ namespace opendeck::firmware::io::i2c::display
                 return;
             }
 
+            _empty = length == 0;
             for (size_t i = 0; i < MaxLength; i++)
             {
                 const char ch = i < length ? text[i] : ' ';
@@ -235,6 +251,7 @@ namespace opendeck::firmware::io::i2c::display
 
         private:
         char     _text[MaxLength + 1] = {};
+        bool     _empty               = true;
         uint32_t _text_change         = 0;
         uint32_t _last_update_time    = 0;
     };
