@@ -14,4 +14,8 @@ target_sources(app
     PRIVATE
     firmware_protocol_mdns_test.cpp
     peers_test.cpp
+    # Exercise the firmware's HTTP callback with the test mDNS backend.
+    $ENV{ZENV_PROJECT_ROOT}/app/firmware/src/protocol/mdns/http/devices.cpp
 )
+
+zephyr_linker_sources(SECTIONS $ENV{ZENV_PROJECT_ROOT}/app/firmware/src/protocol/websockets/sections-rom.ld)

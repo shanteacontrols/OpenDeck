@@ -8,6 +8,7 @@
 #include "common/src/protocols/mdns/shared/common.h"
 #include "common/src/protocols/mdns/shared/deps.h"
 #include "firmware/src/database/instance/impl/database.h"
+#include "firmware/src/protocol/mdns/peers/peers.h"
 
 #include <functional>
 #include <span>
@@ -18,6 +19,22 @@ namespace opendeck::firmware::protocol::mdns
      * @brief Database view used by mDNS for device-wide discovery settings.
      */
     using Database = database::User<database::Config::Section::Common>;
+
+    /** @brief Provides the local board and discovered peers. */
+    class Discovery
+    {
+        public:
+        virtual ~Discovery() = default;
+
+        /**
+         * @brief Requests a scan and copies the current list without waiting for replies.
+         *
+         * @param output Storage for the local board followed by unexpired peers.
+         *
+         * @return Device count, or zero if discovery is unavailable or output is empty.
+         */
+        virtual size_t discover(std::span<Peer> output) = 0;
+    };
 
     /** @brief Firmware adds peer discovery to the shared mDNS platform hooks. */
     class Hwa : public virtual opendeck::common::protocols::mdns::Hwa

@@ -24,7 +24,7 @@ namespace opendeck::firmware::protocol::mdns
     /**
      * @brief mDNS/DNS-SD discovery backend.
      */
-    class Mdns : public protocol::Base
+    class Mdns : public protocol::Base, public Discovery
     {
         public:
         /**
@@ -57,7 +57,7 @@ namespace opendeck::firmware::protocol::mdns
          *
          * @return Device count, or zero if discovery is unavailable or output is empty.
          */
-        size_t discover(std::span<Peer> output);
+        size_t discover(std::span<Peer> output) override;
 
         private:
         Hwa&                                                                         _hwa;

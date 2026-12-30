@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "firmware/src/protocol/mdns/http/devices.h"
 #include "firmware/src/protocol/mdns/hwa/hw/hwa_hw.h"
 #include "firmware/src/protocol/mdns/instance/impl/mdns.h"
 #include "firmware/src/protocol/mdns/services/hw/services_hw.h"
@@ -34,6 +35,7 @@ namespace opendeck::firmware::protocol::mdns
             : _database(database)
             , _hwa(mcu)
             , _instance(_hwa, _services, _database)
+            , _devices(_instance)
         {}
 
         /**
@@ -56,6 +58,7 @@ namespace opendeck::firmware::protocol::mdns
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_WEBSOCKETS
         WebSocketsService _websockets_service;
 #endif
-        Mdns _instance;
+        Mdns          _instance;
+        http::Devices _devices;
     };
 }    // namespace opendeck::firmware::protocol::mdns

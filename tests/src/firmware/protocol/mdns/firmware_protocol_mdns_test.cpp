@@ -9,10 +9,13 @@
 #include "tests/shared/helpers/misc.h"
 
 #include "firmware/src/protocol/mdns/builder/builder.h"
+#include "firmware/src/protocol/mdns/http/devices.h"
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 
 #include "zlibs/utils/misc/mutex.h"
+
+#include <zephyr/net/http/service.h>
 
 #include <algorithm>
 #include <array>
@@ -360,4 +363,62 @@ TEST_F(MdnsTest, RetriesFailedQueryOnlyOnRequest)
     EXPECT_EQ(_hwa.queries.load(), 2U);
     _hwa.deliver(mdns_test::response());
     EXPECT_EQ(_mdns.discover(output), 2U);
+}
+
+TEST_F(MdnsTest, DeviceListReturnsOneSnapshotPerHttpRequest)
+{
+    NetworkIdentityCollector collector;
+    set_custom_hostname("local-board");
+    ASSERT_TRUE(_mdns.init());
+    wait_for_signals(collector, 1);
+
+    http_resource_detail_dynamic* resource = nullptr;
+    HTTP_RESOURCE_FOREACH(websockets_service, entry)
+    {
+        if (std::string_view(entry->resource) == "/devices")
+        {
+            resource = static_cast<http_resource_detail_dynamic*>(entry->detail);
+        }
+    }
+    ASSERT_NE(resource, nullptr);
+    ASSERT_EQ(resource->common.bitmask_of_supported_http_methods, BIT(HTTP_GET));
+    EXPECT_STREQ(resource->common.content_type, "application/json");
+
+    http_response_ctx response = {};
+    const auto        request  = [&](http_transaction_status status)
+    {
+        response = {};
+        EXPECT_EQ(resource->cb(nullptr, status, nullptr, &response, resource->user_data), 0);
+        return response.body ? std::string(reinterpret_cast<const char*>(response.body), response.body_len) : std::string{};
+    };
+
+    request(HTTP_SERVER_REQUEST_DATA_FINAL);
+    EXPECT_EQ(response.status, HTTP_503_SERVICE_UNAVAILABLE);
+    EXPECT_TRUE(response.final_chunk);
+    request(HTTP_SERVER_TRANSACTION_COMPLETE);
+
+    protocol::mdns::http::Devices endpoint(_mdns);
+
+    const std::string local = R"([{"hostname":"local-board.local","address":"192.168.1.112","port":80})";
+    EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), local + "]");
+    EXPECT_TRUE(response.final_chunk);
+    request(HTTP_SERVER_TRANSACTION_COMPLETE);
+
+    _hwa.deliver(mdns_test::response());
+    EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), local);
+    EXPECT_FALSE(response.final_chunk);
+    request(HTTP_SERVER_TRANSACTION_ABORTED);
+
+    EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), local);
+    _hwa.deliver(mdns_test::response('b', 3));
+    EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), R"(,{"hostname":"a.local","address":"192.168.1.2","port":80}])");
+    EXPECT_TRUE(response.final_chunk);
+    request(HTTP_SERVER_TRANSACTION_COMPLETE);
+    EXPECT_EQ(_hwa.queries.load(), 1U);
+
+    ASSERT_TRUE(_mdns.deinit());
+    request(HTTP_SERVER_REQUEST_DATA_FINAL);
+    EXPECT_EQ(response.status, HTTP_503_SERVICE_UNAVAILABLE);
+    EXPECT_TRUE(response.final_chunk);
+    request(HTTP_SERVER_TRANSACTION_COMPLETE);
 }

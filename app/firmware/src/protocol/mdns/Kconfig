@@ -7,7 +7,8 @@ config OPENDECK_MDNS_MAX_PEERS
     default 8
     help
       Reserve space for this many remote devices, excluding the local board.
-      Each slot uses 88 bytes of RAM. When full, existing peers still
-      refresh and a new peer can join once an entry expires.
+      Each slot uses 88 bytes in the peer table and another 88 bytes in
+      the HTTP response snapshot. When full, existing peers still refresh
+      and a new peer can join once an entry expires.
 
 endmenu

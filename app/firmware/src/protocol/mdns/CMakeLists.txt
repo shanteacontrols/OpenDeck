@@ -14,11 +14,15 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_MDNS)
 
     if(CONFIG_HW_BUILD)
         add_subdirectory(services/hw)
-        zephyr_library_sources(hwa/hw/hwa_hw.cpp)
 
         target_link_libraries(opendeck_firmware_protocol_mdns
             PUBLIC
             opendeck_firmware_protocol_mdns_services_hw
+        )
+
+        zephyr_library_sources(
+            ${CMAKE_CURRENT_LIST_DIR}/hwa/hw/hwa_hw.cpp
+            ${CMAKE_CURRENT_LIST_DIR}/http/devices.cpp
         )
     endif()
 
