@@ -118,11 +118,6 @@ namespace opendeck::firmware::io::i2c::display
             explicit Elements(Display& display);
 
             /**
-             * @brief Container type used to store pointers to display text controls.
-             */
-            using ElementsVec = std::vector<DisplayTextControl*>;
-
-            /**
              * @brief Refresh period, in milliseconds, used when updating display elements.
              */
             static constexpr uint16_t REFRESH_TIME = 30;
@@ -224,7 +219,7 @@ namespace opendeck::firmware::io::i2c::display
             OutMessageIndicator                                         _out_message_indicator;
             uint32_t                                                    _last_refresh_time      = 0;
             uint32_t                                                    _message_retention_time = 0;
-            ElementsVec                                                 _elements               = {
+            std::array<DisplayTextControl*, 7>                          _elements               = {
                 &_message_type_in,
                 &_message_value_in,
                 &_message_type_out,
