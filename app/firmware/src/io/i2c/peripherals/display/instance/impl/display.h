@@ -11,8 +11,11 @@
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/system/shared/config.h"
 
+#include "zlibs/utils/misc/mutex.h"
+
 #include <u8x8.h>
 
+#include <array>
 #include <atomic>
 #include <bits/char_traits.h>
 #include <optional>
@@ -210,6 +213,7 @@ namespace opendeck::firmware::io::i2c::display
 
             private:
             Display&                                                    _display;
+            zlibs::utils::misc::Mutex                                   _mutex;
             MIDIUpdater                                                 _midi_updater;
             DisplayElement<MESSAGE_TEXT_LENGTH, 0, 1, true>             _message_type_in;
             DisplayElement<MESSAGE_TEXT_LENGTH, 1, 0, true>             _message_value_in;

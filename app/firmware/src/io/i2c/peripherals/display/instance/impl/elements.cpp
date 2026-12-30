@@ -31,6 +31,7 @@ Display::Elements::Elements(Display& display)
                 return;
             }
 
+            const zlibs::utils::misc::LockGuard lock(_mutex);
             _message_type_in.set_text(Strings::midi_message(message.type));
             _midi_updater.update_midi_value(_message_value_in, message.channel, message.data1, message.data2, message.type);
         });
@@ -49,6 +50,7 @@ Display::Elements::Elements(Display& display)
             case signaling::IoEventSource::Switch:
             case signaling::IoEventSource::Encoder:
             {
+                const zlibs::utils::misc::LockGuard lock(_mutex);
                 _message_type_out.set_text(Strings::midi_message(signal.message));
                 _midi_updater.update_midi_value(_message_value_out, signal.channel, signal.index, signal.value, signal.message);
             }
@@ -79,16 +81,26 @@ void Display::Elements::update()
 
     for (auto* element : _elements)
     {
-        if (_message_retention_time && element->use_retention() && element->text()[0] &&
-            (k_uptime_get_32() - element->last_update_time() > _message_retention_time))
+        // Snapshot the changed characters so signaling never waits for I2C writes.
+        std::array<char, MAX_COLUMNS> text;
+        uint32_t                      change;
         {
-            element->set_text("");
-        }
+            const zlibs::utils::misc::LockGuard lock(_mutex);
+            // Read the time again since the signaling thread may have updated the element after we captured now.
+            if (_message_retention_time && element->use_retention() && element->text()[0] &&
+                (k_uptime_get_32() - element->last_update_time() > _message_retention_time))
+            {
+                element->set_text("");
+            }
 
-        const auto change = element->change();
-        if (!change)
-        {
-            continue;
+            change = element->change();
+            if (!change)
+            {
+                continue;
+            }
+
+            memcpy(text.data(), element->text(), element->max_length());
+            element->clear_change();
         }
 
         for (size_t index = 0; index < element->max_length(); index++)
@@ -98,11 +110,9 @@ void Display::Elements::update()
                 u8x8_DrawGlyph(&_display._u8x8,
                                element->column() + index,
                                Display::ROW_MAP[_display._resolution][element->row()],
-                               element->text()[index]);
+                               text[index]);
             }
         }
-
-        element->clear_change();
     }
 
     _last_refresh_time = k_uptime_get_32();
@@ -110,6 +120,7 @@ void Display::Elements::update()
 
 void Display::Elements::set_retention_time(uint32_t retention_time)
 {
+    const zlibs::utils::misc::LockGuard lock(_mutex);
     _message_retention_time = retention_time;
 
     // clear out elements immediately on change
@@ -132,11 +143,13 @@ void Display::Elements::set_retention_time(uint32_t retention_time)
 
 void Display::Elements::use_alternate_note(bool state)
 {
+    const zlibs::utils::misc::LockGuard lock(_mutex);
     _midi_updater.use_alternate_note(state);
 }
 
 void Display::Elements::set_preset(uint8_t preset)
 {
+    const zlibs::utils::misc::LockGuard lock(_mutex);
     _preset.set_text("P%d", preset);
 }
 
