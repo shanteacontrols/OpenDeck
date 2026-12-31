@@ -1,5 +1,12 @@
 #include <zephyr/dt-bindings/led/led.h>
 
+/ {
+    chosen {
+        /* Use the 320 KiB bank for firmware. Boot state stays in SRAM1. */
+        zephyr,sram = &sram3;
+    };
+};
+
 &usart3 {
     current-speed = <115200>;
     pinctrl-0 = <&usart3_tx_pd8 &usart3_rx_pd9>;
