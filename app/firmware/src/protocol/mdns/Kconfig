@@ -1,5 +1,15 @@
 menu "mDNS discovery"
 
+config PROJECT_PROTOCOL_MDNS_ALIAS_TTL
+    int
+    depends on PROJECT_TARGET_SUPPORT_MDNS
+    default MDNS_RESPONDER_ALIAS_TTL if MDNS_RESPONDER_ALIAS
+    default 3
+    help
+      Lifetime in seconds for the opendeck.local address in probes and
+      announcements. Use the same lifetime as Zephyr's alias replies.
+      Tests without the responder use the three-second default.
+
 config OPENDECK_MDNS_MAX_PEERS
     int "Maximum number of discovered OpenDeck peers"
     depends on PROJECT_TARGET_SUPPORT_MDNS

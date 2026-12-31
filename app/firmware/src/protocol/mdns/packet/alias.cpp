@@ -148,7 +148,7 @@ alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
     // Other boards probing at the same time compare proposed addresses.
     // The record refers back to the name immediately after the DNS header.
     sys_put_be16(NAME_POINTER | HEADER, &packet[AUTHORITY]);
-    write_address(std::span(packet).last<ADDRESS_FIELDS_SIZE>(), local, INTERNET_CLASS, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+    write_address(std::span(packet).last<ADDRESS_FIELDS_SIZE>(), local, INTERNET_CLASS, CONFIG_PROJECT_PROTOCOL_MDNS_ALIAS_TTL);
 
     return packet;
 }

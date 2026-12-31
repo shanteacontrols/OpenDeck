@@ -399,7 +399,7 @@ void Mdns::run_alias_work()
     if (_owns_alias)
     {
         // Repeat the announcement once in case the first multicast was lost.
-        _hwa.announce_alias(_local, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+        _hwa.announce_alias(_local, CONFIG_PROJECT_PROTOCOL_MDNS_ALIAS_TTL);
         return;
     }
 
@@ -410,7 +410,7 @@ void Mdns::run_alias_work()
         {
             _owns_alias = true;
 
-            _hwa.announce_alias(_local, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+            _hwa.announce_alias(_local, CONFIG_PROJECT_PROTOCOL_MDNS_ALIAS_TTL);
             schedule_alias_work(ANNOUNCEMENT_INTERVAL_MS);
         }
 
