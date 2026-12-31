@@ -49,6 +49,7 @@ namespace
         // A board probing for ownership also asks about opendeck.local, but
         // includes its proposed address in the authority section.
         const auto query = sys_get_be16(&packet[AUTHORITY_COUNT_OFFSET]) ? Query::Probe : Query::Lookup;
+
         if (query != expected)
         {
             return false;
@@ -59,6 +60,7 @@ namespace
         const auto count = sys_get_be16(&packet[QUESTION_COUNT_OFFSET]);
         bool       found = false;
         Name       name;
+
         for (size_t i = 0; i < count; ++i)
         {
             if (!name.read(packet, pos) || pos + QUESTION_FIELDS_SIZE > packet.size())
@@ -72,12 +74,14 @@ namespace
 
             // An IPv6-only question cannot compete with our proposed IPv4 address.
             const bool asks_for_ipv4 = type == DNS_QUERY_TYPE_A || type == DNS_QUERY_TYPE_ANY;
+
             if (query_class == INTERNET_CLASS && name.view() == HOSTNAME &&
                 (asks_for_ipv4 || (query == Query::Lookup && type == DNS_QUERY_TYPE_AAAA)))
             {
                 found = true;
             }
         }
+
         return found;
     }
 
@@ -88,7 +92,9 @@ namespace
         {
             return false;
         }
+
         const auto prefix = packet[record.data];
+
         return prefix && prefix != LOOPBACK_PREFIX && prefix < MULTICAST_PREFIX;
     }
 
@@ -96,12 +102,16 @@ namespace
     void write_name(std::span<uint8_t, NAME_SIZE> name)
     {
         size_t pos = 0;
+
         for (const auto label : { HOSTNAME_PREFIX, LOCAL_DOMAIN })
         {
             name[pos++] = static_cast<uint8_t>(label.size());
+
             std::copy(label.begin(), label.end(), &name[pos]);
+
             pos += label.size();
         }
+
         name[pos] = 0;
     }
 
@@ -121,9 +131,11 @@ alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
     constexpr uint16_t NAME_POINTER    = 0xc000;
     constexpr size_t   QUESTION_FIELDS = HEADER + NAME_SIZE;
     constexpr size_t   AUTHORITY       = QUESTION_FIELDS + QUESTION_FIELDS_SIZE;
+
     static_assert(AUTHORITY + sizeof(uint16_t) + ADDRESS_FIELDS_SIZE == PROBE_SIZE);
 
     Probe packet = {};
+
     sys_put_be16(1, &packet[QUESTION_COUNT_OFFSET]);
     sys_put_be16(1, &packet[AUTHORITY_COUNT_OFFSET]);
 
@@ -137,6 +149,7 @@ alias::Probe alias::make_probe(std::array<uint8_t, 4> local)
     // The record refers back to the name immediately after the DNS header.
     sys_put_be16(NAME_POINTER | HEADER, &packet[AUTHORITY]);
     write_address(std::span(packet).last<ADDRESS_FIELDS_SIZE>(), local, INTERNET_CLASS, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
+
     return packet;
 }
 
@@ -144,27 +157,32 @@ alias::Announcement alias::make_announcement(std::array<uint8_t, 4> local, uint3
 {
     constexpr uint16_t AUTHORITATIVE = 0x0400;
     constexpr uint16_t CACHE_FLUSH   = 0x8000;
+
     static_assert(HEADER + NAME_SIZE + ADDRESS_FIELDS_SIZE == ANNOUNCEMENT_SIZE);
 
     Announcement packet = {};
+
     sys_put_be16(RESPONSE | AUTHORITATIVE, &packet[FLAGS_OFFSET]);
     sys_put_be16(1, &packet[ANSWER_COUNT_OFFSET]);
 
     // There is no question to point back to. The answer carries the full name.
     write_name(std::span(packet).subspan<HEADER, NAME_SIZE>());
     write_address(std::span(packet).last<ADDRESS_FIELDS_SIZE>(), local, INTERNET_CLASS | CACHE_FLUSH, ttl);
+
     return packet;
 }
 
 bool alias::is_lookup(Packet packet)
 {
     size_t pos = HEADER;
+
     return read_query(packet, Query::Lookup, pos);
 }
 
 bool alias::should_defer(Packet packet, std::array<uint8_t, 4> local)
 {
     size_t pos = HEADER;
+
     if (!read_query(packet, Query::Probe, pos))
     {
         return false;
@@ -178,13 +196,16 @@ bool alias::should_defer(Packet packet, std::array<uint8_t, 4> local)
     const auto   ours          = sys_get_be32(local.data());
     bool         defer         = false;
     Name         name;
+
     for (size_t i = 0; i < count; ++i)
     {
         Record record = {};
+
         if (!record.read(packet, name, pos))
         {
             return false;
         }
+
         if (i < answers || i >= authority_end || !is_alias_address(packet, name, record))
         {
             continue;
@@ -194,15 +215,18 @@ bool alias::should_defer(Packet packet, std::array<uint8_t, 4> local)
         // We propose one address, so the lowest competing address is compared
         // with ours first. An echo of our own probe is a tie.
         const auto proposed = sys_get_be32(&packet[record.data]);
+
         if (proposed < ours)
         {
             return false;
         }
+
         if (proposed > ours)
         {
             defer = true;
         }
     }
+
     return defer;
 }
 
@@ -219,12 +243,14 @@ bool alias::has_other_owner(Packet packet, std::array<uint8_t, 4> local)
     size_t     pos = HEADER;
     Name       name;
     const auto questions = sys_get_be16(&packet[QUESTION_COUNT_OFFSET]);
+
     for (size_t i = 0; i < questions; ++i)
     {
         if (!name.read(packet, pos) || pos + QUESTION_FIELDS_SIZE > packet.size())
         {
             return false;
         }
+
         pos += QUESTION_FIELDS_SIZE;
     }
 
@@ -233,13 +259,16 @@ bool alias::has_other_owner(Packet packet, std::array<uint8_t, 4> local)
     const size_t additional_start = answers + sys_get_be16(&packet[AUTHORITY_COUNT_OFFSET]);
     const size_t count            = additional_start + sys_get_be16(&packet[ADDITIONAL_COUNT_OFFSET]);
     bool         found            = false;
+
     for (size_t i = 0; i < count; ++i)
     {
         Record record = {};
+
         if (!record.read(packet, name, pos))
         {
             return false;
         }
+
         if (i >= answers && i < additional_start)
         {
             continue;
@@ -252,5 +281,6 @@ bool alias::has_other_owner(Packet packet, std::array<uint8_t, 4> local)
             found = true;
         }
     }
+
     return found;
 }

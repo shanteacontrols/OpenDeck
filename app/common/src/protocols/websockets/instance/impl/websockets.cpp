@@ -30,6 +30,7 @@ BaseWebSockets::BaseWebSockets(Hwa& hwa)
           [this]()
           {
               _shutdown = true;
+
               close_client();
               k_sem_give(&_client_wakeup);
           })
@@ -41,6 +42,7 @@ BaseWebSockets::BaseWebSockets(Hwa& hwa)
           [this]()
           {
               _shutdown = true;
+
               k_sem_give(&_tx_wakeup);
           })
 {
@@ -70,6 +72,7 @@ bool BaseWebSockets::init()
     }
 
     _server_running = true;
+
     init_handlers();
     _client_thread.run();
     _tx_thread.run();
@@ -85,9 +88,11 @@ bool BaseWebSockets::deinit()
 bool BaseWebSockets::stop()
 {
     _server_running = false;
+
     _client_thread.destroy();
     _tx_thread.destroy();
     _hwa.stop_server();
+
     return true;
 }
 
@@ -205,7 +210,6 @@ void BaseWebSockets::client_loop()
         }
 
         close_client(sock, client_generation);
-
         LOG_INF("WebSockets client disconnected");
     }
 }

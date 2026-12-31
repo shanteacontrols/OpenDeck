@@ -34,6 +34,7 @@ namespace opendeck::firmware::io::i2c
         bool init() override
         {
             initialized = true;
+
             return true;
         }
 
@@ -49,6 +50,7 @@ namespace opendeck::firmware::io::i2c
         {
             write_addresses.push_back(address);
             last_write.assign(buffer.begin(), buffer.end());
+
             written_bytes = buffer.size();
 
             if (!connected || !address_allowed(address))
@@ -137,6 +139,7 @@ namespace opendeck::firmware::io::i2c
             if (device_id_enabled && (reg == device_id_register))
             {
                 read_buffer[0] = device_id;
+
                 return write_read_succeeds;
             }
 
@@ -220,6 +223,7 @@ namespace opendeck::firmware::io::i2c
                 fifo[(i * 4U) + 1U] = sample[1];
                 fifo[(i * 4U) + 2U] = sample[2];
                 fifo[(i * 4U) + 3U] = sample[3];
+
                 i++;
             }
 

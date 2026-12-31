@@ -39,6 +39,7 @@ namespace opendeck::firmware::io::touchscreen
         bool init() override
         {
             _initialized = _uart.init(_config);
+
             return _initialized;
         }
 
@@ -51,6 +52,7 @@ namespace opendeck::firmware::io::touchscreen
         {
             auto ret     = _uart.deinit();
             _initialized = false;
+
             return ret;
         }
 

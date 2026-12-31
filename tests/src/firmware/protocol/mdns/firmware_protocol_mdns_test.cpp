@@ -75,6 +75,7 @@ namespace
         std::vector<Signal> signals() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals;
         }
 
@@ -155,9 +156,10 @@ TEST_F(MdnsTest, PublishesNetworkIdentityOnInit)
     NetworkIdentityCollector collector;
 
     ASSERT_TRUE(_mdns.init());
-
     wait_for_signals(collector, 1);
+
     const auto signals = collector.signals();
+
     EXPECT_EQ(signals.front().name, make_expected_name());
     EXPECT_EQ(signals.front().ipv4_address, "192.168.1.112");
     EXPECT_EQ(std::string(_services.websockets_instance.data()) + ".local", make_expected_name());
@@ -167,10 +169,10 @@ TEST_F(MdnsTest, PublishesNetworkIdentityOnInit)
 TEST_F(MdnsTest, UsesCustomHostnameFromCommonDatabase)
 {
     set_custom_hostname("studio-left");
+
     NetworkIdentityCollector collector;
 
     ASSERT_TRUE(_mdns.init());
-
     wait_for_signals(collector, 1);
     EXPECT_EQ(collector.signals().front().name, "studio-left.local");
     EXPECT_EQ(_hwa.hostname, "studio-left");
@@ -183,14 +185,12 @@ TEST_F(MdnsTest, HandlesHostnameSysExConfig)
     uint16_t value = 0;
 
     ASSERT_TRUE(_mdns.init());
-
     EXPECT_EQ(ConfigHandler.get(sys::Config::Block::Global,
                                 static_cast<uint8_t>(sys::Config::Section::Global::MdnsHostname),
                                 0,
                                 value),
               sys::Config::Status::Ack);
     EXPECT_EQ(value, 0);
-
     EXPECT_EQ(ConfigHandler.set(sys::Config::Block::Global,
                                 static_cast<uint8_t>(sys::Config::Section::Global::MdnsHostname),
                                 0,
@@ -201,14 +201,12 @@ TEST_F(MdnsTest, HandlesHostnameSysExConfig)
                                 1,
                                 0),
               sys::Config::Status::Ack);
-
     EXPECT_EQ(ConfigHandler.get(sys::Config::Block::Global,
                                 static_cast<uint8_t>(sys::Config::Section::Global::MdnsHostname),
                                 0,
                                 value),
               sys::Config::Status::Ack);
     EXPECT_EQ(value, 's');
-
     EXPECT_EQ(ConfigHandler.get(sys::Config::Block::Global,
                                 static_cast<uint8_t>(sys::Config::Section::Global::MdnsHostname),
                                 1,
@@ -220,10 +218,10 @@ TEST_F(MdnsTest, HandlesHostnameSysExConfig)
 TEST_F(MdnsTest, FallsBackToGeneratedHostnameWhenCustomHostnameIsInvalid)
 {
     set_custom_hostname("-bad");
+
     NetworkIdentityCollector collector;
 
     ASSERT_TRUE(_mdns.init());
-
     wait_for_signals(collector, 1);
     EXPECT_EQ(collector.signals().front().name, make_expected_name());
     EXPECT_EQ(_hwa.hostname + ".local", make_expected_name());
@@ -237,10 +235,13 @@ TEST_F(MdnsTest, RepublishesNetworkIdentityWhenIpChanges)
     wait_for_signals(collector, 1);
 
     _hwa.ip_address_value = "192.168.1.113";
+
     _hwa.trigger_ip_change();
 
     wait_for_signals(collector, 2);
+
     const auto signals = collector.signals();
+
     EXPECT_EQ(signals.back().name, make_expected_name());
     EXPECT_EQ(signals.back().ipv4_address, "192.168.1.113");
 }
@@ -254,6 +255,7 @@ TEST_F(MdnsTest, StopsIpChangeCallbackOnDeinit)
     ASSERT_TRUE(_mdns.deinit());
 
     _hwa.ip_address_value = "192.168.1.113";
+
     _hwa.trigger_ip_change();
 
     ASSERT_EQ(collector.signals().size(), 1U);
@@ -271,6 +273,7 @@ TEST_F(MdnsTest, FailsWhenOscServiceCannotBeAdvertised)
 TEST_F(MdnsTest, RepeatedAliasLookupsShareThreeSpacedProbes)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
@@ -278,7 +281,9 @@ TEST_F(MdnsTest, RepeatedAliasLookupsShareThreeSpacedProbes)
     ASSERT_TRUE(wait_for_probes(1));
     EXPECT_EQ(_hwa.proposed_address.load(), (protocol::mdns::Peers::Address{ 192, 168, 1, 112 }));
     _hwa.deliver(mdns_test::lookup());
+
     const auto first = k_uptime_get();
+
     ASSERT_TRUE(wait_for_probes(3, 800));
     // Allow one 20 ms polling interval when measuring from the first observed send.
     EXPECT_GE(k_uptime_get() - first, 480);
@@ -291,6 +296,7 @@ TEST_F(MdnsTest, RepeatedAliasLookupsShareThreeSpacedProbes)
 TEST_F(MdnsTest, AliasReplyStopsPendingProbes)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
@@ -304,6 +310,7 @@ TEST_F(MdnsTest, AliasReplyStopsPendingProbes)
 TEST_F(MdnsTest, LosingATieDelaysRetryAndRestartsAllThreeProbes)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
@@ -319,12 +326,15 @@ TEST_F(MdnsTest, LosingATieDelaysRetryAndRestartsAllThreeProbes)
 TEST_F(MdnsTest, AddressChangeAndDeinitDiscardPendingProbes)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
     _hwa.deliver(mdns_test::lookup());
     ASSERT_TRUE(wait_for_probes(1));
+
     _hwa.ip_address_value = "192.168.1.113";
+
     _hwa.trigger_ip_change();
     wait_for_signals(collector, 2);
     k_sleep(K_MSEC(400));
@@ -342,6 +352,7 @@ TEST_F(MdnsTest, FailedProbeStopsTheAttempt)
 {
     NetworkIdentityCollector collector;
     _hwa.probe_result = false;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
@@ -354,6 +365,7 @@ TEST_F(MdnsTest, FailedProbeStopsTheAttempt)
 TEST_F(MdnsTest, SkipsProbingWhenCustomHostnameAlreadyMatches)
 {
     NetworkIdentityCollector collector;
+
     set_custom_hostname("OpenDeck");
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
@@ -365,6 +377,7 @@ TEST_F(MdnsTest, SkipsProbingWhenCustomHostnameAlreadyMatches)
 TEST_F(MdnsTest, ClaimsAliasAlongsidePrimaryNameAndAnnouncesTwice)
 {
     NetworkIdentityCollector collector;
+
     set_custom_hostname("studio-left");
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
@@ -391,7 +404,6 @@ TEST_F(MdnsTest, ClaimsAliasAlongsidePrimaryNameAndAnnouncesTwice)
     EXPECT_EQ(_hwa.probes.load(), 3U);
     EXPECT_EQ(_hwa.queries.load(), 0U);
     EXPECT_TRUE(_hwa.alias_enabled.load());
-
     ASSERT_TRUE(_mdns.deinit());
     EXPECT_FALSE(_hwa.alias_enabled.load());
     EXPECT_EQ(_hwa.goodbyes.load(), 1U);
@@ -400,6 +412,7 @@ TEST_F(MdnsTest, ClaimsAliasAlongsidePrimaryNameAndAnnouncesTwice)
 TEST_F(MdnsTest, WithdrawsOnlyTheOldAddressAndWaitsForAnotherLookup)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     _hwa.deliver(mdns_test::lookup());
@@ -411,6 +424,7 @@ TEST_F(MdnsTest, WithdrawsOnlyTheOldAddressAndWaitsForAnotherLookup)
     EXPECT_EQ(_hwa.goodbyes.load(), 0U);
 
     _hwa.ip_address_value = "192.168.1.113";
+
     _hwa.trigger_ip_change();
     wait_for_signals(collector, 3);
     EXPECT_FALSE(_hwa.alias_enabled.load());
@@ -428,6 +442,7 @@ TEST_F(MdnsTest, WithdrawsOnlyTheOldAddressAndWaitsForAnotherLookup)
 TEST_F(MdnsTest, TakesOverOnlyWhenAnExistingOwnerStopsAnswering)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     _hwa.deliver(mdns_test::lookup());
@@ -457,6 +472,7 @@ TEST_F(MdnsTest, NeverAdvertisesAnAliasRejectedByTheResponder)
 {
     NetworkIdentityCollector collector;
     _hwa.alias_result = false;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     _hwa.deliver(mdns_test::lookup());
@@ -471,13 +487,16 @@ TEST_F(MdnsTest, NeverAdvertisesAnAliasRejectedByTheResponder)
 TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
 {
     NetworkIdentityCollector collector;
+
     set_custom_hostname("a");
+
     const auto send_replies = [this]()
     {
         _hwa.deliver(mdns_test::response('a'));
         _hwa.deliver(mdns_test::response('b', 112));
         _hwa.deliver(mdns_test::response('c', 113));
     };
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     EXPECT_EQ(_hwa.queries.load(), 0U);
@@ -485,6 +504,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     EXPECT_TRUE(_hwa.packet_callback);
 
     std::array<protocol::mdns::Peer, 3> output = {};
+
     ASSERT_EQ(_mdns.discover(output), 1U);
     EXPECT_STREQ(output[0].hostname.data(), "a.local");
     EXPECT_EQ(output[0].address[3], 112);
@@ -504,6 +524,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     EXPECT_EQ(_mdns.discover(output), 0U);
 
     _hwa.ip_address_value = "192.168.1.113";
+
     _hwa.trigger_ip_change();
     wait_for_signals(collector, 3);
     EXPECT_EQ(_hwa.queries.load(), 1U);
@@ -515,6 +536,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
     EXPECT_STREQ(output[1].hostname.data(), "b.local");
 
     const auto callback = _hwa.packet_callback;
+
     ASSERT_TRUE(callback);
     ASSERT_TRUE(_mdns.deinit());
     EXPECT_FALSE(_hwa.packet_callback);
@@ -525,6 +547,7 @@ TEST_F(MdnsTest, OnlyDiscoversOnRequestAndResetsOnAddressChange)
 TEST_F(MdnsTest, IncomingQuestionsDoNotStartDiscoveryOrAddPeers)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
     ASSERT_TRUE(_hwa.packet_callback);
@@ -533,10 +556,12 @@ TEST_F(MdnsTest, IncomingQuestionsDoNotStartDiscoveryOrAddPeers)
     // a scan, those records are not a reply from the advertised board.
     auto question = mdns_test::response();
     question[2]   = 0;
+
     _hwa.deliver(question);
     EXPECT_EQ(_hwa.queries.load(), 0U);
 
     std::array<protocol::mdns::Peer, 2> output = {};
+
     ASSERT_EQ(_mdns.discover(output), 1U);
     _hwa.deliver(question);
     EXPECT_EQ(_mdns.discover(output), 1U);
@@ -546,21 +571,26 @@ TEST_F(MdnsTest, IncomingQuestionsDoNotStartDiscoveryOrAddPeers)
 TEST_F(MdnsTest, ProcessesEachReplyImmediatelyAndBoundsSnapshots)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
     // Test configuration deliberately exceeds the default hardware capacity.
     constexpr auto                                 capacity = protocol::mdns::Peers::CAPACITY;
     std::array<protocol::mdns::Peer, capacity + 1> output   = {};
+
     EXPECT_EQ(_mdns.discover({}), 0U);
     ASSERT_EQ(_mdns.discover(output), 1U);
+
     for (size_t i = 0; i < capacity; ++i)
     {
         const auto packet = mdns_test::response(static_cast<uint8_t>('a' + i));
+
         _hwa.deliver(packet);
         _hwa.deliver(packet);
         EXPECT_EQ(_mdns.discover(output), i + 2);
     }
+
     EXPECT_GT(capacity, 8U);
     EXPECT_STREQ(output[1].hostname.data(), "a.local");
     EXPECT_EQ(output.back().hostname.front(), 'a' + capacity - 1);
@@ -571,14 +601,16 @@ TEST_F(MdnsTest, ProcessesEachReplyImmediatelyAndBoundsSnapshots)
 TEST_F(MdnsTest, IgnoresLateRepliesAndWaitsForAnotherRequest)
 {
     NetworkIdentityCollector collector;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
+
     std::array<protocol::mdns::Peer, 3> output = {};
+
     ASSERT_EQ(_mdns.discover(output), 1U);
     // Advertise a two-second TTL so this peer expires during the idle period.
     _hwa.deliver(mdns_test::response('a', 2, 2));
     ASSERT_EQ(_mdns.discover(output), 2U);
-
     k_sleep(K_MSEC(1100));
     _hwa.deliver(mdns_test::response('b'));
     EXPECT_EQ(_hwa.queries.load(), 1U);
@@ -597,12 +629,17 @@ TEST_F(MdnsTest, RetriesFailedQueryOnlyOnRequest)
 {
     NetworkIdentityCollector collector;
     _hwa.query_result = false;
+
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
+
     std::array<protocol::mdns::Peer, 2> output = {};
+
     EXPECT_EQ(_mdns.discover(output), 0U);
     _hwa.deliver(mdns_test::response());
+
     _hwa.query_result = true;
+
     ASSERT_EQ(_mdns.discover(output), 1U);
     EXPECT_EQ(_hwa.queries.load(), 2U);
     _hwa.deliver(mdns_test::response());
@@ -612,11 +649,13 @@ TEST_F(MdnsTest, RetriesFailedQueryOnlyOnRequest)
 TEST_F(MdnsTest, DeviceListReturnsOneSnapshotPerHttpRequest)
 {
     NetworkIdentityCollector collector;
+
     set_custom_hostname("local-board");
     ASSERT_TRUE(_mdns.init());
     wait_for_signals(collector, 1);
 
     http_resource_detail_dynamic* resource = nullptr;
+
     HTTP_RESOURCE_FOREACH(websockets_service, entry)
     {
         if (std::string_view(entry->resource) == "/devices")
@@ -624,6 +663,7 @@ TEST_F(MdnsTest, DeviceListReturnsOneSnapshotPerHttpRequest)
             resource = static_cast<http_resource_detail_dynamic*>(entry->detail);
         }
     }
+
     ASSERT_NE(resource, nullptr);
     ASSERT_EQ(resource->common.bitmask_of_supported_http_methods, BIT(HTTP_GET));
     EXPECT_STREQ(resource->common.content_type, "application/json");
@@ -632,7 +672,9 @@ TEST_F(MdnsTest, DeviceListReturnsOneSnapshotPerHttpRequest)
     const auto        request  = [&](http_transaction_status status)
     {
         response = {};
+
         EXPECT_EQ(resource->cb(nullptr, status, nullptr, &response, resource->user_data), 0);
+
         return response.body ? std::string(reinterpret_cast<const char*>(response.body), response.body_len) : std::string{};
     };
 
@@ -644,6 +686,7 @@ TEST_F(MdnsTest, DeviceListReturnsOneSnapshotPerHttpRequest)
     protocol::mdns::http::Devices endpoint(_mdns);
 
     const std::string local = R"([{"hostname":"local-board.local","address":"192.168.1.112","port":80})";
+
     EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), local + "]");
     EXPECT_TRUE(response.final_chunk);
     request(HTTP_SERVER_TRANSACTION_COMPLETE);
@@ -652,14 +695,12 @@ TEST_F(MdnsTest, DeviceListReturnsOneSnapshotPerHttpRequest)
     EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), local);
     EXPECT_FALSE(response.final_chunk);
     request(HTTP_SERVER_TRANSACTION_ABORTED);
-
     EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), local);
     _hwa.deliver(mdns_test::response('b', 3));
     EXPECT_EQ(request(HTTP_SERVER_REQUEST_DATA_FINAL), R"(,{"hostname":"a.local","address":"192.168.1.2","port":80}])");
     EXPECT_TRUE(response.final_chunk);
     request(HTTP_SERVER_TRANSACTION_COMPLETE);
     EXPECT_EQ(_hwa.queries.load(), 1U);
-
     ASSERT_TRUE(_mdns.deinit());
     request(HTTP_SERVER_REQUEST_DATA_FINAL);
     EXPECT_EQ(response.status, HTTP_503_SERVICE_UNAVAILABLE);

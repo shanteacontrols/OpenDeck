@@ -51,6 +51,7 @@ namespace
         }
 
         value = std::string_view(reinterpret_cast<const char*>(packet.data() + start), offset - start);
+
         offset++;
 
         while ((offset % ALIGNMENT) != 0U)
@@ -78,10 +79,13 @@ namespace
         }
 
         uint32_t encoded = 0;
+
         memcpy(&encoded, packet.data() + offset, sizeof(encoded));
+
         offset += sizeof(encoded);
 
         value = static_cast<int32_t>(sys_be32_to_cpu(encoded));
+
         return true;
     }
 
@@ -102,10 +106,13 @@ namespace
         }
 
         uint32_t encoded = 0;
+
         memcpy(&encoded, packet.data() + offset, sizeof(encoded));
+
         offset += sizeof(encoded);
 
         const uint32_t raw = sys_be32_to_cpu(encoded);
+
         static_assert(sizeof(raw) == sizeof(value));
         memcpy(&value, &raw, sizeof(value));
 
@@ -161,6 +168,7 @@ bool internal::PacketWriter::add_bytes(std::string_view value)
     }
 
     memcpy(_buffer.data() + _offset, value.data(), value.size());
+
     _offset += value.size();
 
     return true;
@@ -214,6 +222,7 @@ bool internal::PacketWriter::add_int32(int32_t value)
     const uint32_t encoded = sys_cpu_to_be32(static_cast<uint32_t>(value));
 
     memcpy(_buffer.data() + _offset, &encoded, sizeof(encoded));
+
     _offset += sizeof(encoded);
 
     return true;
@@ -227,12 +236,14 @@ bool internal::PacketWriter::add_float32(float value)
     }
 
     uint32_t raw = 0;
+
     static_assert(sizeof(raw) == sizeof(value));
     memcpy(&raw, &value, sizeof(raw));
 
     const uint32_t encoded = sys_cpu_to_be32(raw);
 
     memcpy(_buffer.data() + _offset, &encoded, sizeof(encoded));
+
     _offset += sizeof(encoded);
 
     return true;

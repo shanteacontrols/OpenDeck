@@ -118,6 +118,7 @@ void ComponentInfo::process_pending()
                     index               = _pending[i].index;
                     _pending[i].pending = false;
                     handler             = _handler;
+
                     break;
                 }
             }

@@ -77,6 +77,7 @@ TEST_F(UploadTest, RejectsUnsupportedUpload)
 TEST_F(UploadTest, RejectsEmptyChunk)
 {
     const auto begin = tests::dfu_upload::begin_frame();
+
     ASSERT_TRUE(upload.handle(begin));
 
     constexpr std::array<uint8_t, common::dfu::upload::CHUNK_FRAME_OVERHEAD> frame = {
@@ -103,6 +104,7 @@ TEST_F(UploadTest, WritesChunks)
     const auto dfu   = tests::dfu_stream_parser::make_stream(payload);
     const auto begin = tests::dfu_upload::begin_frame();
     const auto chunk = tests::dfu_upload::chunk_frame(dfu);
+
     ASSERT_TRUE(upload.handle(begin));
 
     const auto response = upload.handle(chunk);
@@ -122,6 +124,7 @@ TEST_F(UploadTest, RejectsIncompleteFinish)
 
     const auto begin = tests::dfu_upload::begin_frame();
     const auto chunk = tests::dfu_upload::chunk_frame(payload);
+
     ASSERT_TRUE(upload.handle(begin));
     ASSERT_TRUE(upload.handle(chunk));
 
@@ -145,6 +148,7 @@ TEST_F(UploadTest, FinishesCompleteUpload)
     const auto dfu   = tests::dfu_stream_parser::make_stream(payload);
     const auto begin = tests::dfu_upload::begin_frame();
     const auto chunk = tests::dfu_upload::chunk_frame(dfu);
+
     ASSERT_TRUE(upload.handle(begin));
     ASSERT_TRUE(upload.handle(chunk));
 
@@ -167,6 +171,7 @@ TEST_F(UploadTest, AbortsUpload)
     const auto dfu   = tests::dfu_stream_parser::make_stream(payload);
     const auto begin = tests::dfu_upload::begin_frame();
     const auto chunk = tests::dfu_upload::chunk_frame(dfu);
+
     ASSERT_TRUE(upload.handle(begin));
     ASSERT_TRUE(upload.handle(chunk));
 
@@ -191,6 +196,7 @@ TEST_F(UploadTest, RejectsDfuTargetMismatch)
     const auto dfu   = tests::dfu_stream_parser::make_stream(payload, OPENDECK_TARGET_UID + 1);
     const auto begin = tests::dfu_upload::begin_frame();
     const auto chunk = tests::dfu_upload::chunk_frame(dfu);
+
     ASSERT_TRUE(upload.handle(begin));
 
     const auto response = upload.handle(chunk);
@@ -213,9 +219,11 @@ TEST_F(UploadTest, RejectsConcatenatedChunkFrames)
     const auto begin        = tests::dfu_upload::begin_frame();
     const auto first        = tests::dfu_upload::chunk_frame(dfu);
     const auto second_start = tests::dfu_upload::command_frame(common::dfu::upload::Command::Chunk);
+
     ASSERT_TRUE(upload.handle(begin));
 
     std::vector<uint8_t> concatenated = first;
+
     concatenated.insert(concatenated.end(), second_start.begin(), second_start.end());
 
     const auto response = upload.handle(concatenated);

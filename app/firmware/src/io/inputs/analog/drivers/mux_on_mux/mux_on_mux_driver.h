@@ -69,6 +69,7 @@ namespace opendeck::firmware::io::inputs::analog
             _selected_node_input = static_cast<size_t>(-1);
 
             adc_sequence_init_dt(&_channel, &_sequence);
+
             _sequence.buffer      = nullptr;
             _sequence.buffer_size = sizeof(uint16_t);
 
@@ -205,6 +206,7 @@ namespace opendeck::firmware::io::inputs::analog
             {
                 gpio_pin_set_dt(&_controller_s1, static_cast<int>((mux >> 1U) & 0x1U));
             }
+
 #if DT_NODE_HAS_PROP(DT_NODELABEL(opendeck_analog), controller_s2_gpios)
             if (_selected_controller == static_cast<size_t>(-1) ||
                 (((_selected_controller >> 2U) & 0x1U) != ((mux >> 2U) & 0x1U)))

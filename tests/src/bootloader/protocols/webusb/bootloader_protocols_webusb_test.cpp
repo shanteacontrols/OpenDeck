@@ -27,6 +27,7 @@ namespace
         bool init() override
         {
             initialized = true;
+
             return init_result;
         }
 
@@ -62,6 +63,7 @@ namespace
             }
 
             received_chunks.emplace_back(data.begin(), data.end());
+
             const auto received_data = std::span<const uint8_t>(received_chunks.back().data(), received_chunks.back().size());
 
             const bool accepted = rx_callback(bootloader::protocols::webusb::DfuRxChunk{
@@ -125,6 +127,7 @@ namespace
         {
             k_sem_give(&entered);
             k_sem_take(&release, K_FOREVER);
+
             return DfuWriterTest::begin(header, size);
         }
 
@@ -168,6 +171,7 @@ namespace
         void SetUp() override
         {
             bootloader::signaling::clear_registry();
+
             webusb = std::make_unique<bootloader::protocols::webusb::WebUsb>(hwa, writer);
         }
 
@@ -192,9 +196,7 @@ TEST_F(WebUsbTest, DfuStatusSignalPublishesStatus)
     ASSERT_TRUE(webusb->init());
     hwa.connect();
     ASSERT_TRUE(wait_for_status_count(hwa, 1));
-
     ASSERT_TRUE(bootloader::signaling::publish(common::signaling::DfuStatusSignal("test status")));
-
     ASSERT_TRUE(wait_for_status_count(hwa, 2));
     EXPECT_EQ(hwa.statuses.back(), "test status");
 }
@@ -236,7 +238,6 @@ TEST_F(WebUsbTest, CompleteUploadWorksWithSplitChunkFrame)
     ASSERT_TRUE(hwa.push_rx(std::span<const uint8_t>(chunk.data(), 2)));
     ASSERT_TRUE(hwa.push_rx(std::span<const uint8_t>(chunk.data() + 2, chunk.size() - 2)));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -256,11 +257,11 @@ TEST_F(WebUsbTest, HandlesMultipleFramesInSingleRxBuffer)
     const auto finish = tests::dfu_upload::command_frame(common::dfu::upload::Command::Finish);
 
     std::vector<uint8_t> combined = begin;
+
     combined.insert(combined.end(), chunk.begin(), chunk.end());
     combined.insert(combined.end(), finish.begin(), finish.end());
 
     ASSERT_TRUE(hwa.push_rx(combined));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -291,7 +292,6 @@ TEST_F(WebUsbTest, InvalidFrameResetsAndRestartWorks)
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(wait_for_begin_count(writer, 1));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -321,7 +321,6 @@ TEST_F(WebUsbTest, FailedUploadResetsAndRestartWorks)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(good_chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -351,7 +350,6 @@ TEST_F(WebUsbTest, DisconnectClearsPartialUploadAndReconnectStartsClean)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -374,7 +372,6 @@ TEST_F(WebUsbTest, BeginRestartsPartialUploadWithoutDisconnect)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(partial_chunk));
     ASSERT_TRUE(wait_for_begin_count(writer, 1));
-
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(tests::wait_until([this]
                                   {
@@ -388,7 +385,6 @@ TEST_F(WebUsbTest, BeginRestartsPartialUploadWithoutDisconnect)
 
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.begin_called, 2U);
     EXPECT_EQ(writer.payload(), payload);
@@ -417,7 +413,6 @@ TEST_F(WebUsbTest, AbortCommandResetsAndAllowsRetry)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -427,7 +422,6 @@ TEST_F(WebUsbTest, OversizedPacketIsRejectedAndRestartWorks)
     const std::vector<uint8_t> raw(bootloader::protocols::webusb::USB_BUFFER_SIZE + 1U, 0);
 
     ASSERT_FALSE(hwa.push_rx(raw));
-
     ASSERT_FALSE(hwa.statuses.empty());
     EXPECT_EQ(hwa.statuses.back(), "WebUSB DFU RX buffer overflow");
 
@@ -445,7 +439,6 @@ TEST_F(WebUsbTest, OversizedPacketIsRejectedAndRestartWorks)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -460,7 +453,6 @@ TEST_F(WebUsbTest, OversizedPacketWhileConnectedDoesNotBlockRetry)
     ASSERT_TRUE(webusb->init());
     hwa.connect();
     ASSERT_TRUE(wait_for_status_count(hwa, 1));
-
     ASSERT_FALSE(hwa.push_rx(oversized));
     ASSERT_FALSE(hwa.statuses.empty());
     EXPECT_EQ(hwa.statuses.back(), "WebUSB DFU RX buffer overflow");
@@ -472,7 +464,6 @@ TEST_F(WebUsbTest, OversizedPacketWhileConnectedDoesNotBlockRetry)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -498,7 +489,6 @@ TEST_F(WebUsbTest, DataBeforeConnectIsRejectedAndConnectStartsClean)
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(chunk));
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), payload);
 }
@@ -519,7 +509,6 @@ TEST(WebUsbRuntimeTest, RuntimeQueueFullResetsAndAllowsRetry)
     ASSERT_TRUE(webusb.init());
     hwa.connect();
     ASSERT_TRUE(wait_for_status_count(hwa, 1));
-
     ASSERT_TRUE(hwa.push_rx(begin));
     ASSERT_TRUE(hwa.push_rx(blocking_chunk));
     ASSERT_EQ(k_sem_take(&writer.entered, K_MSEC(500)), 0);
@@ -530,9 +519,7 @@ TEST(WebUsbRuntimeTest, RuntimeQueueFullResetsAndAllowsRetry)
 
     EXPECT_EQ(hwa.statuses.back(), "WebUSB DFU RX buffer overflow");
     ASSERT_FALSE(hwa.accepted_buffers.empty());
-
     k_sem_give(&writer.release);
-
     ASSERT_TRUE(tests::wait_until([&hwa]
                                   {
                                       return hwa.released_buffers.size() == hwa.accepted_buffers.size();
@@ -549,7 +536,6 @@ TEST(WebUsbRuntimeTest, RuntimeQueueFullResetsAndAllowsRetry)
     ASSERT_EQ(k_sem_take(&writer.entered, K_MSEC(500)), 0);
     k_sem_give(&writer.release);
     ASSERT_TRUE(hwa.push_rx(finish));
-
     ASSERT_TRUE(wait_for_finish_count(writer, 1));
     EXPECT_EQ(writer.payload(), blocking_payload);
 }

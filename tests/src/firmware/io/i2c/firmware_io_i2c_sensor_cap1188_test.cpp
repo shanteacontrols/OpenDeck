@@ -28,6 +28,7 @@ namespace
     {
         hwa.register_read_mode  = true;
         hwa.register_write_mode = true;
+
         hwa.set_u8(CAP1188_REGISTER_PRODUCT_ID, CAP1188_PRODUCT_ID);
         hwa.set_u8(CAP1188_REGISTER_MANUFACTURER_ID, CAP1188_MANUFACTURER_ID);
         hwa.set_u8(CAP1188_REGISTER_REVISION, 0x83);
@@ -42,6 +43,7 @@ namespace
                 [this](const signaling::OscSensorSignal& signal)
                 {
                     const zlibs::utils::misc::LockGuard lock(_mutex);
+
                     _signals.push_back(signal);
                 });
         }
@@ -54,12 +56,14 @@ namespace
         void clear()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _signals.clear();
         }
 
         std::vector<signaling::OscSensorSignal> snapshot() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals;
         }
 
@@ -112,9 +116,10 @@ TEST_F(Cap1188SensorTest, ExposesSupportedI2cAddresses)
 TEST_F(Cap1188SensorTest, InitializesWhenProductAndManufacturerIdsMatch)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
-    _hwa.require_available_address_for_transfers = true;
-    configure_valid_cap1188_registers(_hwa);
 
+    _hwa.require_available_address_for_transfers = true;
+
+    configure_valid_cap1188_registers(_hwa);
     ASSERT_TRUE(_sensor.init(1));
     EXPECT_TRUE(_sensor.update());
     EXPECT_EQ(_hwa.registers[CAP1188_REGISTER_LED_LINKING], CAP1188_LED_LINK_ALL_INPUTS);
@@ -125,17 +130,16 @@ TEST_F(Cap1188SensorTest, InitializesWhenProductAndManufacturerIdsMatch)
 TEST_F(Cap1188SensorTest, AppliesConfiguredSensitivityDuringInit)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
     _hwa.set_u8(CAP1188_REGISTER_SENSITIVITY, 0x8F);
 
     ASSERT_TRUE(_database.update(database::Config::Section::I2c::Cap1188, Setting::Sensitivity, Sensitivity::High));
-
     ASSERT_TRUE(_sensor.init(1));
     EXPECT_EQ(_hwa.registers[CAP1188_REGISTER_SENSITIVITY], 0x9F);
-
     ASSERT_TRUE(_database.update(database::Config::Section::I2c::Cap1188, Setting::Sensitivity, Sensitivity::Low));
-
     ASSERT_TRUE(_sensor.init(1));
     EXPECT_EQ(_hwa.registers[CAP1188_REGISTER_SENSITIVITY], 0xBF);
 }
@@ -143,7 +147,9 @@ TEST_F(Cap1188SensorTest, AppliesConfiguredSensitivityDuringInit)
 TEST_F(Cap1188SensorTest, RejectsUnexpectedProductId)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
     _hwa.set_u8(CAP1188_REGISTER_PRODUCT_ID, 0x00);
 
@@ -154,7 +160,9 @@ TEST_F(Cap1188SensorTest, RejectsUnexpectedProductId)
 TEST_F(Cap1188SensorTest, RejectsUnexpectedManufacturerId)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
     _hwa.set_u8(CAP1188_REGISTER_MANUFACTURER_ID, 0x00);
 
@@ -165,7 +173,9 @@ TEST_F(Cap1188SensorTest, RejectsUnexpectedManufacturerId)
 TEST_F(Cap1188SensorTest, ClearsPendingInterruptDuringInit)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
     _hwa.set_u8(CAP1188_REGISTER_MAIN_CONTROL, CAP1188_MAIN_CONTROL_INTERRUPT);
 
@@ -176,7 +186,9 @@ TEST_F(Cap1188SensorTest, ClearsPendingInterruptDuringInit)
 TEST_F(Cap1188SensorTest, RejectsWhenLedLinkingFails)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
 
     _hwa.write_succeeds = false;
@@ -188,7 +200,9 @@ TEST_F(Cap1188SensorTest, RejectsWhenLedLinkingFails)
 TEST_F(Cap1188SensorTest, ReadsSensorInputStatusDuringUpdate)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
     _hwa.set_u8(CAP1188_REGISTER_SENSOR_INPUT, 0x05);
     _hwa.set_u8(CAP1188_REGISTER_MAIN_CONTROL, CAP1188_MAIN_CONTROL_INTERRUPT);
@@ -198,7 +212,6 @@ TEST_F(Cap1188SensorTest, ReadsSensorInputStatusDuringUpdate)
     _hwa.write_read_buffers.clear();
 
     EXPECT_TRUE(_sensor.update());
-
     ASSERT_GE(_hwa.write_read_buffers.size(), 2U);
     EXPECT_EQ(_hwa.write_read_buffers[0], (std::vector<uint8_t>{ CAP1188_REGISTER_SENSOR_INPUT }));
     EXPECT_EQ(_hwa.write_read_buffers[1], (std::vector<uint8_t>{ CAP1188_REGISTER_MAIN_CONTROL }));
@@ -208,7 +221,9 @@ TEST_F(Cap1188SensorTest, ReadsSensorInputStatusDuringUpdate)
 TEST_F(Cap1188SensorTest, PublishesTouchChangesDuringUpdate)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
 
     SensorCollector collector;
@@ -223,6 +238,7 @@ TEST_F(Cap1188SensorTest, PublishesTouchChangesDuringUpdate)
     ASSERT_TRUE(zlibs::utils::signaling::drain());
 
     auto signals = collector.snapshot();
+
     ASSERT_EQ(signals.size(), 2U);
 
     const auto* touch0 = touch_payload(signals[0]);
@@ -241,6 +257,7 @@ TEST_F(Cap1188SensorTest, PublishesTouchChangesDuringUpdate)
     ASSERT_TRUE(zlibs::utils::signaling::drain());
 
     signals = collector.snapshot();
+
     ASSERT_EQ(signals.size(), 3U);
 
     const auto* release0 = touch_payload(signals[2]);
@@ -253,7 +270,9 @@ TEST_F(Cap1188SensorTest, PublishesTouchChangesDuringUpdate)
 TEST_F(Cap1188SensorTest, PublishesAllTouchStatesOnForcedRefreshStart)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_cap1188_registers(_hwa);
 
     SensorCollector collector;
@@ -272,6 +291,7 @@ TEST_F(Cap1188SensorTest, PublishesAllTouchStatesOnForcedRefreshStart)
     ASSERT_TRUE(zlibs::utils::signaling::drain());
 
     const auto signals = collector.snapshot();
+
     ASSERT_EQ(signals.size(), static_cast<size_t>(CAP1188_SENSOR_INPUT_COUNT));
 
     for (size_t index = 0; index < signals.size(); index++)
@@ -287,9 +307,10 @@ TEST_F(Cap1188SensorTest, PublishesAllTouchStatesOnForcedRefreshStart)
 TEST_F(Cap1188SensorTest, UpdateFailsWhenSensorInputReadFails)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[1] });
-    _hwa.require_available_address_for_transfers = true;
-    configure_valid_cap1188_registers(_hwa);
 
+    _hwa.require_available_address_for_transfers = true;
+
+    configure_valid_cap1188_registers(_hwa);
     ASSERT_TRUE(_sensor.init(1));
 
     _hwa.write_read_succeeds = false;

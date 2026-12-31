@@ -123,6 +123,7 @@ namespace
         }
 
         ethernet_config config = {};
+
         std::memcpy(config.mac_address.addr, mac->data(), mac->size());
 
         const auto result = api->set_config(device,
@@ -183,6 +184,7 @@ std::string_view HwaHw::serial_number()
     if (serial.empty())
     {
         _serial_number_loaded = true;
+
         return {};
     }
 
@@ -240,10 +242,12 @@ void HwaHw::register_ip_address_changed_callback(IpAddressChangedCallback callba
         if (_ip_event_callback_registered)
         {
             net_mgmt_del_event_callback(&_ip_event_callback.member);
+
             _ip_event_callback_registered = false;
         }
 
         _ip_event_callback.user_data = nullptr;
+
         return;
     }
 
@@ -258,6 +262,7 @@ void HwaHw::register_ip_address_changed_callback(IpAddressChangedCallback callba
                                  ip_event_handler,
                                  NET_EVENT_IPV4_ADDR_ADD | NET_EVENT_IPV4_ADDR_DEL);    // NOLINT(misc-redundant-expression): Zephyr event masks are intentionally ORed.
     net_mgmt_add_event_callback(&_ip_event_callback.member);
+
     _ip_event_callback_registered = true;
 }
 
@@ -278,6 +283,7 @@ bool HwaHw::advertise_service(std::string_view instance,
 
     std::fill(buffer.begin(), buffer.end(), '\0');
     std::copy(instance.begin(), instance.end(), buffer.begin());
+
     service_port = sys_cpu_to_be16(port);
 
     return true;

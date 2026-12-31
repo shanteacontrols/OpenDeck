@@ -281,6 +281,7 @@ namespace opendeck::firmware::database
 
                 return _emueeprom.flush();
             }
+            break;
 
             default:
                 return false;
@@ -393,6 +394,7 @@ namespace opendeck::firmware::database
             bool erase_page(zlibs::utils::emueeprom::Page page) override
             {
                 const auto& partition = partition_for(page);
+
                 return flash_erase(partition.dev, partition.offset, partition.size) == 0;
             }
 
@@ -494,7 +496,6 @@ namespace opendeck::firmware::database
         HwaEmuEeprom _hwa_emueeprom;
         EmuEeprom    _emueeprom = EmuEeprom(_hwa_emueeprom);
     };
-
 }    // namespace opendeck::firmware::database
 
 #undef OPENDECK_EMUEEPROM_PARTITION_NODE

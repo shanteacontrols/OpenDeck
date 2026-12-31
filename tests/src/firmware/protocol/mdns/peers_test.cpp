@@ -30,6 +30,7 @@ TEST(MdnsPeers, MatchesCompressedRecordsByOwnerAndRefreshesExpiry)
     constexpr int64_t EXPIRES_AT_MS = REFRESH_AT_MS + MAX_AGE_MS;
 
     Peers peers;
+
     ingest(peers, response('A', 2, 60));
     ingest(peers, response('a', 2, 60), REFRESH_AT_MS);
     peers.expire(EXPIRES_AT_MS - 1);
@@ -44,9 +45,12 @@ TEST(MdnsPeers, MatchesCompressedRecordsByOwnerAndRefreshesExpiry)
 TEST(MdnsPeers, UpdatesEndpointAndHandlesGoodbye)
 {
     Peers peers;
+
     ingest(peers, response());
+
     auto changed                = response('a', 3);
     changed[changed.size() - 3] = 81;
+
     ingest(peers, changed);
     ASSERT_EQ(peers.entries().size(), 1U);
     EXPECT_EQ(peers.entries()[0].address[3], 3);
@@ -58,6 +62,7 @@ TEST(MdnsPeers, UpdatesEndpointAndHandlesGoodbye)
 TEST(MdnsPeers, ExcludesOwnHostnameAndOwnAddress)
 {
     Peers peers;
+
     peers.receive(response(), "a.local", LOCAL, 0);
     ingest(peers, response('b', 1));
     EXPECT_TRUE(peers.entries().empty());
@@ -67,23 +72,34 @@ TEST(MdnsPeers, RejectsInvalidAndUnrelatedReplies)
 {
     Peers peers;
     auto  packet = response();
+
     for (size_t size = 0; size < packet.size(); ++size)
     {
         peers.receive(std::span(packet).first(size), "self.local", LOCAL, 0);
     }
+
     packet[2] = 0x86;    // truncated response
+
     ingest(peers, packet);
+
     packet     = response();
     packet[39] = 38;    // cyclic owner
+
     ingest(peers, packet);
+
     packet        = response();
     packet.back() = 50;    // SRV target is the service instance
+
     ingest(peers, packet);
+
     packet     = response();
     packet[96] = 'x';    // wrong path
+
     ingest(peers, packet);
+
     packet     = response();
     packet[14] = 'x';    // wrong service
+
     ingest(peers, packet);
     EXPECT_TRUE(peers.entries().empty());
 }
@@ -91,10 +107,12 @@ TEST(MdnsPeers, RejectsInvalidAndUnrelatedReplies)
 TEST(MdnsPeers, BoundsStorageAndReusesExpiredSlots)
 {
     Peers peers;
+
     for (size_t i = 0; i <= Peers::CAPACITY; ++i)
     {
         ingest(peers, response('a' + i, 2, 60));
     }
+
     ASSERT_EQ(peers.entries().size(), Peers::CAPACITY);
     peers.expire(MAX_AGE_MS);
     EXPECT_TRUE(peers.entries().empty());
@@ -115,6 +133,7 @@ TEST(MdnsPeers, JoinsTwoInstancesInOneMulticastReply)
     other[98] += offset;
     other.back() += offset;
     other[other.size() - 3] = 81;
+
     packet.insert(packet.end(), other.begin() + 38, other.end());
     ingest(peers, packet);
     ASSERT_EQ(peers.entries().size(), 2U);

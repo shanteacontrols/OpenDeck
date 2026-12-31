@@ -43,6 +43,7 @@ bool DfuWriter::init()
         (native_block_size > MAX_FLASH_WRITE_BLOCK_SIZE))
     {
         LOG_ERR("Unsupported DFU flash write block size");
+
         return false;
     }
 
@@ -96,6 +97,7 @@ bool DfuWriter::prepare()
         (native_block_size > MAX_FLASH_WRITE_BLOCK_SIZE))
     {
         LOG_ERR("Unsupported DFU flash write block size");
+
         return false;
     }
 
@@ -131,6 +133,7 @@ bool DfuWriter::prepare()
             if ((sector->size % candidate) != 0U)
             {
                 sector_compatible = false;
+
                 break;
             }
         }
@@ -138,11 +141,13 @@ bool DfuWriter::prepare()
         if (found_sector && sector_compatible)
         {
             _write_block_size = candidate;
+
             return true;
         }
     }
 
     LOG_ERR("Unable to derive DFU flash write block size");
+
     return false;
 }
 
@@ -368,6 +373,7 @@ bool DfuWriter::write_byte(const uint8_t data)
     }
 
     _block_buffer[_block_size++] = data;
+
     _next_offset++;
 
     if (_block_size == _write_block_size)
@@ -394,6 +400,7 @@ bool DfuWriter::write_block(const uint32_t offset, std::span<const uint8_t> data
         (offset % _write_block_size) != 0U)
     {
         LOG_ERR("Unaligned DFU flash write");
+
         return false;
     }
 
@@ -403,6 +410,7 @@ bool DfuWriter::write_block(const uint32_t offset, std::span<const uint8_t> data
         (data.size() > (size - offset)))
     {
         LOG_ERR("DFU flash write out of range");
+
         return false;
     }
 

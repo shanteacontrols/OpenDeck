@@ -44,5 +44,4 @@ namespace opendeck::firmware::io::i2c::display
         Res128x32,
         Count
     };
-
 }    // namespace opendeck::firmware::io::i2c::display

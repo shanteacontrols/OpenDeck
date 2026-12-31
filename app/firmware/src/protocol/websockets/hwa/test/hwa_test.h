@@ -52,6 +52,7 @@ namespace opendeck::firmware::protocol::websockets
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _endpoint = &endpoint;
+
             return _start_result;
         }
 
@@ -76,6 +77,7 @@ namespace opendeck::firmware::protocol::websockets
                     if (!_received_frames.empty())
                     {
                         auto frame = _received_frames.front();
+
                         _received_frames.pop_front();
 
                         if (frame.ret < 0)
@@ -84,7 +86,9 @@ namespace opendeck::firmware::protocol::websockets
                         }
 
                         const size_t copied = std::min(buffer.size(), frame.data.size());
+
                         std::copy(frame.data.begin(), frame.data.begin() + copied, buffer.begin());
+
                         info = frame.info;
 
                         return static_cast<int>(copied);
@@ -115,6 +119,7 @@ namespace opendeck::firmware::protocol::websockets
         void unregister(int socket) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _closed_sockets.push_back(socket);
             k_sem_give(&_receive_wakeup);
         }
@@ -143,6 +148,7 @@ namespace opendeck::firmware::protocol::websockets
                         opendeck::common::protocols::websockets::FrameInfo info)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _received_frames.push_back({
                 .data = std::vector<uint8_t>(data.begin(), data.end()),
                 .info = info,
@@ -159,6 +165,7 @@ namespace opendeck::firmware::protocol::websockets
         void push_receive_error(int error)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _received_frames.push_back({
                 .data = {},
                 .info = {},
@@ -197,6 +204,7 @@ namespace opendeck::firmware::protocol::websockets
         std::vector<SentFrame> sent_frames() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _sent_frames;
         }
 
@@ -208,6 +216,7 @@ namespace opendeck::firmware::protocol::websockets
         size_t sent_frame_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _sent_frames.size();
         }
 
@@ -219,6 +228,7 @@ namespace opendeck::firmware::protocol::websockets
         std::vector<int> closed_sockets() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _closed_sockets;
         }
 
@@ -230,6 +240,7 @@ namespace opendeck::firmware::protocol::websockets
         bool server_stopped() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _server_stopped;
         }
 

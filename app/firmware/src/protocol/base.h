@@ -81,6 +81,7 @@ namespace opendeck::firmware::protocol
         static bool is_frozen()
         {
             ensure_runtime_init();
+
             return frozen.load(std::memory_order_acquire);
         }
 
@@ -106,6 +107,7 @@ namespace opendeck::firmware::protocol
             [[maybe_unused]] static const bool initialized = []()
             {
                 k_sem_init(&resume_semaphore, 0, K_SEM_MAX_LIMIT);
+
                 return true;
             }();
         }

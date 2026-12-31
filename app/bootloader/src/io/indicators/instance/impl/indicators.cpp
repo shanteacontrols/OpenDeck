@@ -33,7 +33,9 @@ bool io::indicators::Indicators::init()
     if (_configured)
     {
         _blink_work.cancel();
+
         _blink_on = true;
+
         _hwa.on();
     }
 
@@ -48,6 +50,7 @@ void io::indicators::Indicators::start_blinking_all()
     }
 
     _blink_on = false;
+
     _hwa.off();
     _blink_work.reschedule(0);
 }
@@ -55,6 +58,7 @@ void io::indicators::Indicators::start_blinking_all()
 void io::indicators::Indicators::blink()
 {
     _blink_on = !_blink_on;
+
     _blink_on ? _hwa.on() : _hwa.off();
     _blink_work.reschedule(BLINK_INTERVAL_MS);
 }

@@ -62,6 +62,7 @@ namespace opendeck::firmware::io::outputs
         constexpr uint8_t LEVEL_STEP_PERCENT = 25;
 
         const auto color_index = value / VALUES_PER_COLOR;
+
         if (color_index == 0 || color_index > static_cast<uint8_t>(MidiColor::White))
         {
             return {};

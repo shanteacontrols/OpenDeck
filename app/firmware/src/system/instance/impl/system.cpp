@@ -187,6 +187,7 @@ System::System(Hwa& hwa)
                 if (_backup_restore_state == BackupRestoreState::Restore)
                 {
                     [[maybe_unused]] auto ret = queue_restore_packet(event.packet);
+
                     return;
                 }
 
@@ -351,9 +352,7 @@ bool System::init()
     }
 
     collection_init();
-
     load_config_unlock_token();
-
     LOG_INF("Init SysEx layout");
 
     _sysex_conf.set_layout(_layout.layout());
@@ -363,6 +362,7 @@ bool System::init()
 
     signaling::SystemSignal init_complete_signal = {};
     init_complete_signal.system_event            = signaling::SystemEvent::InitComplete;
+
     signaling::publish(init_complete_signal);
 
     // allow io threads to continue after their readings have been settled
@@ -434,6 +434,7 @@ void System::start_backup()
 
     signaling::SystemSignal signal = {};
     signal.system_event            = signaling::SystemEvent::BackupStart;
+
     signaling::publish(signal);
 
     _backup_restore_state = BackupRestoreState::Backup;
@@ -473,6 +474,7 @@ void System::run_backup_step()
         if (_backup_session.preset_index >= _hwa.database().supported_presets())
         {
             _backup_session.phase = BackupPhase::RestoreCurrentPreset;
+
             break;
         }
 
@@ -493,7 +495,9 @@ void System::run_backup_step()
         if (!find_next_backup_section(block, section))
         {
             _backup_session.preset_index++;
+
             _backup_session.phase = BackupPhase::PresetSelect;
+
             break;
         }
 
@@ -568,6 +572,7 @@ bool System::emit_backup_request(uint8_t block, uint8_t section)
         [this](const midi_ump& packet)
         {
             _sysex_conf.handle_packet(packet);
+
             return true;
         });
 }
@@ -587,6 +592,7 @@ bool System::find_next_backup_section(uint8_t& block, uint8_t& section) const
         }
 
         block++;
+
         section = 0;
     }
 
@@ -605,6 +611,7 @@ void System::finish_backup()
 
     signaling::SystemSignal signal = {};
     signal.system_event            = signaling::SystemEvent::BackupEnd;
+
     signaling::publish(signal);
 
     io::Base::resume();
@@ -623,11 +630,14 @@ void System::start_restore()
 
     io::Base::freeze();
     _restore_queue.reset();
+
     _backup_restore_state = BackupRestoreState::Restore;
+
     _sysex_conf.set_user_error_ignore_mode(true);
 
     signaling::SystemSignal signal = {};
     signal.system_event            = signaling::SystemEvent::RestoreStart;
+
     signaling::publish(signal);
 }
 
@@ -640,6 +650,7 @@ bool System::queue_restore_packet(const midi_ump& packet)
     }
 
     _restore_work.reschedule(BACKUP_RESTORE_STEP_DELAY_MS);
+
     return true;
 }
 
@@ -659,6 +670,7 @@ void System::finish_restore()
 
     signaling::SystemSignal signal = {};
     signal.system_event            = signaling::SystemEvent::RestoreEnd;
+
     signaling::publish(signal);
 
     schedule_reboot(opendeck::common::mcu::BootTarget::Application);
@@ -683,6 +695,7 @@ void System::emit_preset_change(uint8_t preset)
 void System::schedule_forced_refresh(ForcedRefreshType type, uint32_t delay_ms)
 {
     _forced_refresh_session.type = type;
+
     _forced_refresh_work.reschedule(delay_ms);
 }
 
@@ -698,10 +711,12 @@ void System::start_forced_refresh()
 
     signaling::ForcedRefreshStart forced_refresh_start = {};
     forced_refresh_start.type                          = _forced_refresh_session.type;
+
     signaling::publish(forced_refresh_start);
 
     signaling::SystemSignal burst_start = {};
     burst_start.system_event            = signaling::SystemEvent::BurstMidiStart;
+
     signaling::publish(burst_start);
 }
 
@@ -711,13 +726,16 @@ void System::finish_forced_refresh()
 
     signaling::SystemSignal burst_stop = {};
     burst_stop.system_event            = signaling::SystemEvent::BurstMidiStop;
+
     signaling::publish(burst_stop);
 
     signaling::ForcedRefreshStop forced_refresh_stop = {};
     forced_refresh_stop.type                         = _forced_refresh_session.type;
+
     signaling::publish(forced_refresh_stop);
 
     _forced_refresh_session = {};
+
     io::Base::resume();
 }
 
@@ -761,7 +779,9 @@ void System::force_component_refresh()
         if (component == nullptr)
         {
             _forced_refresh_session.io_index++;
+
             _forced_refresh_session.component_index = 0;
+
             continue;
         }
 
@@ -770,19 +790,23 @@ void System::force_component_refresh()
         if ((total == 0) || (_forced_refresh_session.component_index >= total))
         {
             _forced_refresh_session.io_index++;
+
             _forced_refresh_session.component_index = 0;
+
             continue;
         }
 
         const auto count = std::min(FORCED_UPDATE_MAX_COMPONENTS_PER_RUN, total - _forced_refresh_session.component_index);
 
         component->force_refresh(_forced_refresh_session.component_index, count);
+
         _forced_refresh_session.component_index += count;
 
         if ((_forced_refresh_session.component_index < total) ||
             (_forced_refresh_session.io_index + 1 < _hwa.io().size()))
         {
             _forced_refresh_work.reschedule(FORCED_REFRESH_STAGE_DELAY_MS);
+
             return;
         }
     }
@@ -870,6 +894,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         if (!_system.config_unlocked())
         {
             result = zlibs::utils::sysex_conf::Status::ErrorConnection;
+
             break;
         }
 
@@ -888,6 +913,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         if (!_system.config_unlocked())
         {
             result = zlibs::utils::sysex_conf::Status::ErrorConnection;
+
             break;
         }
 
@@ -929,6 +955,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         if (!_system.config_unlocked())
         {
             result = zlibs::utils::sysex_conf::Status::ErrorConnection;
+
             break;
         }
 
@@ -947,6 +974,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         if (!_system.config_unlocked())
         {
             result = zlibs::utils::sysex_conf::Status::ErrorConnection;
+
             break;
         }
 
@@ -959,6 +987,7 @@ zlibs::utils::sysex_conf::Status System::SysExDataHandler::custom_request(uint16
         if (!_system.config_unlocked())
         {
             result = zlibs::utils::sysex_conf::Status::ErrorConnection;
+
             break;
         }
 
@@ -1014,6 +1043,7 @@ void System::DatabaseHandlers::preset_change([[maybe_unused]] uint8_t preset)
     signaling::SystemSignal signal = {};
     signal.system_event            = signaling::SystemEvent::PresetChanged;
     signal.value                   = preset;
+
     signaling::publish(signal);
 
     if (_system._backup_restore_state == BackupRestoreState::None)
@@ -1077,8 +1107,10 @@ void System::run_factory_reset()
 void System::schedule_reboot(opendeck::common::mcu::BootTarget type)
 {
     LOG_INF("Scheduling reboot to %s", type == opendeck::common::mcu::BootTarget::Bootloader ? "bootloader" : "application");
+
     _reboot_type        = type;
     _reboot_in_progress = true;
+
     _reboot_work.reschedule(REBOOT_DELAY_MS);
 }
 
@@ -1241,6 +1273,7 @@ void System::handle_config_request(const signaling::ConfigRequestSignal& request
         (data.back() != zlibs::utils::midi::SYS_EX_END))
     {
         LOG_WRN_ONCE("Ignoring malformed config SysEx frame");
+
         return;
     }
 
@@ -1265,6 +1298,7 @@ void System::handle_config_request(const signaling::ConfigRequestSignal& request
             }
 
             _sysex_conf.handle_packet(packet);
+
             return true;
         });
 
@@ -1324,16 +1358,20 @@ uint8_t System::process_config_unlock_word(size_t index, uint16_t value)
         LOG_WRN("Configuration unlock token index mismatch: expected %u, got %u",
                 static_cast<unsigned int>(_config_unlock_word_index),
                 static_cast<unsigned int>(index));
+
         _config_unlock_word_index = 0;
         _config_unlocked          = false;
+
         return sys::Config::Status::ErrorIndex;
     }
 
     if (value != _config_unlock_token->at(index))
     {
         LOG_WRN("Configuration unlock token mismatch at word %u", static_cast<unsigned int>(index));
+
         _config_unlock_word_index = 0;
         _config_unlocked          = false;
+
         return sys::Config::Status::ErrorWrite;
     }
 
@@ -1343,6 +1381,7 @@ uint8_t System::process_config_unlock_word(size_t index, uint16_t value)
     {
         _config_unlock_word_index = 0;
         _config_unlocked          = true;
+
         LOG_INF("Configuration unlocked");
     }
 
@@ -1356,7 +1395,9 @@ bool System::load_config_unlock_token()
     if (serial.empty())
     {
         LOG_WRN("Configuration unlock token unavailable: serial number unavailable");
+
         _config_unlock_token = {};
+
         return false;
     }
 

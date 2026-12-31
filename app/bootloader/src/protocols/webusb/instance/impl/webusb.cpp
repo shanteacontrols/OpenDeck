@@ -57,6 +57,7 @@ bool webusb::WebUsb::init()
     if (initialized)
     {
         _initialized = true;
+
         _rx_thread.run();
     }
 
@@ -69,6 +70,7 @@ bool webusb::WebUsb::receive(DfuRxChunk chunk)
     {
         _hwa.status("WebUSB DFU RX buffer overflow");
         queue_control(RxMessageType::Reset);
+
         _accepting_rx = _connected.load();
 
         return false;
@@ -143,7 +145,9 @@ void webusb::WebUsb::process_rx()
                 _hwa.status("WebUSB DFU RX buffer overflow");
                 _hwa.release_rx_buffer(message.data);
                 reset(true);
+
                 _accepting_rx = _connected.load();
+
                 break;
             }
 
@@ -159,9 +163,13 @@ void webusb::WebUsb::process_rx()
                 {
                     _hwa.status("Invalid WebUSB DFU frame");
                     _hwa.release_rx_buffer(message.data);
+
                     released = true;
+
                     reset(true);
+
                     _accepting_rx = _connected.load();
+
                     break;
                 }
 
@@ -176,9 +184,13 @@ void webusb::WebUsb::process_rx()
                 {
                     _hwa.status("Unsupported WebUSB DFU command");
                     _hwa.release_rx_buffer(message.data);
+
                     released = true;
+
                     reset(true);
+
                     _accepting_rx = _connected.load();
+
                     break;
                 }
 
@@ -186,9 +198,13 @@ void webusb::WebUsb::process_rx()
                 {
                     _hwa.status("WebUSB DFU command failed");
                     _hwa.release_rx_buffer(message.data);
+
                     released = true;
+
                     reset(true);
+
                     _accepting_rx = _connected.load();
+
                     break;
                 }
 
@@ -249,6 +265,7 @@ void webusb::WebUsb::process_rx()
 void webusb::WebUsb::reset(const bool drain_queue)
 {
     _firmware_upload.abort();
+
     _rx_size = 0;
 
     if (!drain_queue)

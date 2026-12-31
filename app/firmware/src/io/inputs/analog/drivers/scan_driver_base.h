@@ -38,6 +38,7 @@ namespace opendeck::firmware::io::inputs::analog::drivers
             }
 
             _initialized = true;
+
             return true;
         }
 

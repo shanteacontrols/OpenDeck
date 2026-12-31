@@ -67,6 +67,7 @@ namespace opendeck::firmware::database
         bool clear() override
         {
             _clear_count++;
+
             return _emueeprom.format();
         }
 
@@ -153,6 +154,7 @@ namespace opendeck::firmware::database
             if (_fail_next_factory_snapshot_restore)
             {
                 _fail_next_factory_snapshot_restore = false;
+
                 return false;
             }
 
@@ -205,6 +207,7 @@ namespace opendeck::firmware::database
                 auto& storage = page_storage(page);
 
                 std::fill(storage.begin(), storage.end(), static_cast<uint8_t>(0xFF));
+
                 return true;
             }
 
@@ -263,6 +266,7 @@ namespace opendeck::firmware::database
                 }
 
                 std::copy(storage.begin() + offset, storage.begin() + offset + data.size(), data.begin());
+
                 return true;
             }
 

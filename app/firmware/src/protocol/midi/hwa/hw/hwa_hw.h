@@ -38,6 +38,7 @@ extern "C"
 {
 #endif
 #include <ump_stream_responder.h>
+
 #ifdef __cplusplus
 }
 #endif
@@ -155,6 +156,7 @@ namespace opendeck::firmware::protocol::midi
                     {
                         opendeck::firmware::signaling::SystemSignal signal = {};
                         signal.system_event                                = opendeck::firmware::signaling::SystemEvent::UsbMidiReady;
+
                         opendeck::firmware::signaling::publish(signal);
                     }
                 }
@@ -173,7 +175,9 @@ namespace opendeck::firmware::protocol::midi
         bool deinit() override
         {
             _ready = false;
+
             k_poll_signal_reset(&_data_available_signal);
+
             return _usb_driver.deinit();
         }
 
@@ -231,6 +235,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             const auto ump = packet->ump;
+
             k_mem_slab_free(&_rx_slab, packet);
 
             return ump;
@@ -395,6 +400,7 @@ namespace opendeck::firmware::protocol::midi
         bool init() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             _initialized = _uart.init(_config);
 
             return _initialized;
@@ -409,7 +415,9 @@ namespace opendeck::firmware::protocol::midi
         {
             auto ret     = _uart.deinit();
             _initialized = false;
+
             k_poll_signal_reset(&_data_available_signal);
+
             return ret;
         }
 
@@ -443,6 +451,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             _initialized = _uart.init(_config);
+
             return _initialized;
         }
 
@@ -643,6 +652,7 @@ namespace opendeck::firmware::protocol::midi
             instance     = this;
             _ready       = false;
             _drop_logged = false;
+
             _rx_packets.reset();
             k_poll_signal_reset(&_data_available_signal);
 
@@ -667,6 +677,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             _initialized = true;
+
             return true;
         }
 
@@ -680,8 +691,10 @@ namespace opendeck::firmware::protocol::midi
             _initialized = false;
             _ready       = false;
             _drop_logged = false;
+
             _rx_packets.reset();
             k_poll_signal_reset(&_data_available_signal);
+
             return ble_service::stop_advertising();
         }
 
@@ -772,6 +785,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             _rx_scratch.size = size;
+
             std::copy_n(bytes, size, _rx_scratch.data.begin());
 
             if (!_rx_packets.insert(_rx_scratch))
@@ -785,6 +799,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             _drop_logged = false;
+
             k_poll_signal_raise(&_data_available_signal, 0);
         }
 

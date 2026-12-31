@@ -62,7 +62,9 @@ void DfuStreamParser::reset()
     _received_uid            = 0;
     _expected_size           = 0;
     _bytes_written           = 0;
+
     _header.fill(0);
+
     _writer_active = false;
 }
 
@@ -87,6 +89,7 @@ StreamStatus DfuStreamParser::feed(const uint8_t data)
     if (_stage == ReceiveStage::Done)
     {
         _status = reject();
+
         return _status;
     }
 
@@ -95,16 +98,19 @@ StreamStatus DfuStreamParser::feed(const uint8_t data)
     if (status == StreamStatus::Complete)
     {
         _status = advance_stage();
+
         return _status;
     }
 
     if (status == StreamStatus::Invalid)
     {
         _status = reject();
+
         return _status;
     }
 
     _status = StreamStatus::Incomplete;
+
     return _status;
 }
 
@@ -185,6 +191,7 @@ StreamStatus DfuStreamParser::process_metadata(const uint8_t data)
     }
 
     _writer_active = true;
+
     return StreamStatus::Complete;
 }
 
@@ -252,6 +259,7 @@ StreamStatus DfuStreamParser::advance_stage()
     {
         _stage         = ReceiveStage::Done;
         _writer_active = false;
+
         return StreamStatus::Complete;
     }
 
@@ -269,6 +277,7 @@ StreamStatus DfuStreamParser::reject()
     }
 
     reset();
+
     _status = StreamStatus::Invalid;
 
     return StreamStatus::Invalid;

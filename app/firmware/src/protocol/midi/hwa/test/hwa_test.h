@@ -150,6 +150,7 @@ namespace opendeck::firmware::protocol::midi
         {
             clear();
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 
@@ -164,6 +165,7 @@ namespace opendeck::firmware::protocol::midi
         {
             _writePackets.push_back(packet);
             _writeParser.push(packet);
+
             return true;
         }
 
@@ -180,7 +182,9 @@ namespace opendeck::firmware::protocol::midi
             }
 
             const auto packet = _readPackets.front();
+
             _readPackets.erase(_readPackets.begin());
+
             return packet;
         }
 
@@ -252,6 +256,7 @@ namespace opendeck::firmware::protocol::midi
         {
             _writePackets.push_back(data);
             _writeParser.push(data);
+
             return true;
         }
 
@@ -268,7 +273,9 @@ namespace opendeck::firmware::protocol::midi
             }
 
             const auto data = _readPackets.front();
+
             _readPackets.erase(_readPackets.begin());
+
             return data;
         }
 
@@ -292,6 +299,7 @@ namespace opendeck::firmware::protocol::midi
             _readPackets.clear();
             _writePackets.clear();
             _writeParser.clear();
+
             _loopbackEnabled = false;
         }
 
@@ -362,6 +370,7 @@ namespace opendeck::firmware::protocol::midi
         bool write(BlePacket& packet) override
         {
             _writePackets.push_back(packet);
+
             return true;
         }
 
@@ -378,7 +387,9 @@ namespace opendeck::firmware::protocol::midi
             }
 
             const auto packet = _readPackets.front();
+
             _readPackets.erase(_readPackets.begin());
+
             return packet;
         }
 

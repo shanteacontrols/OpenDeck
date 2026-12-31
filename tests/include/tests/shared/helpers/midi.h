@@ -55,22 +55,31 @@ namespace opendeck::tests
         public:
         /** @brief Expected USB MIDI device name used by hardware-backed tests. */
         static constexpr const char* USB_MIDI_DEVICE_NAME = "Group 1 (OpenDeck)";
+
         /** @brief Startup delay used after launching MIDI receive helpers. */
         static constexpr uint32_t RECEIVE_STARTUP_DELAY_MS = 100;
+
         /** @brief Timeout used while waiting for `receivemidi` to connect. */
         static constexpr uint32_t RECEIVE_CONNECT_TIMEOUT_MS = 1000;
+
         /** @brief Delay used to flush pending MIDI traffic. */
         static constexpr uint32_t RECEIVE_FLUSH_DELAY_MS = 100;
+
         /** @brief Poll delay used while waiting for helper-process output. */
         static constexpr uint32_t RECEIVE_POLL_DELAY_MS = 10;
+
         /** @brief Stability window used to decide when streamed responses are complete. */
         static constexpr uint32_t RECEIVE_STABLE_TIME_MS = 60;
+
         /** @brief Delay used after write-only hardware requests. */
         static constexpr uint32_t WRITE_SETTLE_DELAY_MS = 15;
+
         /** @brief Retry delay used by read-side helper loops. */
         static constexpr uint32_t READ_RETRY_DELAY_MS = 20;
+
         /** @brief Delay used before reading from a newly started MIDI receive helper. */
         static constexpr uint32_t RECEIVE_SETTLE_DELAY_MS = 100;
+
         /** @brief Timeout used while collecting streamed stub responses. */
         static constexpr uint32_t STREAM_RESPONSE_TIMEOUT_MS = 5000;
 
@@ -165,6 +174,7 @@ namespace opendeck::tests
                             [&packets](const midi_ump& packet)
                             {
                                 packets.push_back(packet);
+
                                 return true;
                             });
                     }
@@ -326,6 +336,7 @@ namespace opendeck::tests
         {
             auto       output_file = temporary_file_path("capture_sysex_responses");
             const auto pid         = start_receive_midi(output_file);
+
             sleep_ms(RECEIVE_SETTLE_DELAY_MS);
 
             if (pid <= 0)
@@ -340,6 +351,7 @@ namespace opendeck::tests
             }
 
             auto output = wait_for_receive_midi_stream(output_file, timeout_ms);
+
             stop_receive_midi(pid);
 
             if (output.empty())
@@ -369,6 +381,7 @@ namespace opendeck::tests
         {
             const auto output_file = temporary_file_path("receivemidi-dump");
             const auto pid         = start_receive_midi(output_file, "voice");
+
             sleep_ms(RECEIVE_SETTLE_DELAY_MS);
 
             if (pid <= 0)
@@ -383,7 +396,9 @@ namespace opendeck::tests
             }
 
             const auto output = wait_for_receive_midi_stream(output_file, timeout_ms);
+
             stop_receive_midi(pid);
+
             return output;
         }
 
@@ -448,6 +463,7 @@ namespace opendeck::tests
             }
 
             std::cout << "res: " << tests::vector_to_hex_string(response) << std::endl;
+
             return response;
         }
 
@@ -515,6 +531,7 @@ namespace opendeck::tests
                 if (!responses.empty())
                 {
                     response = responses.front();
+
                     break;
                 }
 
@@ -663,6 +680,7 @@ namespace opendeck::tests
             {
                 const auto merged = opendeck::firmware::util::Conversion::Merge14Bit(response.at(response.size() - 3),
                                                                                      response.at(response.size() - 2));
+
                 return merged.value();
             }
 
@@ -687,6 +705,7 @@ namespace opendeck::tests
             }
 
             sleep_ms(WRITE_SETTLE_DELAY_MS);
+
             return true;
         }
 #endif
@@ -712,6 +731,7 @@ namespace opendeck::tests
             {
                 const auto merged = opendeck::firmware::util::Conversion::Merge14Bit(response.at(response.size() - 3),
                                                                                      response.at(response.size() - 2));
+
                 return merged.value();
             }
 
@@ -822,6 +842,7 @@ namespace opendeck::tests
         static std::string send_midi_payload(const std::vector<uint8_t>& request)
         {
             std::stringstream payload;
+
             payload << std::hex << std::setfill('0') << std::uppercase;
 
             for (size_t i = 1; i + 1 < request.size(); i++)
@@ -866,6 +887,7 @@ namespace opendeck::tests
             }
 
             const auto end = input.find_last_not_of(" \t\r\n");
+
             return input.substr(start, end - start + 1);
         }
 
@@ -886,7 +908,9 @@ namespace opendeck::tests
             }
 
             std::stringstream buffer;
+
             buffer << stream.rdbuf();
+
             return buffer.str();
         }
 
@@ -900,6 +924,7 @@ namespace opendeck::tests
         static bool send_midi(const std::string& payload)
         {
             const auto cmd = "sendmidi dev \"" + std::string(USB_MIDI_DEVICE_NAME) + "\" hex syx " + payload;
+
             return tests::wsystem(cmd) == 0;
         }
 
@@ -970,6 +995,7 @@ namespace opendeck::tests
             }
 
             sleep_ms(RECEIVE_STARTUP_DELAY_MS);
+
             return true;
         }
 
@@ -998,6 +1024,7 @@ namespace opendeck::tests
                 std::string byte_str = it->str();
 
                 uint32_t value = std::stoul(byte_str, nullptr, 16);
+
                 result.push_back(static_cast<uint8_t>(value));
             }
 
@@ -1088,6 +1115,7 @@ namespace opendeck::tests
         static std::string wait_for_receive_midi_stream(const std::string& output_file, uint32_t timeout_ms)
         {
             sleep_ms(timeout_ms);
+
             return read_file(output_file);
         }
 

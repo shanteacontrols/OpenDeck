@@ -49,16 +49,22 @@ std::optional<Mapper::Result> Mapper::result(size_t index, Position position, ui
     switch (info.type)
     {
     case Type::ControlChange7fh01h:
+    {
         value = VAL_CONTROL_CHANGE_7FH01H[static_cast<uint8_t>(position)];
-        break;
+    }
+    break;
 
     case Type::ControlChange3fh41h:
+    {
         value = VAL_CONTROL_CHANGE_3FH41H[static_cast<uint8_t>(position)];
-        break;
+    }
+    break;
 
     case Type::ControlChange41h01h:
+    {
         value = VAL_CONTROL_CHANGE_41H01H[static_cast<uint8_t>(position)];
-        break;
+    }
+    break;
 
     case Type::ProgramChange:
     {
@@ -119,10 +125,12 @@ std::optional<Mapper::Result> Mapper::result(size_t index, Position position, ui
             case Type::ControlChange:
             case Type::Nrpn7Bit:
             case Type::SingleNoteVariableVal:
+            {
                 _value[index] = ValueIncDecMidi7Bit::increment(_value[index],
                                                                static_cast<uint8_t>(effective_steps),
                                                                ValueIncDecMidi7Bit::Type::Edge);
-                break;
+            }
+            break;
 
             case Type::PitchBend:
             case Type::Nrpn14Bit:
@@ -172,6 +180,7 @@ std::optional<Mapper::Result> Mapper::result(size_t index, Position position, ui
         };
         return result;
     }
+    break;
 
     case Type::BpmChange:
     {
@@ -192,10 +201,13 @@ std::optional<Mapper::Result> Mapper::result(size_t index, Position position, ui
 
         return {};
     }
+    break;
 
     default:
+    {
         send = false;
-        break;
+    }
+    break;
     }
 
     if (!send)
@@ -232,8 +244,10 @@ std::optional<Mapper::Result> Mapper::last_result(size_t index) const
     switch (info.type)
     {
     case Type::ProgramChange:
+    {
         value = MidiProgram.program(info.channel);
-        break;
+    }
+    break;
 
     case Type::ControlChange:
     case Type::PitchBend:
@@ -241,8 +255,10 @@ std::optional<Mapper::Result> Mapper::last_result(size_t index) const
     case Type::Nrpn14Bit:
     case Type::ControlChange14Bit:
     case Type::SingleNoteVariableVal:
+    {
         value = static_cast<uint16_t>(_value[index]);
-        break;
+    }
+    break;
 
     default:
         return {};
@@ -254,10 +270,12 @@ std::optional<Mapper::Result> Mapper::last_result(size_t index) const
     }
 
     Result result = {};
+
     result.osc.emplace();
     fill_osc_signal(*result.osc, info, value);
     result.midi.emplace();
     fill_midi_signal(*result.midi, info, value);
+
     return result;
 }
 
@@ -308,14 +326,18 @@ Mapper::DatabaseInfo Mapper::read_database_info(size_t index, Position& position
     switch (info.type)
     {
     case Type::TwoNoteFixedValBothDir:
+    {
         info.midi_index = (position == Position::Ccw)
                               ? _database.read(database::Config::Section::Encoder::MidiId2, index)
                               : _database.read(database::Config::Section::Encoder::MidiId1, index);
-        break;
+    }
+    break;
 
     default:
+    {
         info.midi_index = _database.read(database::Config::Section::Encoder::MidiId1, index);
-        break;
+    }
+    break;
     }
 
     return info;

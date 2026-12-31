@@ -171,6 +171,7 @@ void I2c::update_peripheral(PeripheralState& state, int64_t now_ms)
                 static_cast<int>(peripheral->name().size()),
                 peripheral->name().data());
         peripheral->deinit();
+
         state.initialized    = false;
         state.next_probe_ms  = now_ms + DEVICE_PROBE_INTERVAL_MS;
         state.next_update_ms = 0;

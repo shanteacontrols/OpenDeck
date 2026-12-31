@@ -170,6 +170,7 @@ namespace opendeck::firmware::io::outputs
             if (binding_mode == Mode::MultiValue)
             {
                 const auto decoded = decode_midi_output_value(_value);
+
                 return Action{ .level = decoded.level, .color = decoded.color, .pulse_speed = decoded.pulse_speed };
             }
 

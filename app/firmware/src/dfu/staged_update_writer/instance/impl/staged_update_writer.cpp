@@ -82,6 +82,7 @@ bool StagedUpdateWriter::write_header(const opendeck::common::dfu::dfu_stream_pa
         ((HEADER_SIZE % native_write_block_size) != 0U))
     {
         LOG_ERR("Unsupported staged DFU flash write block size");
+
         return false;
     }
 

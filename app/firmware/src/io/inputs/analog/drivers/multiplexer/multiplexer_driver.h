@@ -61,6 +61,7 @@ namespace opendeck::firmware::io::inputs::analog
             }
 
             select_input(0);
+
             return true;
         }
 
@@ -82,6 +83,7 @@ namespace opendeck::firmware::io::inputs::analog
         void select_input(size_t index)
         {
             _active_mux_index = index / INPUTS_PER_MUX;
+
             set_mux_input(index % INPUTS_PER_MUX);
         }
 

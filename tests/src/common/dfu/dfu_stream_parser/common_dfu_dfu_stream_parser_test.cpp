@@ -146,6 +146,7 @@ TEST(DfuStreamParser, RejectsWriteFailureAndAbortsActiveWriter)
 {
     DfuWriterTest                                   writer;
     common::dfu::dfu_stream_parser::DfuStreamParser parser(writer);
+
     writer.fail_write();
 
     const auto status = feed(parser, tests::dfu_stream_parser::make_stream({ 0x01 }));

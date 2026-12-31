@@ -246,6 +246,7 @@ bool SensorApds9960::read_gesture()
         ((now_ms - _last_gesture_send_ms) < GESTURE_SEND_COOLDOWN_MS))
     {
         LOG_DBG("APDS9960 gesture skipped by cooldown: %s", gesture_to_string(gesture.value()));
+
         return true;
     }
 
@@ -288,6 +289,7 @@ bool SensorApds9960::read_ambient_light_and_rgb(uint8_t status)
         if (!_has_ambient_light_value)
         {
             _ambient_light_filter.reset(ambient_light);
+
             _last_ambient_light_value = ambient_light;
             _has_ambient_light_value  = true;
 
@@ -300,6 +302,7 @@ bool SensorApds9960::read_ambient_light_and_rgb(uint8_t status)
             if (filtered_ambient_light != _last_ambient_light_value)
             {
                 _last_ambient_light_value = filtered_ambient_light;
+
                 publish_result(_mapper.ambient_light_result(_last_ambient_light_value));
             }
         }
@@ -313,6 +316,7 @@ bool SensorApds9960::read_ambient_light_and_rgb(uint8_t status)
             _rgb_filters[1].reset(red);
             _rgb_filters[2].reset(green);
             _rgb_filters[3].reset(blue);
+
             _has_rgb_value  = true;
             _last_rgb_value = {
                 ambient_light,
@@ -335,6 +339,7 @@ bool SensorApds9960::read_ambient_light_and_rgb(uint8_t status)
             if (filtered_rgb != _last_rgb_value)
             {
                 _last_rgb_value = filtered_rgb;
+
                 publish_result(_mapper.rgb_result(_last_rgb_value[0], _last_rgb_value[1], _last_rgb_value[2], _last_rgb_value[3]));
             }
         }
@@ -489,6 +494,7 @@ bool SensorApds9960::deinit()
     _initialized                = false;
     _read_failure_count         = 0;
     _selected_i2c_address_index = 0;
+
     reset_value_states();
     reset_gesture_counts();
 
@@ -594,6 +600,7 @@ void SensorApds9960::mark_disconnected()
     _initialized          = false;
     _read_failure_count   = 0;
     _last_gesture_send_ms = 0;
+
     reset_value_states();
     reset_gesture_counts();
 }
@@ -628,6 +635,7 @@ std::optional<signaling::OscSensorApds9960Gesture> SensorApds9960::decode_gestur
     if (fifo_level.value() > GESTURE_FIFO_MAX_SAMPLES)
     {
         LOG_WRN("APDS9960 gesture FIFO level invalid: %u", fifo_level.value());
+
         fifo_level = GESTURE_FIFO_MAX_SAMPLES;
     }
 
@@ -675,6 +683,7 @@ std::optional<signaling::OscSensorApds9960Gesture> SensorApds9960::process_gestu
             {
                 _gesture_up_started   = false;
                 _gesture_down_started = false;
+
                 return signaling::OscSensorApds9960Gesture::Up;
             }
 
@@ -687,6 +696,7 @@ std::optional<signaling::OscSensorApds9960Gesture> SensorApds9960::process_gestu
             {
                 _gesture_up_started   = false;
                 _gesture_down_started = false;
+
                 return signaling::OscSensorApds9960Gesture::Down;
             }
 
@@ -703,6 +713,7 @@ std::optional<signaling::OscSensorApds9960Gesture> SensorApds9960::process_gestu
             {
                 _gesture_left_started  = false;
                 _gesture_right_started = false;
+
                 return signaling::OscSensorApds9960Gesture::Left;
             }
 
@@ -715,6 +726,7 @@ std::optional<signaling::OscSensorApds9960Gesture> SensorApds9960::process_gestu
             {
                 _gesture_left_started  = false;
                 _gesture_right_started = false;
+
                 return signaling::OscSensorApds9960Gesture::Right;
             }
 
@@ -748,6 +760,7 @@ void SensorApds9960::reset_value_states()
     _last_ambient_light_value = 0;
     _has_rgb_value            = false;
     _last_rgb_value           = {};
+
     _proximity_filter.reset();
     _ambient_light_filter.reset();
 
@@ -865,9 +878,7 @@ std::optional<uint8_t> SensorApds9960::sys_config_set(sys::Config::Section::I2c 
         break;
 
     default:
-    {
         return sys::Config::Status::ErrorWrite;
-    }
     }
 
     auto result = _database.update(util::Conversion::sys_2_db_section(section), index, value)

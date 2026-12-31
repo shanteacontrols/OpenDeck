@@ -17,6 +17,7 @@ namespace
         bool sample(uint8_t pair_state, std::optional<uint32_t> movement_elapsed_time)
         {
             _position = Position::Stopped;
+
             return _filter.is_filtered(0, pair_state, _position, movement_elapsed_time);
         }
 
@@ -47,7 +48,6 @@ namespace
 TEST_F(EncoderFilterHwTest, DecodesFirstMovementWithoutPreviousMovement)
 {
     EXPECT_FALSE(sample(0b00, std::nullopt));
-
     EXPECT_TRUE(rotate_clockwise(std::nullopt));
     EXPECT_EQ(Position::Cw, _position);
 }
@@ -57,7 +57,6 @@ TEST_F(EncoderFilterHwTest, DecodesMovementAfterIdleTimeout)
     EXPECT_FALSE(sample(0b00, std::nullopt));
     ASSERT_TRUE(rotate_clockwise(std::nullopt));
     ASSERT_EQ(Position::Cw, _position);
-
     EXPECT_TRUE(rotate_clockwise(100));
     EXPECT_EQ(Position::Cw, _position);
 }

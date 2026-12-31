@@ -16,12 +16,16 @@ namespace opendeck::firmware::protocol::midi
 {
     /** @brief USB transport type alias used by the MIDI subsystem. */
     using Usb = zlibs::utils::midi::usb::Usb;
+
     /** @brief BLE transport type alias used by the MIDI subsystem. */
     using Ble = zlibs::utils::midi::ble::Ble;
+
     /** @brief Serial transport type alias used by the MIDI subsystem. */
     using Serial = zlibs::utils::midi::serial::Serial;
+
     /** @brief BLE packet type alias used by the MIDI subsystem. */
     using BlePacket = zlibs::utils::midi::ble::Packet;
+
     /** @brief Musical note type alias used by helper conversion functions. */
     using Note = zlibs::utils::midi::Note;
 
@@ -93,12 +97,16 @@ namespace opendeck::firmware::protocol::midi
 
     /** @brief Maximum 7-bit MIDI value. */
     constexpr inline auto MAX_VALUE_7BIT = zlibs::utils::midi::MAX_VALUE_7BIT;
+
     /** @brief Maximum 14-bit MIDI value. */
     constexpr inline auto MAX_VALUE_14BIT = zlibs::utils::midi::MAX_VALUE_14BIT;
+
     /** @brief Highest controller index eligible for paired 14-bit CC messages. */
     constexpr inline uint8_t CONTROL_CHANGE_14BIT_MAX_INDEX = 96;
+
     /** @brief Center value used by MIDI pitch bend. */
     constexpr inline uint16_t MIDI_PITCH_BEND_CENTER = 8192;
+
     /** @brief Pseudo-channel value used to represent omni mode. */
     constexpr inline uint8_t OMNI_CHANNEL = 17;
 

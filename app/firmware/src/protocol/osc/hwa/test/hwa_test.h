@@ -148,9 +148,11 @@ namespace opendeck::firmware::protocol::osc
                     if (!_received_packets.empty())
                     {
                         auto packet = _received_packets.front();
+
                         _received_packets.pop_front();
 
                         const size_t copied = std::min(size, packet.data.size());
+
                         std::copy(packet.data.begin(), packet.data.begin() + copied, static_cast<uint8_t*>(buffer));
 
                         *reinterpret_cast<sockaddr_in*>(sender) = packet.sender;
@@ -167,8 +169,10 @@ namespace opendeck::firmware::protocol::osc
         int close(int sock) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _closed_socks.push_back(sock);
             k_sem_give(&_receive_wakeup);
+
             return 0;
         }
 
@@ -187,12 +191,14 @@ namespace opendeck::firmware::protocol::osc
         void clear_sent_packets()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _sent_packets.clear();
         }
 
         void clear_send_attempts()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _send_attempts.clear();
         }
 
@@ -223,48 +229,56 @@ namespace opendeck::firmware::protocol::osc
         std::vector<SentPacket> sent_packets() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _sent_packets;
         }
 
         std::vector<SendAttempt> send_attempts() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _send_attempts;
         }
 
         size_t sent_packet_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _sent_packets.size();
         }
 
         size_t send_attempt_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _send_attempts.size();
         }
 
         std::vector<int> closed_socks() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _closed_socks;
         }
 
         int bound_sock() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _bound_sock;
         }
 
         sockaddr_in bound_addr() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _bound_addr;
         }
 
         int received_sock() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _received_sock;
         }
 

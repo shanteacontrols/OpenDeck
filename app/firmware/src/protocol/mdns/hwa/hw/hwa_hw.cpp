@@ -45,10 +45,12 @@ namespace
     consteval size_t encoded_name_size()
     {
         size_t size = 1;    // Root label
+
         for (const auto label : LABELS)
         {
             size += 1 + label.size();
         }
+
         return size;
     }
 
@@ -79,15 +81,18 @@ namespace
         for (const auto label : LABELS)
         {
             packet[pos++] = static_cast<uint8_t>(label.size());
+
             for (const char c : label)
             {
                 packet[pos++] = static_cast<uint8_t>(c);
             }
         }
+
         packet[pos++] = 0;
 
         append_u16(DNS_QUERY_TYPE_PTR);
         append_u16(INTERNET_CLASS);
+
         return packet;
     }
 
@@ -113,7 +118,9 @@ namespace
         }
 
         const auto& callback = *static_cast<Hwa::PacketCallback*>(dispatcher->ctx);
+
         callback({ buffer->data, length });
+
         return 0;
     }
 }    // namespace
@@ -125,6 +132,7 @@ void HwaHw::register_packet_callback(PacketCallback callback)
     {
         dns_dispatcher_unregister(&_dispatcher);
     }
+
     _packet_callback = std::move(callback);
 
     // A client can ask for opendeck.local before the first peer discovery request.
@@ -154,11 +162,13 @@ bool HwaHw::listen()
     _dispatcher.observe_queries = true;
 
     const int result = dns_dispatcher_register(&_dispatcher);
+
     if (result < 0)
     {
         LOG_WRN("mDNS listener registration failed: %d", result);
         return false;
     }
+
     return true;
 }
 
@@ -175,6 +185,7 @@ bool HwaHw::probe(Peers::Address local)
 bool HwaHw::set_alias(bool enabled)
 {
     using opendeck::common::protocols::mdns::HOSTNAME_PREFIX;
+
     return mdns_responder_set_alias(enabled ? HOSTNAME_PREFIX.data() : nullptr) == 0;
 }
 
@@ -193,6 +204,7 @@ bool HwaHw::multicast(std::span<const uint8_t> packet)
     // Zephyr's responder already listens on port 5353. Close the sending
     // socket immediately so Zephyr needn't duplicate incoming traffic.
     const int fd = zsock_socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+
     if (fd < 0)
     {
         LOG_WRN("mDNS socket creation failed: %d", errno);
@@ -203,6 +215,7 @@ bool HwaHw::multicast(std::span<const uint8_t> packet)
     const int   reuse    = 1;
     auto        dest     = *local;
     dest.sin_addr.s_addr = sys_cpu_to_be32(MDNS_GROUP);
+
     if (zsock_setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0 ||
         zsock_setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &MULTICAST_TTL, sizeof(MULTICAST_TTL)) < 0 ||
         zsock_bind(fd, net_sad(&_dispatcher.local_addr_storage), sizeof(*local)) < 0 ||
@@ -210,9 +223,11 @@ bool HwaHw::multicast(std::span<const uint8_t> packet)
     {
         LOG_WRN("mDNS multicast failed: %d", errno);
         zsock_close(fd);
+
         return false;
     }
 
     zsock_close(fd);
+
     return true;
 }

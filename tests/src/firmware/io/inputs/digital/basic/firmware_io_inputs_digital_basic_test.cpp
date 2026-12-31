@@ -80,6 +80,7 @@ namespace
         void clear()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             event_log.clear();
             osc_event_log.clear();
         }
@@ -87,24 +88,28 @@ namespace
         size_t size() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return event_log.size();
         }
 
         TestEvent at(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return event_log.at(index);
         }
 
         std::vector<TestEvent> snapshot() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return event_log;
         }
 
         std::vector<OscEvent> osc_snapshot() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return osc_event_log;
         }
 
@@ -246,25 +251,25 @@ TEST(BasicInputsBufferTest, PreservesOrderAndDrains)
 
     EXPECT_TRUE(buffer.is_empty());
     EXPECT_FALSE(buffer.remove().has_value());
-
     EXPECT_TRUE(buffer.insert(1));
     EXPECT_TRUE(buffer.insert(2));
     EXPECT_TRUE(buffer.insert(3));
-
     ASSERT_FALSE(buffer.is_empty());
 
     auto value = buffer.remove();
+
     ASSERT_TRUE(value.has_value());
     EXPECT_EQ(1, value.value());
 
     value = buffer.remove();
+
     ASSERT_TRUE(value.has_value());
     EXPECT_EQ(2, value.value());
 
     value = buffer.remove();
+
     ASSERT_TRUE(value.has_value());
     EXPECT_EQ(3, value.value());
-
     EXPECT_FALSE(buffer.remove().has_value());
     EXPECT_TRUE(buffer.is_empty());
 }
@@ -283,6 +288,7 @@ TEST(BasicInputsBufferTest, OverwritesOldestUnreadSampleWhenFull)
     for (uint8_t expected = OVERFLOW_COUNT; expected < (BUFFER_CAPACITY + OVERFLOW_COUNT); expected++)
     {
         auto value = buffer.remove();
+
         ASSERT_TRUE(value.has_value());
         EXPECT_EQ(expected, value.value());
     }
@@ -387,7 +393,6 @@ TEST_F(DigitalBasicInputsTest, MidiTypeOverrideDoesNotChangeOscTypeBehavior)
               io::inputs::digital::basic::Mapper::message_to_type(io::inputs::digital::basic::MessageType::MmcRecord, io::inputs::digital::basic::Type::Momentary));
     ASSERT_EQ(io::inputs::digital::basic::Type::Momentary,
               io::inputs::digital::basic::Mapper::message_to_type(io::inputs::digital::basic::MessageType::Note, io::inputs::digital::basic::Type::Momentary));
-
     ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type, SWITCH_INDEX, io::inputs::digital::basic::Type::Momentary));
     ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::MessageType, SWITCH_INDEX, io::inputs::digital::basic::MessageType::MmcRecord));
     ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Channel, SWITCH_INDEX, 1));
@@ -399,23 +404,24 @@ TEST_F(DigitalBasicInputsTest, MidiTypeOverrideDoesNotChangeOscTypeBehavior)
     ASSERT_EQ(protocol::midi::MessageType::MmcRecordStart, _listener.event_log.at(0).message);
 
     auto osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1, osc_events.size());
     ASSERT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     ASSERT_EQ(1, osc_events.at(0).value);
-
     state_change_register_single(SWITCH_INDEX, false);
     ASSERT_EQ(0, _listener.event_log.size());
 
     osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1, osc_events.size());
     ASSERT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     ASSERT_EQ(0, osc_events.at(0).value);
-
     state_change_register_single(SWITCH_INDEX, true);
     ASSERT_EQ(1, _listener.event_log.size());
     ASSERT_EQ(protocol::midi::MessageType::MmcRecordStop, _listener.event_log.at(0).message);
 
     osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1, osc_events.size());
     ASSERT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     ASSERT_EQ(1, osc_events.at(0).value);
@@ -478,7 +484,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
         state_change_register_all(true);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
         verify_message();
-
         state_change_register_all(false);
         ASSERT_EQ(0, _listener.event_log.size());
     };
@@ -514,7 +519,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
 
         // verify channel
         ASSERT_EQ(channel, _listener.event_log.at(index).channel);
-
         ASSERT_EQ(program, _listener.event_log.at(index).index);
     };
 
@@ -554,14 +558,12 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
     state_change_register_all(true);
     verify_program_change(second_program_change_inc_switch, CHANNEL, 4);
     state_change_register_all(false);
-
     state_change_register_all(true);
     verify_program_change(second_program_change_inc_switch, CHANNEL, 5);
     state_change_register_all(false);
 
     // now configure two switches to send program change/inc
     configure_pc_switch(0, CHANNEL, true);
-
     state_change_register_all(true);
     // program change should be increased by 1, first by switch 0
     verify_program_change(0, CHANNEL, 6);
@@ -571,7 +573,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
 
     // configure another switch to PROGRAM_CHANGE_INC, but on other channel
     configure_pc_switch(1, 4, true);
-
     state_change_register_all(true);
     // program change should be increased by 1, first by switch 0
     verify_program_change(0, CHANNEL, 8);
@@ -586,12 +587,10 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
 
     // now configure switch 0 for PROGRAM_CHANGE_DEC
     configure_pc_switch(0, CHANNEL, false);
-
     state_change_register_all(true);
     // program change should decrease by 1
     verify_program_change(0, CHANNEL, 8);
     state_change_register_all(false);
-
     state_change_register_all(true);
     // program change should decrease by 1 again
     verify_program_change(0, CHANNEL, 7);
@@ -599,7 +598,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
 
     // configure another switch for PROGRAM_CHANGE_DEC
     configure_pc_switch(1, CHANNEL, false);
-
     state_change_register_all(true);
     // switch 0 should decrease the value by 1
     verify_program_change(0, CHANNEL, 6);
@@ -609,7 +607,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
 
     // configure another switch for PROGRAM_CHANGE_DEC
     configure_pc_switch(2, CHANNEL, false);
-
     state_change_register_all(true);
     // switch 0 should decrease the value by 1
     verify_program_change(0, CHANNEL, 4);
@@ -644,14 +641,12 @@ TEST_F(DigitalBasicInputsTest, ProgramChange)
     }
 
     ASSERT_EQ(2, pc_counter);
-
     state_change_register_all(false);
 
     // revert all switches to default
     _database_admin.factory_reset();
 
     configure_pc_switch(0, CHANNEL, true);
-
     state_change_register_all(true);
     // switch 0 should increase the last value by 1
     verify_program_change(0, CHANNEL, 1);
@@ -682,7 +677,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChangeWithOffset)
 
         // verify channel
         ASSERT_EQ(channel, _listener.event_log.at(index).channel);
-
         ASSERT_EQ(program, _listener.event_log.at(index).index);
     };
 
@@ -703,6 +697,7 @@ TEST_F(DigitalBasicInputsTest, ProgramChangeWithOffset)
     auto toggle_program_change_switch = [&]()
     {
         state_change_register_single(SWITCH_INDEX_PROGRAM, true);
+
         auto                   events          = _listener.snapshot();
         std::vector<TestEvent> program_changes = {};
 
@@ -765,7 +760,6 @@ TEST_F(DigitalBasicInputsTest, ProgramChangeWithOffset)
 
     MidiProgram.set_offset(0);
     ASSERT_EQ(0, MidiProgram.offset());
-
     toggle_program_change_switch();
 
     // decrement again - verify that nothing changes
@@ -807,7 +801,6 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
         // simulate switch press
         state_change_register_all(true);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
-
         verify_message(control_value);
 
         // no messages should be sent on release
@@ -824,9 +817,7 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
 
         state_change_register_all(true);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
-
         verify_message(control_value);
-
         state_change_register_all(false);
         ASSERT_EQ(0, _listener.event_log.size());
 
@@ -845,12 +836,9 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
 
         state_change_register_all(true);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
-
         verify_message(control_value);
-
         state_change_register_all(false);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
-
         verify_message(0);
 
         // same test again, but in latching mode
@@ -865,15 +853,11 @@ TEST_F(DigitalBasicInputsTest, ControlChange)
 
         state_change_register_all(true);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
-
         verify_message(control_value);
-
         state_change_register_all(false);
         ASSERT_EQ(0, _listener.event_log.size());
-
         state_change_register_all(true);
         ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), _listener.event_log.size());
-
         verify_message(0);
     };
 
@@ -902,36 +886,42 @@ TEST_F(DigitalBasicInputsTest, OscFollowsOnlyLogicalSwitchState)
     _basic_inputs.instance().reset(SWITCH_INDEX);
 
     state_change_register_single(SWITCH_INDEX, true);
+
     auto osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1U, osc_events.size());
     EXPECT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     EXPECT_EQ(1U, osc_events.at(0).value);
     EXPECT_EQ(0U, _listener.event_log.size());
-
     state_change_register_single(SWITCH_INDEX, false);
+
     osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1U, osc_events.size());
     EXPECT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     EXPECT_EQ(0U, osc_events.at(0).value);
     EXPECT_EQ(0U, _listener.event_log.size());
-
     ASSERT_TRUE(_basic_inputs._database.update(database::Config::Section::Switch::Type,
                                                SWITCH_INDEX,
                                                io::inputs::digital::basic::Type::Latching));
     _basic_inputs.instance().reset(SWITCH_INDEX);
 
     state_change_register_single(SWITCH_INDEX, true);
+
     osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1U, osc_events.size());
     EXPECT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     EXPECT_EQ(1U, osc_events.at(0).value);
-
     state_change_register_single(SWITCH_INDEX, false);
-    osc_events = _listener.osc_snapshot();
-    ASSERT_EQ(0U, osc_events.size());
 
-    state_change_register_single(SWITCH_INDEX, true);
     osc_events = _listener.osc_snapshot();
+
+    ASSERT_EQ(0U, osc_events.size());
+    state_change_register_single(SWITCH_INDEX, true);
+
+    osc_events = _listener.osc_snapshot();
+
     ASSERT_EQ(1U, osc_events.size());
     EXPECT_EQ(SWITCH_INDEX, osc_events.at(0).component_index);
     EXPECT_EQ(0U, osc_events.at(0).value);
@@ -955,7 +945,6 @@ TEST_F(DigitalBasicInputsTest, NoMessages)
 
     state_change_register_all(true);
     ASSERT_EQ(0, _listener.event_log.size());
-
     state_change_register_all(false);
     ASSERT_EQ(0, _listener.event_log.size());
 
@@ -966,13 +955,10 @@ TEST_F(DigitalBasicInputsTest, NoMessages)
 
     state_change_register_all(true);
     ASSERT_EQ(0, _listener.event_log.size());
-
     state_change_register_all(false);
     ASSERT_EQ(0, _listener.event_log.size());
-
     state_change_register_all(true);
     ASSERT_EQ(0, _listener.event_log.size());
-
     state_change_register_all(false);
     ASSERT_EQ(0, _listener.event_log.size());
 }
@@ -998,7 +984,6 @@ TEST_F(DigitalBasicInputsTest, PresetChange)
 
     // simulate switch press
     state_change_register_single(SWITCH_INDEX, true);
-
     ASSERT_EQ(1, _listener.event_log.size());
     ASSERT_EQ(signaling::SystemEvent::PresetChangeDirectReq, _listener.event_log.at(0).system_event);
 
@@ -1022,7 +1007,6 @@ TEST_F(DigitalBasicInputsTest, MMCStartStop)
 
     // simulate switch press
     state_change_register_single(SWITCH_INDEX, true);
-
     ASSERT_EQ(1, _listener.event_log.size());
     ASSERT_EQ(protocol::midi::MessageType::MmcPlay, _listener.event_log.at(0).message);
 

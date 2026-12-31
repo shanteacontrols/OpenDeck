@@ -280,7 +280,9 @@ void Encoders::reset(size_t index)
 {
     _mapper.reset(index);
     _filter.reset(index);
+
     _encoder_speed[index] = 0;
+
     _last_movement_time[index].reset();
 }
 

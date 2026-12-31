@@ -32,12 +32,14 @@ TEST(OscPacketTest, BuildsAndReadsIntPacket)
     const auto size = make_packet(packet, "/opendeck/analog/0", OscInt32{ 1234 });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscInt32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), "/opendeck/analog/0");
     EXPECT_EQ(message->type_tags(), ",i");
     EXPECT_EQ(*value, 1234);
@@ -55,12 +57,14 @@ TEST(OscPacketTest, BuildsIndexedAddressPacket)
                                   OscInt32{ 1234 });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscInt32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), "/opendeck/analog/42");
     EXPECT_EQ(*value, 1234);
 }
@@ -77,7 +81,9 @@ TEST(OscPacketTest, BuildsBasicOutputLevelPacket)
                                       });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), "/opendeck/output/3");
     EXPECT_EQ(message->type_tags(), ",i");
@@ -98,12 +104,14 @@ TEST(OscPacketTest, BuildsTouchSensorPacket)
                                   });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscInt32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), "/opendeck/sensors/cap1188/touch/7");
     EXPECT_EQ(message->type_tags(), ",i");
     EXPECT_EQ(*value, 1);
@@ -116,12 +124,14 @@ TEST(OscPacketTest, PreservesNegativeIntValue)
     const auto size = make_packet(packet, "/opendeck/encoder/1", OscInt32{ -1 });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscInt32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), "/opendeck/encoder/1");
     EXPECT_EQ(message->type_tags(), ",i");
     EXPECT_EQ(*value, -1);
@@ -134,12 +144,14 @@ TEST(OscPacketTest, BuildsAndReadsFloatPacket)
     const auto size = make_packet(packet, "/opendeck/test/float", OscFloat32{ 0.5F });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscFloat32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), "/opendeck/test/float");
     EXPECT_EQ(message->type_tags(), ",f");
     EXPECT_FLOAT_EQ(*value, 0.5F);
@@ -158,12 +170,14 @@ TEST(OscPacketTest, BuildsProximitySensorIntPacket)
                                   });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscInt32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), paths::SENSOR_APDS9960_PROXIMITY.c_str());
     EXPECT_EQ(message->type_tags(), ",i");
     EXPECT_EQ(*value, 127);
@@ -182,12 +196,14 @@ TEST(OscPacketTest, BuildsAmbientLightSensorFloatPacket)
                                   });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscFloat32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), paths::SENSOR_APDS9960_AMBIENT_LIGHT.c_str());
     EXPECT_EQ(message->type_tags(), ",f");
     EXPECT_FLOAT_EQ(*value, 0.25F);
@@ -206,12 +222,14 @@ TEST(OscPacketTest, BuildsDistanceSensorIntPacket)
                                   });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscInt32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), paths::SENSOR_VL53L4CX_DISTANCE.c_str());
     EXPECT_EQ(message->type_tags(), ",i");
     EXPECT_EQ(*value, 1234);
@@ -230,12 +248,14 @@ TEST(OscPacketTest, BuildsDistanceNormSensorFloatPacket)
                                   });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto value = message->arg<OscFloat32>(0);
-    ASSERT_TRUE(value);
 
+    ASSERT_TRUE(value);
     EXPECT_EQ(message->address(), paths::SENSOR_VL53L4CX_DISTANCE_NORM.c_str());
     EXPECT_EQ(message->type_tags(), ",f");
     EXPECT_FLOAT_EQ(*value, 0.5F);
@@ -256,16 +276,18 @@ TEST(OscPacketTest, BuildsRgbSensorFloatPacket)
                                   });
 
     ASSERT_TRUE(size);
+
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto red   = message->arg<OscFloat32>(0);
     const auto green = message->arg<OscFloat32>(1);
     const auto blue  = message->arg<OscFloat32>(2);
+
     ASSERT_TRUE(red);
     ASSERT_TRUE(green);
     ASSERT_TRUE(blue);
-
     EXPECT_EQ(message->address(), paths::SENSOR_APDS9960_RGB.c_str());
     EXPECT_EQ(message->type_tags(), ",fff");
     EXPECT_FLOAT_EQ(*red, 0.25F);
@@ -292,9 +314,10 @@ TEST(OscPacketTest, ParsesDiscoveryWithoutArguments)
     const auto size = make_packet(packet, paths::DISCOVERY.c_str());
 
     ASSERT_TRUE(size);
-    const auto message = parse_message(packet_span(packet, *size));
-    ASSERT_TRUE(message);
 
+    const auto message = parse_message(packet_span(packet, *size));
+
+    ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), paths::DISCOVERY.c_str());
     EXPECT_TRUE(message->empty());
 }
@@ -315,6 +338,7 @@ TEST(OscPacketTest, BuildsDiscoveryResponse)
     ASSERT_TRUE(size);
 
     const auto message = parse_message(packet_span(packet, *size));
+
     ASSERT_TRUE(message);
 
     const auto product = message->arg<OscString>(0);
@@ -330,7 +354,6 @@ TEST(OscPacketTest, BuildsDiscoveryResponse)
     ASSERT_TRUE(port);
     ASSERT_TRUE(name);
     ASSERT_TRUE(ip);
-
     EXPECT_EQ(message->address(), paths::DEVICE_INFO.c_str());
     EXPECT_EQ(message->type_tags(), ",sssiss");
     EXPECT_EQ(*product, "opendeck");
@@ -356,9 +379,9 @@ TEST(OscPacketTest, RejectsTruncatedArgument)
     PacketBuffer packet = {};
 
     const auto size = make_packet(packet, "/opendeck/analog/0", OscInt32{ 1234 });
+
     ASSERT_TRUE(size);
     ASSERT_GT(*size, sizeof(uint32_t));
-
     EXPECT_FALSE(parse_message(packet_span(packet, *size - 1U)));
 }
 
@@ -403,6 +426,7 @@ TEST(OscPacketTest, RejectsExtraTrailingBytes)
     PacketBuffer packet = {};
 
     const auto size = make_packet(packet, "/opendeck/analog/0", OscInt32{ 1234 });
+
     ASSERT_TRUE(size);
     ASSERT_LT(*size, packet.size());
 
@@ -434,6 +458,7 @@ TEST(OscAddressTest, ChecksIndexRangeForOutputsAndStrips)
          { paths::BASIC_OUTPUT.c_str(), paths::STRIP.c_str() })
     {
         const auto address = std::string(prefix) + "/" + std::to_string(maximum);
+
         EXPECT_EQ(paths::parse_indexed(address, prefix), maximum);
         EXPECT_FALSE(paths::parse_indexed(address + "0", prefix));
         EXPECT_FALSE(paths::parse_indexed(address + "x", prefix));

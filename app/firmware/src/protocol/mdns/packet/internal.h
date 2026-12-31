@@ -76,58 +76,74 @@ namespace opendeck::firmware::protocol::mdns::internal
             length        = 0;
             size_t cursor = pos;
             bool   jumped = false;
+
             // Each compression pointer must reference an earlier name, never itself.
             size_t limit = pos;
+
             for (size_t steps = 0; steps < MAX_NAME_STEPS && cursor < packet.size(); ++steps)
             {
                 const auto n = packet[cursor++];
+
                 if ((n & POINTER_MASK) == POINTER_MASK)
                 {
                     if (cursor >= packet.size())
                     {
                         return false;
                     }
+
                     const size_t offset = ((n & OFFSET_MASK) << 8) | packet[cursor++];
+
                     if (offset < HEADER || offset >= limit)
                     {
                         return false;
                     }
+
                     // A pointer replaces the rest of the name. The caller resumes just
                     // after this first pointer while cursor follows the shared suffix.
                     if (!jumped)
                     {
                         pos = cursor;
                     }
+
                     jumped = true;
                     limit = cursor = offset;
+
                     continue;
                 }
+
                 if (!n)
                 {
                     if (!jumped)
                     {
                         pos = cursor;
                     }
+
                     return true;
                 }
+
                 if (n > MAX_LABEL_SIZE || cursor + n > packet.size() || length + (length != 0) + n > data.size())
                 {
                     return false;
                 }
+
                 if (length)
                 {
                     data[length++] = '.';
                 }
+
                 for (size_t i = 0; i < n; ++i)
                 {
                     const auto c = packet[cursor++];
+
                     if (c < ' ' || c > '~' || c == '.')
                     {
                         return false;
                     }
+
                     data[length++] = static_cast<char>(c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c);
                 }
             }
+
             return false;
         }
     };
@@ -159,6 +175,7 @@ namespace opendeck::firmware::protocol::mdns::internal
         bool read(Packet packet, Name& name, size_t& pos)
         {
             owner = pos;
+
             if (!name.read(packet, pos) || pos + RECORD_FIELDS_SIZE > packet.size())
             {
                 return false;
@@ -170,11 +187,14 @@ namespace opendeck::firmware::protocol::mdns::internal
             ttl  = sys_get_be32(&packet[pos + 4]);
             data = pos + RECORD_FIELDS_SIZE;
             end  = data + sys_get_be16(&packet[pos + RECORD_LENGTH_OFFSET]);
+
             if (end > packet.size())
             {
                 return false;
             }
+
             pos = end;
+
             return true;
         }
 
@@ -183,6 +203,7 @@ namespace opendeck::firmware::protocol::mdns::internal
         {
             Name name;
             auto pos = owner;
+
             return name.read(packet, pos) && name.view() == expected;
         }
 
@@ -190,6 +211,7 @@ namespace opendeck::firmware::protocol::mdns::internal
         bool target(Packet packet, Name& name, size_t skip = 0) const
         {
             auto pos = data + skip;
+
             return pos < end && name.read(packet, pos) && pos == end;
         }
     };

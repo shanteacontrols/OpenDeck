@@ -109,6 +109,7 @@ namespace opendeck::firmware::io::outputs::digital::basic
         std::array<uint8_t, OUTPUT_COUNT>   _levels = {};
         std::array<gpio_dt_spec, ROW_COUNT> _rows   = { {
 #define OPENDECK_OUTPUT_MATRIX_ROW_GPIO_ENTRY(index, _) GPIO_DT_SPEC_GET_BY_IDX(OPENDECK_OUTPUTS_NODE, row_gpios, index)
+
             LISTIFY(DT_PROP_LEN(OPENDECK_OUTPUTS_NODE, row_gpios), OPENDECK_OUTPUT_MATRIX_ROW_GPIO_ENTRY, (, ), _)
 #undef OPENDECK_OUTPUT_MATRIX_ROW_GPIO_ENTRY
         } };
@@ -119,6 +120,7 @@ namespace opendeck::firmware::io::outputs::digital::basic
 #else
         std::array<gpio_dt_spec, COLUMN_COUNT> _columns = { {
 #define OPENDECK_OUTPUT_MATRIX_COLUMN_GPIO_ENTRY(index, _) GPIO_DT_SPEC_GET_BY_IDX(OPENDECK_OUTPUTS_NODE, column_gpios, index)
+
             LISTIFY(DT_PROP_LEN(OPENDECK_OUTPUTS_NODE, column_gpios), OPENDECK_OUTPUT_MATRIX_COLUMN_GPIO_ENTRY, (, ), _)
 #undef OPENDECK_OUTPUT_MATRIX_COLUMN_GPIO_ENTRY
         } };
@@ -177,6 +179,7 @@ namespace opendeck::firmware::io::outputs::digital::basic
             for (size_t row = 0; row < ROW_COUNT; row++)
             {
                 const size_t index = _active_column + row * COLUMN_COUNT;
+
                 gpio_pin_set_dt(&_rows[row], _levels[index] > OUTPUT_LEVEL_MIN);
             }
         }

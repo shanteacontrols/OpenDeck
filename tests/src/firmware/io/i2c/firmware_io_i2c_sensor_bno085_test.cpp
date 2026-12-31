@@ -199,7 +199,6 @@ TEST_F(Bno085SensorTest, InitializesSelectedAddress)
 {
     EXPECT_TRUE(_sensor.init(1));
     EXPECT_TRUE(_sensor.update());
-
     ASSERT_EQ(_hwa.write_addresses.size(), 1U);
     ASSERT_EQ(_hwa.read_addresses.size(), 2U);
     EXPECT_EQ(_hwa.write_addresses[0], I2C_ADDRESSES[1]);
@@ -216,10 +215,8 @@ TEST_F(Bno085SensorTest, EnablesConfiguredReports)
     set_mapping(Setting::EnableGyroscope, 1);
     set_mapping(Setting::EnableLinearAcceleration, 1);
     set_mapping(Setting::EnableGravity, 1);
-
     EXPECT_TRUE(_sensor.init(1));
     EXPECT_TRUE(_sensor.update());
-
     ASSERT_EQ(_hwa.write_addresses.size(), 1U + REPORT_COUNT);
     ASSERT_EQ(_hwa.read_addresses.size(), 2U);
     EXPECT_EQ(_hwa.write_addresses[0], I2C_ADDRESSES[1]);

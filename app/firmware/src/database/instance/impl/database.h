@@ -517,6 +517,7 @@ namespace opendeck::firmware::database
             }
 
             value = *read_value;
+
             return true;
         }
 

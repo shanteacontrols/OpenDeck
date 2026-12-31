@@ -95,6 +95,7 @@ bool SensorBno085::init(size_t address_index)
     }
 
     _initialized = true;
+
     _has_smoothed_values.fill(false);
     _has_published_values.fill(false);
     _last_publish_ms.fill(0);
@@ -105,6 +106,7 @@ bool SensorBno085::init(size_t address_index)
 bool SensorBno085::deinit()
 {
     _initialized = false;
+
     return true;
 }
 
@@ -144,6 +146,7 @@ bool SensorBno085::enable_reports()
         !enable_report(ROTATION_VECTOR_REPORT_ID))
     {
         LOG_WRN("BNO085 report setup failed: 0x%02x", ROTATION_VECTOR_REPORT_ID);
+
         return false;
     }
 
@@ -376,6 +379,7 @@ bool SensorBno085::output_due(uint8_t report_id)
     if (last_publish_ms == 0)
     {
         last_publish_ms = (now == 0) ? 1 : now;
+
         return true;
     }
 
@@ -440,18 +444,22 @@ std::optional<uint8_t> SensorBno085::sys_config_set(sys::Config::Section::I2c se
     case Setting::EnableGyroscope:
     case Setting::EnableLinearAcceleration:
     case Setting::EnableGravity:
+    {
         if (value > 1U)
         {
             return sys::Config::Status::ErrorWrite;
         }
-        break;
+    }
+    break;
 
     case Setting::Smoothing:
+    {
         if (value >= static_cast<uint8_t>(Smoothing::Count))
         {
             return sys::Config::Status::ErrorWrite;
         }
-        break;
+    }
+    break;
 
     default:
         return sys::Config::Status::ErrorWrite;

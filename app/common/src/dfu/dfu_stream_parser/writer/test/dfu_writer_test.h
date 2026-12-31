@@ -50,8 +50,10 @@ namespace opendeck::common::dfu::dfu_stream_parser
         bool begin(const Header& header, uint32_t size) override
         {
             begin_called++;
+
             accepted_header = header;
             expected_size   = size;
+
             return begin_result && DfuWriter::begin(header, size);
         }
 
@@ -68,6 +70,7 @@ namespace opendeck::common::dfu::dfu_stream_parser
         bool commit(const Header&, uint32_t) override
         {
             finish_called++;
+
             return finish_result;
         }
 

@@ -39,7 +39,6 @@ namespace
     {
         return UMP_NUM_WORDS(packet) * sizeof(packet.data[0]);
     }
-
 }    // namespace
 
 Midi::Midi(UsbMidi&    usb,
@@ -206,6 +205,7 @@ bool Midi::init()
     }
 
     _initialized = true;
+
     _thread.run();
 
     return true;
@@ -219,6 +219,7 @@ bool Midi::deinit()
 bool Midi::shutdown()
 {
     _initialized = false;
+
     _thread.destroy();
     flush_usb_burst();
 
@@ -255,6 +256,7 @@ bool Midi::append_usb_burst_packet(const midi_ump& packet)
 
     _usb_burst_packets[_usb_burst_count++] = packet;
     _usb_burst_size += packet_size;
+
     return true;
 }
 
@@ -268,6 +270,7 @@ bool Midi::flush_usb_burst()
     const auto written = _usb.write(std::span<const midi_ump>(_usb_burst_packets.data(), _usb_burst_count));
     _usb_burst_count   = 0;
     _usb_burst_size    = 0;
+
     return written;
 }
 
@@ -285,6 +288,7 @@ bool Midi::setup_usb()
 
     return true;
 }
+
 bool Midi::setup_serial()
 {
     const auto is_initialized = _serial.initialized();
@@ -478,15 +482,18 @@ void Midi::send(const signaling::MidiIoSignal& event)
             non_usb_signal.packet               = packet;
 
             non_usb_signal.route = signaling::UmpSignal::Route::Din;
+
             send(non_usb_signal);
 
             non_usb_signal.route = signaling::UmpSignal::Route::Ble;
+
             send(non_usb_signal);
             return;
         }
 
         signaling::UmpSignal signal = {};
         signal.packet               = packet;
+
         send(signal);
     };
 
@@ -955,6 +962,7 @@ std::optional<uint8_t> Midi::sys_config_get(sys::Config::Section::Global section
     }
 
     value = read_value;
+
     return result;
 }
 
@@ -1178,6 +1186,7 @@ std::optional<uint8_t> Midi::sys_config_set(sys::Config::Section::Global section
         {
             // invalid channel
             result = sys::Config::Status::ErrorNewValue;
+
             break;
         }
 
@@ -1195,6 +1204,7 @@ std::optional<uint8_t> Midi::sys_config_set(sys::Config::Section::Global section
         {
             _clock_timer.stop();
         }
+
         result = sys::Config::Status::Ack;
     }
     break;

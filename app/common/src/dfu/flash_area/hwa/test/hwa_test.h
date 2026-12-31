@@ -32,6 +32,7 @@ namespace opendeck::common::dfu::flash_area
         {
             _open_called = true;
             _opened      = _open_result;
+
             return _open_result;
         }
 
@@ -58,6 +59,7 @@ namespace opendeck::common::dfu::flash_area
             }
 
             std::copy(_storage.begin() + offset, _storage.begin() + offset + data.size(), data.begin());
+
             return true;
         }
 
@@ -71,6 +73,7 @@ namespace opendeck::common::dfu::flash_area
             }
 
             std::copy(data.begin(), data.end(), _storage.begin() + offset);
+
             return true;
         }
 
@@ -87,6 +90,7 @@ namespace opendeck::common::dfu::flash_area
             }
 
             std::fill(_storage.begin() + offset, _storage.begin() + offset + size, opendeck::common::dfu::flash_area::ERASED_BYTE);
+
             return true;
         }
 
@@ -113,6 +117,7 @@ namespace opendeck::common::dfu::flash_area
             }
 
             sector_count = this->sector_count();
+
             return true;
         }
 
@@ -128,6 +133,7 @@ namespace opendeck::common::dfu::flash_area
         {
             std::fill(_storage.begin(), _storage.end(), opendeck::common::dfu::flash_area::ERASED_BYTE);
             _erase_calls.clear();
+
             _write_calls      = 0;
             _open_called      = false;
             _opened           = false;

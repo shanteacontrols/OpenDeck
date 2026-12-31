@@ -357,6 +357,7 @@ namespace opendeck::firmware::io::inputs::analog
             if (motion_context_expired(index, now))
             {
                 clear_motion_context(index);
+
                 _last_movement_time[index] = NO_TIME;
             }
         }
@@ -374,7 +375,9 @@ namespace opendeck::firmware::io::inputs::analog
         {
             clear_direction_change_state(index);
             clear_pending_gate_state(index);
+
             _fast_mode_entry_counter[index] = 0;
+
             set_fast_mode(index, false);
         }
 
@@ -498,6 +501,7 @@ namespace opendeck::firmware::io::inputs::analog
             {
                 state.now          = k_uptime_get_32();
                 state.idle_context = !has_recent_motion_context(index, state.now);
+
                 expire_motion_context_if_needed(index, state.now);
             }
 
@@ -710,7 +714,9 @@ namespace opendeck::firmware::io::inputs::analog
                 if (_fast_mode_entry_counter[index] >= FAST_FILTER_ENTER_SAMPLE_COUNT)
                 {
                     set_fast_mode(index, true);
+
                     _fast_mode_entry_counter[index] = 0;
+
                     return;
                 }
             }
@@ -816,7 +822,9 @@ namespace opendeck::firmware::io::inputs::analog
 
             clear_direction_change_state(index);
             clear_pending_gate_state(index);
+
             _fast_mode_entry_counter[index] = 0;
+
             set_fast_mode(index, false);
 
             return true;
@@ -913,6 +921,7 @@ namespace opendeck::firmware::io::inputs::analog
                                      gate_value))
             {
                 clear_pending_gate_state(index);
+
                 return false;
             }
 
@@ -931,6 +940,7 @@ namespace opendeck::firmware::io::inputs::analog
                     (abs_diff(raw_gate_value, old_gate_value) < IDLE_WAKE_GATE_THRESHOLD))
                 {
                     clear_pending_gate_state(index);
+
                     return false;
                 }
 
@@ -938,6 +948,7 @@ namespace opendeck::firmware::io::inputs::analog
                 {
                     _pending_gate_value[index]       = gate_value;
                     _idle_gate_change_counter[index] = 1;
+
                     return false;
                 }
 
@@ -955,6 +966,7 @@ namespace opendeck::firmware::io::inputs::analog
                 (abs_diff(gate_value, old_gate_value) < GATE_DIRECTION_CHANGE_THRESHOLD))
             {
                 clear_pending_gate_state(index);
+
                 return false;
             }
 
@@ -1007,6 +1019,7 @@ namespace opendeck::firmware::io::inputs::analog
             set_last_direction(index, direction);
             clear_direction_change_state(index);
             clear_pending_gate_state(index);
+
             _last_value[index]          = value;
             _last_position_value[index] = position_value;
             _last_gate_value[index]     = gate_value;
@@ -1164,6 +1177,7 @@ namespace opendeck::firmware::io::inputs::analog
                 }
 
                 descriptor.value = new_value;
+
                 return true;
             }
 

@@ -7,7 +7,6 @@
 #include "tests/shared/helpers/database.h"
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_BASIC_OUTPUTS
-
 #include "firmware/src/io/outputs/digital/basic/builder/builder.h"
 #include "firmware/src/io/outputs/shared/midi_matcher.h"
 #include "firmware/src/util/configurable/configurable.h"
@@ -93,6 +92,7 @@ namespace
         static uint8_t expected_level(uint8_t value)
         {
             constexpr std::array<uint8_t, 4> LEVELS = { 25, 50, 75, 100 };
+
             return value < 16 ? 0 : LEVELS[value % LEVELS.size()];
         }
 
@@ -177,6 +177,7 @@ namespace
                     .packet    = packet,
                 }));
             }
+
             wait_for_signal_dispatch();
         }
 
@@ -277,9 +278,7 @@ TEST_F(BasicOutputsTest, MultiValue)
         {
             EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(value)))
                 .Times(1);
-
             notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
             ASSERT_EQ(expected_pulse_speed(value), _outputs._instance.pulse_speed(output));
         }
     }
@@ -303,9 +302,7 @@ TEST_F(BasicOutputsTest, MultiValue)
         {
             EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(value)))
                 .Times(1);
-
             notify_midi_in(protocol::midi::MessageType::ControlChange, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
             ASSERT_EQ(expected_pulse_speed(value), _outputs._instance.pulse_speed(output));
         }
     }
@@ -329,9 +326,7 @@ TEST_F(BasicOutputsTest, MultiValue)
         {
             EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(value)))
                 .Times(1);
-
             notify_local(signaling::IoEventSource::Switch, protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
             ASSERT_EQ(expected_pulse_speed(value), _outputs._instance.pulse_speed(output));
         }
     }
@@ -348,9 +343,7 @@ TEST_F(BasicOutputsTest, MultiValue)
         {
             EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(value)))
                 .Times(1);
-
             notify_local(signaling::IoEventSource::Analog, protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
             ASSERT_EQ(expected_pulse_speed(value), _outputs._instance.pulse_speed(output));
         }
     }
@@ -374,9 +367,7 @@ TEST_F(BasicOutputsTest, MultiValue)
         {
             EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(value)))
                 .Times(1);
-
             notify_local(signaling::IoEventSource::Switch, protocol::midi::MessageType::ControlChange, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
             ASSERT_EQ(expected_pulse_speed(value), _outputs._instance.pulse_speed(output));
         }
     }
@@ -392,9 +383,7 @@ TEST_F(BasicOutputsTest, MultiValue)
         {
             EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(value)))
                 .Times(1);
-
             notify_local(signaling::IoEventSource::Analog, protocol::midi::MessageType::ControlChange, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
             ASSERT_EQ(expected_pulse_speed(value), _outputs._instance.pulse_speed(output));
         }
     }
@@ -404,11 +393,13 @@ TEST(MidiOutputValueTest, DecodesEveryPaletteEntry)
 {
     using io::outputs::MidiColor;
     using io::outputs::PulseSpeed;
+
     constexpr std::array COLORS = { MidiColor::Off, MidiColor::Red, MidiColor::Green, MidiColor::Yellow, MidiColor::Blue, MidiColor::Magenta, MidiColor::Cyan, MidiColor::White };
     constexpr std::array SPEEDS = { PulseSpeed::Ticks48, PulseSpeed::Ticks24, PulseSpeed::Ticks12, PulseSpeed::NoPulse };
     constexpr std::array LEVELS = { 25, 50, 75, 100 };
 
     uint16_t value = 0;
+
     for (const auto color : COLORS)
     {
         for (const auto speed : SPEEDS)
@@ -416,7 +407,9 @@ TEST(MidiOutputValueTest, DecodesEveryPaletteEntry)
             for (const auto level : LEVELS)
             {
                 SCOPED_TRACE(value);
+
                 const auto decoded = io::outputs::decode_midi_output_value(value++);
+
                 EXPECT_EQ(decoded.color, color);
                 EXPECT_EQ(decoded.level, color == MidiColor::Off ? 0 : level);
                 EXPECT_EQ(decoded.pulse_speed, color == MidiColor::Off ? PulseSpeed::NoPulse : speed);
@@ -441,15 +434,16 @@ TEST_F(BasicOutputsTest, MidiMappingSuppliesPaletteOnlyForMultiValueControls)
     ASSERT_TRUE(_outputs._database.update(Section::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInCcMultiVal));
 
     const auto multi = matcher.map<Section>(_outputs._database, OUTPUT_INDEX, std::nullopt, std::nullopt);
+
     ASSERT_TRUE(multi);
     EXPECT_EQ(multi->level, io::outputs::OUTPUT_LEVEL_MAX);
     EXPECT_EQ(multi->color, io::outputs::MidiColor::Green);
     EXPECT_EQ(multi->pulse_speed, io::outputs::PulseSpeed::Ticks12);
-
     ASSERT_TRUE(_outputs._database.update(Section::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInCcSingleVal));
     ASSERT_TRUE(_outputs._database.update(Section::ActivationValue, OUTPUT_INDEX, VALUE));
 
     const auto single = matcher.map<Section>(_outputs._database, OUTPUT_INDEX, std::nullopt, std::nullopt);
+
     ASSERT_TRUE(single);
     EXPECT_EQ(single->level, io::outputs::OUTPUT_LEVEL_MAX);
     EXPECT_FALSE(single->color.has_value());
@@ -460,12 +454,15 @@ TEST(OutputMidiPulseClockTest, RatesToggleAtTheirMidiClockDivisions)
 {
     io::outputs::MidiPulseClock     clock;
     constexpr std::array<size_t, 3> INTERVALS = { 48, 24, 12 };
+
     for (size_t tick = 1; tick <= 96; tick++)
     {
         const auto changes = clock.advance();
+
         for (size_t rate = 0; rate < INTERVALS.size(); rate++)
         {
             const auto interval = INTERVALS[rate];
+
             if (tick % interval == 0)
             {
                 EXPECT_EQ(changes[rate], (tick / interval) % 2 == 0);
@@ -491,16 +488,15 @@ TEST_F(BasicOutputsTest, MidiClockSwitchControlsPulsing)
     const auto start = zlibs::utils::midi::midi1::start(0);
 
     std::vector<uint8_t> levels;
+
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, _))
         .WillRepeatedly([&levels](size_t, uint8_t value)
                         {
                             levels.push_back(value);
                         });
-
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, OUTPUT_INDEX, VALUE);
     send_midi_packets(tick, 24);
     EXPECT_THAT(levels, ::testing::ElementsAre(level));
-
     set_pulse_switch(1);
     send_midi_packets(tick, 11);
     EXPECT_THAT(levels, ::testing::ElementsAre(level));
@@ -531,18 +527,19 @@ TEST_F(BasicOutputsTest, DarkOutputRefreshesAtZeroAndRelightsOnNoteOn)
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInNoteMultiVal));
 
     std::vector<uint8_t> levels;
+
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, _))
         .WillRepeatedly([&levels](size_t, uint8_t value)
                         {
                             levels.push_back(value);
                         });
-
     set_pulse_switch(1);
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, OUTPUT_INDEX, VALUE);
     send_midi_packets(zlibs::utils::midi::midi1::timing_clock(0), 15);
     ASSERT_THAT(levels, ::testing::ElementsAre(level, 0));
 
     uint16_t active = 0;
+
     ASSERT_EQ(sys::Config::Status::Ack,
               ConfigHandler.get(sys::Config::Block::BasicOutputs,
                                 static_cast<uint8_t>(sys::Config::Section::BasicOutputs::State),
@@ -551,6 +548,7 @@ TEST_F(BasicOutputsTest, DarkOutputRefreshesAtZeroAndRelightsOnNoteOn)
     EXPECT_EQ(active, 1);
 
     std::vector<std::optional<int32_t>> feedback;
+
     signaling::subscribe<signaling::OscIoSignal>(
         [&](const signaling::OscIoSignal& signal)
         {
@@ -563,6 +561,7 @@ TEST_F(BasicOutputsTest, DarkOutputRefreshesAtZeroAndRelightsOnNoteOn)
     _outputs._instance.force_refresh(OUTPUT_INDEX, 1);
     wait_for_signal_dispatch();
     EXPECT_TRUE(levels.empty());
+
     if constexpr (IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC))
     {
         EXPECT_THAT(feedback, ::testing::ElementsAre(std::optional<int32_t>{ 0 }));
@@ -583,11 +582,12 @@ TEST_F(BasicOutputsTest, PageChangeResendsDarkTouchscreenOutput)
     constexpr size_t OUTPUT_INDEX = io::outputs::digital::basic::Collection::start_index(io::outputs::digital::basic::GroupTouchscreenComponents);
     constexpr auto   CHANNEL      = MIDI_CHANNEL + 1;
     constexpr auto   VALUE        = 27;
-    ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::Channel, OUTPUT_INDEX, CHANNEL));
 
+    ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::Channel, OUTPUT_INDEX, CHANNEL));
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInNoteMultiVal));
 
     std::vector<bool> states;
+
     signaling::subscribe<signaling::TouchscreenIconStateSignal>(
         [&](const signaling::TouchscreenIconStateSignal& signal)
         {
@@ -632,9 +632,7 @@ TEST_F(BasicOutputsTest, PulseSpeedBoundaries)
     {
         EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(test_case.value)))
             .Times(1);
-
         notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, OUTPUT_INDEX, test_case.value);
-
         ASSERT_EQ(test_case.speed, _outputs._instance.pulse_speed(OUTPUT_INDEX));
     }
 }
@@ -668,9 +666,7 @@ TEST_F(BasicOutputsTest, SingleValue)
             {
                 EXPECT_CALL(_outputs._hwa, set_level(_, value == activation_value ? io::outputs::OUTPUT_LEVEL_MAX : io::outputs::OUTPUT_LEVEL_MIN))
                     .Times(1);
-
                 notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
                 ASSERT_EQ(io::outputs::PulseSpeed::NoPulse, _outputs._instance.pulse_speed(output));
             }
         }
@@ -698,9 +694,7 @@ TEST_F(BasicOutputsTest, SingleValue)
             {
                 EXPECT_CALL(_outputs._hwa, set_level(_, value == activation_value ? io::outputs::OUTPUT_LEVEL_MAX : io::outputs::OUTPUT_LEVEL_MIN))
                     .Times(1);
-
                 notify_midi_in(protocol::midi::MessageType::ControlChange, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
                 ASSERT_EQ(io::outputs::PulseSpeed::NoPulse, _outputs._instance.pulse_speed(output));
             }
         }
@@ -728,9 +722,7 @@ TEST_F(BasicOutputsTest, SingleValue)
             {
                 EXPECT_CALL(_outputs._hwa, set_level(_, value == activation_value ? io::outputs::OUTPUT_LEVEL_MAX : io::outputs::OUTPUT_LEVEL_MIN))
                     .Times(1);
-
                 notify_local(signaling::IoEventSource::Switch, protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
                 ASSERT_EQ(io::outputs::PulseSpeed::NoPulse, _outputs._instance.pulse_speed(output));
             }
         }
@@ -758,9 +750,7 @@ TEST_F(BasicOutputsTest, SingleValue)
             {
                 EXPECT_CALL(_outputs._hwa, set_level(_, value == activation_value ? io::outputs::OUTPUT_LEVEL_MAX : io::outputs::OUTPUT_LEVEL_MIN))
                     .Times(1);
-
                 notify_local(signaling::IoEventSource::Switch, protocol::midi::MessageType::ControlChange, MIDI_CHANNEL, static_cast<uint16_t>(output), value);
-
                 ASSERT_EQ(io::outputs::PulseSpeed::NoPulse, _outputs._instance.pulse_speed(output));
             }
         }
@@ -779,12 +769,9 @@ TEST_F(BasicOutputsTest, SingleOutputState)
     // The factory activation velocity is 127.
     EXPECT_CALL(_outputs._hwa, set_level(MIDI_ID, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
-
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, MIDI_ID, 127);
-
     EXPECT_CALL(_outputs._hwa, set_level(MIDI_ID, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(2);
-
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, MIDI_ID, 64);
     notify_midi_in(protocol::midi::MessageType::NoteOn, MIDI_CHANNEL, MIDI_ID, 0);
 }
@@ -801,11 +788,9 @@ TEST_F(BasicOutputsTest, OscOutputLevel)
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
     notify_osc_output(OUTPUT_INDEX, -1);
-
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, 64))
         .Times(1);
     notify_osc_output(OUTPUT_INDEX, 64);
-
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
     notify_osc_output(OUTPUT_INDEX, 127);
@@ -820,6 +805,7 @@ TEST_F(BasicOutputsTest, ReportsOscLevelOnlyOnForcedRefresh)
 
     constexpr size_t                    OUTPUT_INDEX = io::outputs::digital::basic::Collection::size() - 1;
     std::vector<signaling::OscIoSignal> feedback;
+
     signaling::subscribe<signaling::OscIoSignal>(
         [&](const signaling::OscIoSignal& signal)
         {
@@ -841,6 +827,7 @@ TEST_F(BasicOutputsTest, ReportsOscLevelOnlyOnForcedRefresh)
 
     _outputs._instance.force_refresh(OUTPUT_INDEX, 1);
     wait_for_signal_dispatch();
+
     if constexpr (!IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC))
     {
         EXPECT_EQ(_outputs._instance.refreshable_components(), 0U);
@@ -866,29 +853,24 @@ TEST_F(BasicOutputsTest, SysExStateControlsOutput)
 
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
-
     ASSERT_EQ(sys::Config::Status::Ack,
               ConfigHandler.set(sys::Config::Block::BasicOutputs,
                                 static_cast<uint8_t>(sys::Config::Section::BasicOutputs::State),
                                 OUTPUT_INDEX,
                                 1));
-
     ASSERT_EQ(sys::Config::Status::Ack,
               ConfigHandler.get(sys::Config::Block::BasicOutputs,
                                 static_cast<uint8_t>(sys::Config::Section::BasicOutputs::State),
                                 OUTPUT_INDEX,
                                 state));
     ASSERT_EQ(1, state);
-
     EXPECT_CALL(_outputs._hwa, set_level(OUTPUT_INDEX, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     ASSERT_EQ(sys::Config::Status::Ack,
               ConfigHandler.set(sys::Config::Block::BasicOutputs,
                                 static_cast<uint8_t>(sys::Config::Section::BasicOutputs::State),
                                 OUTPUT_INDEX,
                                 0));
-
     ASSERT_EQ(sys::Config::Status::Ack,
               ConfigHandler.get(sys::Config::Block::BasicOutputs,
                                 static_cast<uint8_t>(sys::Config::Section::BasicOutputs::State),
@@ -918,10 +900,8 @@ TEST_F(BasicOutputsTest, ProgramChangeWithOffset)
     // first output should be on, rest is off
     EXPECT_CALL(_outputs._hwa, set_level(_, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(_, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(3);
-
     notify_program(MIDI_CHANNEL, program);
 
     // now increase the program by 1
@@ -930,16 +910,12 @@ TEST_F(BasicOutputsTest, ProgramChangeWithOffset)
     // second output should be on, rest is off
     EXPECT_CALL(_outputs._hwa, set_level(0, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(1, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(2, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(3, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     notify_program(MIDI_CHANNEL, program);
 
     // change the MIDI program offset
@@ -949,16 +925,12 @@ TEST_F(BasicOutputsTest, ProgramChangeWithOffset)
     // second output should be on, rest is off
     EXPECT_CALL(_outputs._hwa, set_level(0, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(1, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(2, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(3, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(1);
-
     notify_program(MIDI_CHANNEL, program);
 
     // enable output sync with offset
@@ -969,16 +941,15 @@ TEST_F(BasicOutputsTest, ProgramChangeWithOffset)
     // when sync is active, all activation IDs for outputs that use program change message type are incremented by the program offset
     EXPECT_CALL(_outputs._hwa, set_level(_, io::outputs::OUTPUT_LEVEL_MAX))
         .Times(1);
-
     EXPECT_CALL(_outputs._hwa, set_level(_, io::outputs::OUTPUT_LEVEL_MIN))
         .Times(3);
-
     notify_program(MIDI_CHANNEL, program);
 }
 
 TEST_F(BasicOutputsTest, StaticOutputsOnInitially)
 {
     constexpr size_t OUTPUT_INDEX = 0;
+
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::Static));
 
     if constexpr (io::outputs::digital::basic::Collection::size(io::outputs::digital::basic::GroupDigitalOutputs) != 0)
@@ -1029,7 +1000,6 @@ TEST_F(BasicOutputsTest, GlobalChannel)
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::GlobalChannel, global_channel));
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::Global::MidiSettings, protocol::midi::Setting::UseGlobalChannel, true));
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType, OUTPUT_INDEX, io::outputs::ControlType::MidiInNoteMultiVal));
-
     EXPECT_CALL(_outputs._hwa, set_level(_, _))
         .Times(0);
 
@@ -1040,7 +1010,6 @@ TEST_F(BasicOutputsTest, GlobalChannel)
     // verify that the output at OUTPUT_INDEX is turned on with global channel
     EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(ON_VALUE)))
         .Times(1);
-
     notify_midi_in(protocol::midi::MessageType::NoteOn, global_channel, OUTPUT_INDEX, ON_VALUE);
 
     // disable the global channel but now use omni channel instead
@@ -1052,7 +1021,6 @@ TEST_F(BasicOutputsTest, GlobalChannel)
         // the output should be turned on for every received channel
         EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(ON_VALUE)))
             .Times(1);
-
         notify_midi_in(protocol::midi::MessageType::NoteOn, i, OUTPUT_INDEX, ON_VALUE);
     }
 
@@ -1066,7 +1034,6 @@ TEST_F(BasicOutputsTest, GlobalChannel)
         // the output should be turned on for every received channel
         EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(ON_VALUE)))
             .Times(1);
-
         notify_midi_in(protocol::midi::MessageType::NoteOn, i, OUTPUT_INDEX, ON_VALUE);
     }
 }
@@ -1095,18 +1062,13 @@ TEST_F(BasicOutputsTest, GlobalChannelOverridesOutputOmniChannel)
     ASSERT_TRUE(_outputs._database.update(database::Config::Section::BasicOutputs::ControlType,
                                           OUTPUT_INDEX,
                                           io::outputs::ControlType::MidiInNoteMultiVal));
-
     EXPECT_CALL(_outputs._hwa, set_level(_, _))
         .Times(0);
-
     notify_midi_in(protocol::midi::MessageType::NoteOn, OTHER_CHANNEL, OUTPUT_INDEX, ON_VALUE);
-
     EXPECT_CALL(_outputs._hwa, set_level(_, expected_level(ON_VALUE)))
         .Times(1);
-
     notify_midi_in(protocol::midi::MessageType::NoteOn, GLOBAL_CHANNEL, OUTPUT_INDEX, ON_VALUE);
 }
-
 #else
 TEST(BasicOutputsTest, SkippedWhenPresetDoesNotSupportOutputs)
 {

@@ -103,13 +103,16 @@ void SysexConfigHandler::send_response_packet(const midi_ump& packet, uint32_t s
             }
 
             _response_buffer.at(_response_size++) = data;
+
             return true;
         });
 
     if (!serialized)
     {
         LOG_WRN_ONCE("Failed to serialize WebSockets response packet");
+
         _response_size = 0;
+
         return;
     }
 
@@ -119,6 +122,7 @@ void SysexConfigHandler::send_response_packet(const midi_ump& packet, uint32_t s
         LOG_DBG("Sending WebSockets binary response (%zu bytes)", _response_size);
         _destination->queue_frame(std::span<const uint8_t>(_response_buffer.data(), _response_size), session_id);
         io::indicators::notify_traffic(signaling::TrafficTransport::Network, signaling::SignalDirection::Out);
+
         _response_size = 0;
     }
 }

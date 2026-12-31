@@ -88,7 +88,6 @@ TEST_F(MIDITest, OmniChannel)
         .message         = protocol::midi::MessageType::NoteOn,
     });
     wait_for_signal_dispatch();
-
     ASSERT_EQ(16, _midi._hwaUsb._writeParser.total_written_channel_messages());
 
     // verify that the messages are identical apart from the channel
@@ -116,12 +115,10 @@ TEST_F(MIDITest, EncoderContinuous14BitControlChangeWritesCoarseAndFineControlle
 
     ASSERT_EQ(2, _midi._hwaUsb._writeParser.total_written_channel_messages());
     ASSERT_EQ(2, messages.size());
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(0).type);
     EXPECT_EQ(1, messages.at(0).channel);
     EXPECT_EQ(10, messages.at(0).data1);
     EXPECT_EQ(0x24, messages.at(0).data2);
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(1).type);
     EXPECT_EQ(1, messages.at(1).channel);
     EXPECT_EQ(42, messages.at(1).data1);
@@ -144,17 +141,14 @@ TEST_F(MIDITest, Analog7BitNrpnWritesParameterAndDataEntryControllers)
 
     ASSERT_EQ(3, _midi._hwaUsb._writeParser.total_written_channel_messages());
     ASSERT_EQ(3, messages.size());
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(0).type);
     EXPECT_EQ(1, messages.at(0).channel);
     EXPECT_EQ(99, messages.at(0).data1);
     EXPECT_EQ(0x24, messages.at(0).data2);
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(1).type);
     EXPECT_EQ(1, messages.at(1).channel);
     EXPECT_EQ(98, messages.at(1).data1);
     EXPECT_EQ(0x34, messages.at(1).data2);
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(2).type);
     EXPECT_EQ(1, messages.at(2).channel);
     EXPECT_EQ(6, messages.at(2).data1);
@@ -177,22 +171,18 @@ TEST_F(MIDITest, Encoder14BitNrpnWritesParameterAndDataEntryControllers)
 
     ASSERT_EQ(4, _midi._hwaUsb._writeParser.total_written_channel_messages());
     ASSERT_EQ(4, messages.size());
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(0).type);
     EXPECT_EQ(1, messages.at(0).channel);
     EXPECT_EQ(99, messages.at(0).data1);
     EXPECT_EQ(0x24, messages.at(0).data2);
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(1).type);
     EXPECT_EQ(1, messages.at(1).channel);
     EXPECT_EQ(98, messages.at(1).data1);
     EXPECT_EQ(0x34, messages.at(1).data2);
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(2).type);
     EXPECT_EQ(1, messages.at(2).channel);
     EXPECT_EQ(6, messages.at(2).data1);
     EXPECT_EQ(0x46, messages.at(2).data2);
-
     EXPECT_EQ(protocol::midi::MessageType::ControlChange, messages.at(3).type);
     EXPECT_EQ(1, messages.at(3).channel);
     EXPECT_EQ(38, messages.at(3).data1);
@@ -215,7 +205,6 @@ TEST_F(MIDITest, EncoderPitchBendWrites14BitValue)
 
     ASSERT_EQ(1, _midi._hwaUsb._writeParser.total_written_channel_messages());
     ASSERT_EQ(1, messages.size());
-
     EXPECT_EQ(protocol::midi::MessageType::PitchBend, messages.at(0).type);
     EXPECT_EQ(1, messages.at(0).channel);
     EXPECT_EQ(0x1234, messages.at(0).data2);
@@ -231,7 +220,6 @@ TEST_F(MIDITest, TestBackendSupportDefaultsToEnabled)
 TEST_F(MIDITest, BleEnabledIsAppliedWhenBleIsSupported)
 {
     expect_ble_enable();
-
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleEnabled, 1));
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleEnabled, 0));
 }
@@ -246,10 +234,10 @@ TEST_F(MIDITest, BleEnabledIsRejectedWhenBleIsNotSupported)
 TEST_F(MIDITest, BleTxIsSkippedUntilReady)
 {
     expect_ble_enable();
-
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleEnabled, 1));
 
     _midi._hwaBle.clear();
+
     _midi._hwaBle._ready = false;
 
     signaling::publish(signaling::MidiIoSignal{
@@ -261,14 +249,12 @@ TEST_F(MIDITest, BleTxIsSkippedUntilReady)
         .message         = protocol::midi::MessageType::NoteOn,
     });
     wait_for_signal_dispatch();
-
     ASSERT_TRUE(_midi._hwaBle._writePackets.empty());
 }
 
 TEST_F(MIDITest, UsbThruBleRouteIsAppliedWhenUsbAndBleAreSupported)
 {
     expect_ble_enable();
-
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleEnabled, 1));
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::UsbThruBle, 1));
 
@@ -276,7 +262,6 @@ TEST_F(MIDITest, UsbThruBleRouteIsAppliedWhenUsbAndBleAreSupported)
     _midi._hwaUsb._readPackets.push_back(zlibs::utils::midi::midi1::note_on(0, 0, 60, 127));
     k_poll_signal_raise(_midi._hwaUsb.data_available_signal(), 0);
     wait_for_signal_dispatch();
-
     ASSERT_FALSE(_midi._hwaBle._writePackets.empty());
 }
 
@@ -290,7 +275,6 @@ TEST_F(MIDITest, UsbThruBleRouteIsRejectedWhenBleIsNotSupported)
 TEST_F(MIDITest, BleThruUsbRouteIsAppliedWhenBleAndUsbAreSupported)
 {
     expect_ble_enable();
-
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleEnabled, 1));
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleThruUsb, 1));
 
@@ -303,7 +287,6 @@ TEST_F(MIDITest, BleThruUsbRouteIsAppliedWhenBleAndUsbAreSupported)
     _midi._hwaBle._readPackets.push_back(packet);
     k_poll_signal_raise(_midi._hwaBle.data_available_signal(), 0);
     wait_for_signal_dispatch();
-
     ASSERT_FALSE(_midi._hwaUsb._writePackets.empty());
 }
 
@@ -318,14 +301,15 @@ TEST_F(MIDITest, DinAndBleThruRoutesAreApplied)
 {
     expect_din_enable();
     expect_ble_enable();
-
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::DinEnabled, 1));
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleEnabled, 1));
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::DinThruBle, 1));
     ASSERT_EQ(sys::Config::Status::Ack, set_midi_setting(protocol::midi::Setting::BleThruDin, 1));
 
     _midi._hwaBle.clear();
+
     _midi._hwaSerial._readPackets = { 0x90, 0x3C, 0x7F };
+
     k_poll_signal_raise(_midi._hwaSerial.data_available_signal(), 0);
     wait_for_signal_dispatch();
     ASSERT_FALSE(_midi._hwaBle._writePackets.empty());

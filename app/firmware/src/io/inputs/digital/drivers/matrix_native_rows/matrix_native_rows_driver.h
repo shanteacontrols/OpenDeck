@@ -104,6 +104,7 @@ namespace opendeck::firmware::io::inputs::digital::drivers
         static constexpr size_t             COLUMN_BIT_MASK = 0x01U;
         std::array<gpio_dt_spec, ROW_COUNT> _rows           = { {
 #define OPENDECK_SWITCH_MATRIX_ROW_GPIO_ENTRY(index, _) GPIO_DT_SPEC_GET_BY_IDX(DT_NODELABEL(opendeck_switches), row_gpios, index)
+
             LISTIFY(DT_PROP_LEN(DT_NODELABEL(opendeck_switches), row_gpios), OPENDECK_SWITCH_MATRIX_ROW_GPIO_ENTRY, (, ), _)
 #undef OPENDECK_SWITCH_MATRIX_ROW_GPIO_ENTRY
         } };
@@ -112,6 +113,7 @@ namespace opendeck::firmware::io::inputs::digital::drivers
         static constexpr size_t                       DIRECT_COLUMN_COUNT = DT_PROP_LEN(DT_NODELABEL(opendeck_switches), column_gpios);
         std::array<gpio_dt_spec, DIRECT_COLUMN_COUNT> _columns            = { {
 #define OPENDECK_SWITCH_MATRIX_COLUMN_GPIO_ENTRY(index, _) GPIO_DT_SPEC_GET_BY_IDX(DT_NODELABEL(opendeck_switches), column_gpios, index)
+
             LISTIFY(DT_PROP_LEN(DT_NODELABEL(opendeck_switches), column_gpios), OPENDECK_SWITCH_MATRIX_COLUMN_GPIO_ENTRY, (, ), _)
 #undef OPENDECK_SWITCH_MATRIX_COLUMN_GPIO_ENTRY
         } };

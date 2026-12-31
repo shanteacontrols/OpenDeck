@@ -110,6 +110,7 @@ namespace opendeck::firmware::io::i2c::display
             {
                 char      buffer[TEXT_BUFFER_SIZE];
                 const int length = snprintf(buffer, sizeof(buffer), text, args...);
+
                 if (length >= 0 && static_cast<size_t>(length) < sizeof(buffer))
                 {
                     set_text_raw(buffer);
@@ -201,19 +202,24 @@ namespace opendeck::firmware::io::i2c::display
         void set_text_raw(const char* text) override
         {
             static_assert(MaxLength < TEXT_BUFFER_SIZE);
+
             const size_t length = strnlen(text, TEXT_BUFFER_SIZE - 1);
+
             if (length == TEXT_BUFFER_SIZE - 1)
             {
                 return;
             }
 
             _empty = length == 0;
+
             for (size_t i = 0; i < MaxLength; i++)
             {
                 const char ch = i < length ? text[i] : ' ';
+
                 if (ch != _text[i])
                 {
                     _text[i] = ch;
+
                     zlibs::utils::misc::bit_write(_text_change, i, true);
                 }
             }

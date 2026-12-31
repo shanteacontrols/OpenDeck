@@ -56,6 +56,7 @@ BasicInputs::BasicInputs(Hwa&      hwa,
             if (event.source == signaling::IoEventSource::AnalogSwitch)
             {
                 size_t index = event.component_index + Collection::start_index(GroupAnalogInputs);
+
                 process_switch(index, event.value);
                 return;
             }
@@ -63,6 +64,7 @@ BasicInputs::BasicInputs(Hwa&      hwa,
             if (event.source == signaling::IoEventSource::TouchscreenSwitch)
             {
                 size_t index = event.component_index + Collection::start_index(GroupTouchscreenComponents);
+
                 process_switch(index, event.value);
             }
         });

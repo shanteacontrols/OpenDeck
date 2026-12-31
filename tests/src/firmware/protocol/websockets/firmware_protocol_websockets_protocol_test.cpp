@@ -40,6 +40,7 @@ namespace
                 {
                     const zlibs::utils::misc::LockGuard lock(_mutex);
                     const auto                          data = signal.data();
+
                     _transports.push_back(signal.transport);
                     _session_ids.push_back(signal.session_id);
                     _frames.emplace_back(data.begin(), data.end());
@@ -49,24 +50,28 @@ namespace
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _frames.size();
         }
 
         std::vector<uint8_t> frame(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _frames.at(index);
         }
 
         signaling::ConfigTransport transport(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _transports.at(index);
         }
 
         uint32_t session_id(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _session_ids.at(index);
         }
 
@@ -86,6 +91,7 @@ namespace
                 [this](const signaling::SystemSignal& signal)
                 {
                     const zlibs::utils::misc::LockGuard lock(_mutex);
+
                     _events.push_back(signal.system_event);
                 });
         }
@@ -93,12 +99,14 @@ namespace
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _events.size();
         }
 
         signaling::SystemEvent event(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _events.at(index);
         }
 
@@ -116,6 +124,7 @@ namespace
                 [this](const signaling::ConfigDisconnectSignal& signal)
                 {
                     const zlibs::utils::misc::LockGuard lock(_mutex);
+
                     _transports.push_back(signal.transport);
                     _session_ids.push_back(signal.session_id);
                 });
@@ -124,18 +133,21 @@ namespace
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _session_ids.size();
         }
 
         signaling::ConfigTransport transport(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _transports.at(index);
         }
 
         uint32_t session_id(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _session_ids.at(index);
         }
 
@@ -204,10 +216,12 @@ namespace
                 [&packets](const midi_ump& generated)
                 {
                     packets.push_back(generated);
+
                     return true;
                 });
 
             EXPECT_TRUE(written);
+
             return packets;
         }
 
@@ -216,6 +230,7 @@ namespace
             const auto packets = make_sysex_response_packets(payload);
 
             EXPECT_FALSE(packets.empty());
+
             return packets.empty() ? midi_ump{} : packets.back();
         }
 
@@ -229,7 +244,6 @@ TEST_F(WebSocketsProtocolTest, StartsAndStopsServerThroughHwa)
 {
     ASSERT_TRUE(websockets.init());
     ASSERT_TRUE(websockets.deinit());
-
     EXPECT_TRUE(hwa.server_stopped());
 }
 
@@ -359,6 +373,7 @@ TEST_F(WebSocketsProtocolTest, SendsConfigResponsesAsSysExBytes)
     ASSERT_TRUE(wait_for_sent_frames(1));
 
     const auto sent = hwa.sent_frames();
+
     ASSERT_EQ(sent.size(), 1U);
 
     const std::vector<uint8_t> expected = {
@@ -396,7 +411,6 @@ TEST_F(WebSocketsProtocolTest, FirmwareUploadRequestsBootloaderRebootThroughSyst
 
     ASSERT_TRUE(wait_for_sent_frames(3));
     ASSERT_TRUE(wait_for_system_events(collector, 1));
-
     EXPECT_EQ(collector.event(0), signaling::SystemEvent::BootloaderRebootReq);
 }
 
@@ -411,7 +425,6 @@ TEST_F(WebSocketsProtocolTest, FirmwareUploadBeginClosesActiveConfigSession)
 
     ASSERT_TRUE(wait_for_sent_frames(1));
     ASSERT_TRUE(wait_for_config_disconnects(collector, 1));
-
     EXPECT_EQ(collector.transport(0), signaling::ConfigTransport::WebSockets);
     EXPECT_EQ(collector.session_id(0), ACTIVE_CLIENT_SESSION);
 }
@@ -433,7 +446,6 @@ TEST_F(WebSocketsProtocolTest, DropsConfigResponsesFromStaleClientSession)
         .packet     = make_sysex_response_packet(payload),
         .session_id = STALE_CLIENT_SESSION,
     }));
-
     ASSERT_TRUE(zlibs::utils::signaling::drain());
     EXPECT_EQ(hwa.sent_frame_count(), 0U);
 }
@@ -463,8 +475,8 @@ TEST_F(WebSocketsProtocolTest, StaleConfigResponseDoesNotClearActivePartialRespo
     };
 
     const auto active_packets = make_sysex_response_packets(active_payload);
-    ASSERT_GE(active_packets.size(), 2U);
 
+    ASSERT_GE(active_packets.size(), 2U);
     ASSERT_TRUE(signaling::publish(signaling::ConfigResponseSignal{
         .transport  = signaling::ConfigTransport::WebSockets,
         .packet     = active_packets.front(),
@@ -472,7 +484,6 @@ TEST_F(WebSocketsProtocolTest, StaleConfigResponseDoesNotClearActivePartialRespo
     }));
     ASSERT_TRUE(zlibs::utils::signaling::drain());
     EXPECT_EQ(hwa.sent_frame_count(), 0U);
-
     ASSERT_TRUE(signaling::publish(signaling::ConfigResponseSignal{
         .transport  = signaling::ConfigTransport::WebSockets,
         .packet     = make_sysex_response_packet(stale_payload),
@@ -493,9 +504,11 @@ TEST_F(WebSocketsProtocolTest, StaleConfigResponseDoesNotClearActivePartialRespo
     ASSERT_TRUE(wait_for_sent_frames(1));
 
     const auto sent = hwa.sent_frames();
+
     ASSERT_EQ(sent.size(), 1U);
 
     std::vector<uint8_t> expected = { 0xF0U };
+
     expected.insert(expected.end(), active_payload.begin(), active_payload.end());
     expected.push_back(0xF7U);
 

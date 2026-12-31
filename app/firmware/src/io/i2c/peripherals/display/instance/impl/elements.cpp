@@ -26,12 +26,14 @@ Display::Elements::Elements(Display& display)
             }
 
             const auto message = midi::decode_message(event.packet);
+
             if (message.type == midi::MessageType::SysEx)
             {
                 return;
             }
 
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _message_type_in.set_text(Strings::midi_message(message.type));
             _midi_updater.update_midi_value(_message_value_in, message.channel, message.data1, message.data2, message.type);
         });
@@ -81,6 +83,7 @@ void Display::Elements::reset()
     _preset                = {};
     _in_message_indicator  = {};
     _out_message_indicator = {};
+
     _in_message_indicator.set_text(Strings::IN_EVENT_STRING);
     _out_message_indicator.set_text(Strings::OUT_EVENT_STRING);
 }
@@ -88,6 +91,7 @@ void Display::Elements::reset()
 void Display::Elements::update()
 {
     const auto now = k_uptime_get_32();
+
     if ((now - _last_refresh_time) < REFRESH_TIME)
     {
         return;
@@ -98,6 +102,7 @@ void Display::Elements::update()
         // Snapshot the changed characters so signaling never waits for I2C writes.
         std::array<char, MAX_COLUMNS> text;
         uint32_t                      change;
+
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             // Read the time again since the signaling thread may have updated the element after we captured now.
@@ -108,6 +113,7 @@ void Display::Elements::update()
             }
 
             change = element->change();
+
             if (!change)
             {
                 continue;
@@ -154,12 +160,14 @@ void Display::Elements::set_retention_time(uint32_t retention_time)
 void Display::Elements::use_alternate_note(bool state)
 {
     const zlibs::utils::misc::LockGuard lock(_mutex);
+
     _midi_updater.use_alternate_note(state);
 }
 
 void Display::Elements::set_preset(uint8_t preset)
 {
     const zlibs::utils::misc::LockGuard lock(_mutex);
+
     _preset.set_text("P%d", preset);
 }
 

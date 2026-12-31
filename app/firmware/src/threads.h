@@ -90,5 +90,4 @@ namespace opendeck::firmware::threads
     using SystemWorkqueue = zlibs::utils::threads::WorkqueueThread<zlibs::utils::misc::StringLiteral{ "system_work" },
                                                                    K_PRIO_PREEMPT(1),
                                                                    SYSTEM_WORKQUEUE_STACK_SIZE>;
-
 }    // namespace opendeck::firmware::threads

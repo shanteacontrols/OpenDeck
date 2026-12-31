@@ -411,10 +411,12 @@ namespace opendeck::firmware::signaling
             if (data.size() > _data.size())
             {
                 _size = 0;
+
                 return false;
             }
 
             std::copy(data.begin(), data.end(), _data.begin());
+
             _size = data.size();
 
             return true;

@@ -38,6 +38,7 @@ namespace opendeck::bootloader::dfu::direct_update_writer
         bool open() override
         {
             _opened = true;
+
             return true;
         }
 
@@ -98,9 +99,12 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             }
 
             std::copy(data.begin(), data.end(), _sectors[index].begin() + sector_offset);
+
             _written_sectors[index] = true;
+
             rebuild_written_bytes();
             write_count++;
+
             return true;
         }
 
@@ -124,11 +128,14 @@ namespace opendeck::bootloader::dfu::direct_update_writer
                 }
 
                 _sectors[index].assign(_sector_size, 0xFF);
+
                 _written_sectors[index] = false;
+
                 erased_sectors.push_back(index);
             }
 
             rebuild_written_bytes();
+
             return true;
         }
 
@@ -158,6 +165,7 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             }
 
             sector_count = _sectors.size();
+
             return true;
         }
 

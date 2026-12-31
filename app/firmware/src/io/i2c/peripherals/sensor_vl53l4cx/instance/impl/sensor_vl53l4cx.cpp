@@ -83,18 +83,21 @@ namespace
             constexpr Roi ROI = { 4, 11, 11, 4 };
             return ROI;
         }
+        break;
 
         case TrackingArea::Wide:
         {
             constexpr Roi ROI = { 2, 13, 13, 2 };
             return ROI;
         }
+        break;
 
         case TrackingArea::Full:
         {
             constexpr Roi ROI = { 0, 15, 15, 0 };
             return ROI;
         }
+        break;
 
         case TrackingArea::Narrow:
         default:
@@ -102,6 +105,7 @@ namespace
             constexpr Roi ROI = { 6, 9, 9, 6 };
             return ROI;
         }
+        break;
         }
     }
 }    // namespace
@@ -216,6 +220,7 @@ bool SensorVl53l4cx::init(size_t address_index)
     _measuring          = true;
     _has_distance_value = false;
     _last_distance_mm   = 0;
+
     _mapper.reset();
 
     return true;
@@ -370,6 +375,7 @@ bool SensorVl53l4cx::deinit()
     _selected_i2c_address_index = 0;
     _has_distance_value         = false;
     _last_distance_mm           = 0;
+
     _mapper.reset();
     _distance_filter.reset();
 
@@ -420,8 +426,10 @@ void SensorVl53l4cx::read_measurement_frame()
     if (_driver.VL53L4CX_GetMeasurementDataReady(&data_ready) != VL53L4CX_ERROR_NONE)
     {
         LOG_WRN("VL53L4CX data-ready read failed");
+
         _found     = false;
         _measuring = false;
+
         return;
     }
 
@@ -435,8 +443,10 @@ void SensorVl53l4cx::read_measurement_frame()
     if (_driver.VL53L4CX_GetMultiRangingData(&measurement_frame) != VL53L4CX_ERROR_NONE)
     {
         LOG_WRN("VL53L4CX measurement frame read failed");
+
         _found     = false;
         _measuring = false;
+
         return;
     }
 
@@ -445,6 +455,7 @@ void SensorVl53l4cx::read_measurement_frame()
     if (_driver.VL53L4CX_ClearInterruptAndStartMeasurement() != VL53L4CX_ERROR_NONE)
     {
         LOG_WRN("VL53L4CX clear interrupt failed");
+
         _found     = false;
         _measuring = false;
     }

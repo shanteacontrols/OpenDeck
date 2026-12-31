@@ -159,6 +159,7 @@ bool SensorCap1188::init(size_t address_index)
 bool SensorCap1188::deinit()
 {
     _initialized = false;
+
     return true;
 }
 
@@ -219,6 +220,7 @@ std::optional<uint8_t> SensorCap1188::read_register(uint8_t reg)
 bool SensorCap1188::write_register(uint8_t reg, uint8_t value)
 {
     const std::array<uint8_t, 2> buffer = { reg, value };
+
     return _hwa.write(i2c_address(), buffer);
 }
 

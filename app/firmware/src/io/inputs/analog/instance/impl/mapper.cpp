@@ -72,6 +72,7 @@ std::optional<Mapper::Result> Mapper::result(size_t index, uint16_t position)
     };
 
     Result result = {};
+
     result.osc.emplace();
     fill_osc_signal(position, info, *result.osc);
 
@@ -113,6 +114,7 @@ std::optional<Mapper::Result> Mapper::result(size_t index, uint16_t position)
 Mapper::Result Mapper::switch_result(const DatabaseInfo& info, uint16_t value) const
 {
     Result result = {};
+
     result.osc.emplace();
     result.midi.emplace();
     fill_osc_signal(value, info, *result.osc);
@@ -137,7 +139,9 @@ std::optional<Mapper::Result> Mapper::last_result(size_t index) const
     }
 
     Result result = {};
+
     result.osc.emplace();
+
     result.osc->source          = signaling::IoEventSource::Analog;
     result.osc->component_index = info.component_index;
     result.osc->int32_value     = static_cast<int32_t>(last.value);
@@ -180,12 +184,16 @@ Mapper::DatabaseInfo Mapper::read_database_info(size_t index) const
     case Type::Nrpn14Bit:
     case Type::PitchBend:
     case Type::ControlChange14Bit:
+    {
         info.midi_max_value = protocol::midi::MAX_VALUE_14BIT;
-        break;
+    }
+    break;
 
     default:
+    {
         info.midi_max_value = protocol::midi::MAX_VALUE_7BIT;
-        break;
+    }
+    break;
     }
 
     return info;

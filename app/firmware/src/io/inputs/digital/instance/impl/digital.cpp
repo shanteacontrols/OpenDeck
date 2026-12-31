@@ -83,7 +83,9 @@ void Digital::force_refresh(size_t start_index, size_t count)
     if ((offset < switches_total) && remaining)
     {
         const auto switch_count = std::min(remaining, switches_total - offset);
+
         _basic_inputs.force_refresh(offset, switch_count);
+
         remaining -= switch_count;
         offset = 0;
     }
@@ -95,6 +97,7 @@ void Digital::force_refresh(size_t start_index, size_t count)
     if ((offset < encoders_total) && remaining)
     {
         const auto encoder_count = std::min(remaining, encoders_total - offset);
+
         _encoders.force_refresh(offset, encoder_count);
     }
 }

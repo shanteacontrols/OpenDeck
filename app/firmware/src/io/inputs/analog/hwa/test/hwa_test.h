@@ -54,6 +54,7 @@ namespace opendeck::firmware::io::inputs::analog
             }
 
             auto frame = _frames.front();
+
             _frames.pop_front();
             _read_count.fetch_add(1, std::memory_order_relaxed);
 
@@ -79,6 +80,7 @@ namespace opendeck::firmware::io::inputs::analog
         void push_frame(const Frame& frame)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _frames.push_back(frame);
         }
 
@@ -108,6 +110,7 @@ namespace opendeck::firmware::io::inputs::analog
         ScanMask scan_mask() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _scan_mask;
         }
 

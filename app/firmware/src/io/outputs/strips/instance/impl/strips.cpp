@@ -165,6 +165,7 @@ bool Strips::init()
     if (!_hwa.init())
     {
         _length = 0;
+
         LOG_ERR("Strip backend is not ready");
         return false;
     }
@@ -172,6 +173,7 @@ bool Strips::init()
     if (!load_preset(true))
     {
         _length = 0;
+
         clear_strip();
         return false;
     }
@@ -186,6 +188,7 @@ void Strips::deinit()
     if (_length)
     {
         clear_strip();
+
         _length = 0;
     }
 }
@@ -193,6 +196,7 @@ void Strips::deinit()
 size_t Strips::refreshable_components() const
 {
     const zlibs::utils::misc::LockGuard lock(_state_mutex);
+
     return IS_ENABLED(CONFIG_PROJECT_TARGET_SUPPORT_OSC) ? _length : 0;
 }
 
@@ -270,7 +274,9 @@ bool Strips::load_preset(bool startup)
     }
 
     _length = length;
+
     _midi_pulse_clock.reset();
+
     _pulse_with_midi_clock = _database.read(database::Config::Section::Strips::Global, Setting::PulseWithMidiClock);
 
     if (startup && _database.read(database::Config::Section::Strips::Global, Setting::UseStartupAnimation))
@@ -325,6 +331,7 @@ void Strips::apply_pulse_changes(const MidiPulseClock::Changes& changes)
 void Strips::handle_midi(const protocol::midi::Message& message, signaling::SignalDirection direction)
 {
     using Type = protocol::midi::MessageType;
+
     const zlibs::utils::misc::LockGuard lock(_state_mutex);
 
     if (!_length)
@@ -341,8 +348,10 @@ void Strips::handle_midi(const protocol::midi::Message& message, signaling::Sign
         {
             apply_pulse_changes(message.type == Type::SysRealTimeClock ? _midi_pulse_clock.advance() : _midi_pulse_clock.reset());
         }
+
         return;
     }
+    break;
 
     case Type::NoteOn:
     case Type::NoteOff:
@@ -460,6 +469,7 @@ std::optional<uint8_t> Strips::sys_config_get(sys::Config::Section::Strips secti
         if (index >= _length || !_pixels[index].level)
         {
             value = static_cast<uint16_t>(MidiColor::Off);
+
             return sys::Config::Status::Ack;
         }
 
@@ -472,11 +482,13 @@ std::optional<uint8_t> Strips::sys_config_get(sys::Config::Section::Strips secti
             if (color.r == entry.r && color.g == entry.g && color.b == entry.b)
             {
                 value = i;
+
                 return sys::Config::Status::Ack;
             }
         }
 
         value = static_cast<uint16_t>(MidiColor::Custom);
+
         return sys::Config::Status::Ack;
     }
 
@@ -509,6 +521,7 @@ std::optional<uint8_t> Strips::sys_config_set(sys::Config::Section::Strips secti
         if (!write_frame(_length))
         {
             _pixels[index] = previous;
+
             return sys::Config::Status::ErrorWrite;
         }
 
@@ -557,6 +570,7 @@ std::optional<uint8_t> Strips::sys_config_set(sys::Config::Section::Strips secti
                 }
 
                 _format = format;
+
                 return sys::Config::Status::Ack;
             }
         }
@@ -598,6 +612,7 @@ std::optional<uint8_t> Strips::sys_config_set(sys::Config::Section::Strips secti
             if (_pulse_with_midi_clock != static_cast<bool>(value))
             {
                 _pulse_with_midi_clock = value;
+
                 apply_pulse_changes(_midi_pulse_clock.reset());
             }
         }

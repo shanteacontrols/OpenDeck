@@ -83,10 +83,12 @@ bool Display::init(size_t address_index)
     }
 
     _resolution = resolution;
+
     if (!_startup_info_shown && _database.read(database::Config::Section::I2c::Display, Setting::DeviceInfoMsg))
     {
         display_welcome_message();
         u8x8_ClearDisplay(&_u8x8);
+
         if (_transfer_failed)
         {
             return false;
@@ -98,8 +100,10 @@ bool Display::init(size_t address_index)
     _elements.set_preset(_database.current_preset());
     _elements.set_retention_time(_database.read(database::Config::Section::I2c::Display, Setting::EventTime) *
                                  EVENT_RETENTION_TIME_SCALE_MS);
+
     _startup_info_shown = true;
     _initialized        = true;
+
     return true;
 }
 
@@ -109,6 +113,7 @@ bool Display::init_u8x8(uint8_t i2c_address, DisplayController controller, Displ
 
     // setup defaults
     u8x8_SetupDefaults(&_u8x8);
+
     _u8x8.user_ptr = this;
 
     // i2c hw access
@@ -147,13 +152,18 @@ bool Display::init_u8x8(uint8_t i2c_address, DisplayController controller, Displ
         break;
 
         case U8X8_MSG_BYTE_END_TRANSFER:
+        {
             // U8x8 does not propagate every write result to its caller.
             if (!self->_hwa.write(u8x8_GetI2CAddress(u8x8), std::span<const uint8_t>(self->_u8x8_buffer, self->_u8x8_counter)))
             {
                 self->_transfer_failed = true;
+
                 return 0;
             }
+
             return 1;
+        }
+        break;
 
         default:
             return 0;
@@ -185,6 +195,7 @@ bool Display::init_u8x8(uint8_t i2c_address, DisplayController controller, Displ
     if (success)
     {
         _u8x8.i2c_address = i2c_address;
+
         u8x8_SetupMemory(&_u8x8);
         u8x8_InitDisplay(&_u8x8);
         u8x8_SetFont(&_u8x8, u8x8_font_pxplustandynewtv_r);
@@ -205,7 +216,9 @@ bool Display::deinit()
     }
 
     _initialized = false;
+
     u8x8_SetupDefaults(&_u8x8);
+
     _rows = 0;
 
     return true;
@@ -224,6 +237,7 @@ bool Display::update()
     }
 
     _elements.update();
+
     return !_transfer_failed;
 }
 

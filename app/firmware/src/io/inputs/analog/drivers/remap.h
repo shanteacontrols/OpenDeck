@@ -58,6 +58,7 @@ namespace opendeck::firmware::io::inputs::analog
         private:
 #if CONFIG_PROJECT_TARGET_ANALOG_HAS_REMAP
 #define OPENDECK_ANALOG_REMAP_ENTRY(index, _) DT_PROP_BY_IDX(DT_NODELABEL(opendeck_analog), index_remap, index)
+
         inline static constexpr std::array<size_t, CONFIG_PROJECT_TARGET_ANALOG_LOGICAL_COUNT> INDEX_REMAP = {
             LISTIFY(CONFIG_PROJECT_TARGET_ANALOG_LOGICAL_COUNT, OPENDECK_ANALOG_REMAP_ENTRY, (, ))
         };

@@ -41,6 +41,7 @@ namespace opendeck::bootloader::dfu::staged_update_reader
         void reset_storage()
         {
             _area.reset_storage();
+
             _clear_pending_calls = 0;
         }
 
@@ -50,6 +51,7 @@ namespace opendeck::bootloader::dfu::staged_update_reader
                    uint32_t                 target_uid     = OPENDECK_TARGET_UID)
         {
             opendeck::common::dfu::dfu_stream_parser::Header header = {};
+
             write_word(header, 0, start_magic);
             write_word(header, 1, format_version);
             write_word(header, 2, target_uid);
@@ -63,7 +65,9 @@ namespace opendeck::bootloader::dfu::staged_update_reader
         {
             uint32_t   magic   = 0;
             const auto storage = _area.storage();
+
             std::memcpy(&magic, storage.data(), sizeof(magic));
+
             return magic;
         }
 

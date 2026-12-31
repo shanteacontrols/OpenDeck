@@ -182,6 +182,7 @@ BasicOutputs::BasicOutputs(Hwa& hwa, Database& database)
             if (const auto message = MidiMatcher::local_message(signal))
             {
                 const zmisc::LockGuard lock(_state_mutex);
+
                 apply_mapper_result(_mapper.midi_result(*message, signaling::SignalDirection::Out));
             }
         });
@@ -233,7 +234,9 @@ bool BasicOutputs::init()
     }
 
     _midi_pulse_clock.reset();
+
     _pulse_with_midi_clock = _database.read(database::Config::Section::BasicOutputs::Global, Setting::PulseWithMidiClock) == 1;
+
     set_all_static_on();
     apply_mapper_result(_mapper.preset_result(_database.current_preset()));
 
@@ -280,6 +283,7 @@ void BasicOutputs::set_pulse_with_midi_clock(bool enabled)
     if (_pulse_with_midi_clock != enabled)
     {
         _pulse_with_midi_clock = enabled;
+
         reset_pulse();
     }
 }
@@ -295,6 +299,7 @@ void BasicOutputs::reset_pulse()
         if (output.pulse_speed != PulseSpeed::NoPulse && !output.visible)
         {
             output.visible = true;
+
             write_level(i);
         }
     }
@@ -317,6 +322,7 @@ void BasicOutputs::apply_pulse_changes(const MidiPulseClock::Changes& changes)
             if (output.pulse_speed == static_cast<PulseSpeed>(i))
             {
                 output.visible = *changes[i];
+
                 write_level(j);
             }
         }
@@ -327,7 +333,6 @@ void BasicOutputs::start_up_animation()
 {
     // turn all outputs on first
     set_all_on();
-
     k_msleep(STARTUP_ANIMATION_ON_DELAY_MS);
 
     for (size_t i = 0; i < Collection::size(GroupDigitalOutputs); i++)
@@ -413,6 +418,7 @@ void BasicOutputs::set_all_off()
 io::outputs::PulseSpeed BasicOutputs::pulse_speed(size_t index)
 {
     const zmisc::LockGuard lock(_state_mutex);
+
     return _outputs[index].pulse_speed;
 }
 
@@ -421,6 +427,7 @@ void BasicOutputs::set_level(size_t index, uint8_t level)
     auto& output   = _outputs[index];
     output.level   = level;
     output.visible = level > OUTPUT_LEVEL_MIN;
+
     if (!output.visible)
     {
         output.pulse_speed = PulseSpeed::NoPulse;

@@ -55,6 +55,7 @@ Analog::Analog(Hwa&        hwa,
                       if (frame.has_value())
                       {
                           const zlibs::utils::misc::LockGuard lock(_state_mutex);
+
                           _frame_store.set_frame(frame.value());
                           process_state_changes();
                           _frame_store.clear();
@@ -105,6 +106,7 @@ Analog::Analog(Hwa&        hwa,
             }
 
             const zlibs::utils::misc::LockGuard lock(_hwa_mutex);
+
             update_scan_mask();
         });
 }
@@ -166,6 +168,7 @@ void Analog::force_refresh(size_t start_index, size_t count)
         if (_database.read(database::Config::Section::Analog::Enable, i))
         {
             Filter::Descriptor filter_descriptor = {};
+
             fill_filter_descriptor(i, filter_descriptor);
 
             if (const auto result = _mapper.last_result(i); result.has_value())
@@ -217,9 +220,11 @@ void Analog::process_reading(size_t index, uint16_t value)
     }
 
     Filter::Descriptor filter_descriptor = {};
+
     fill_filter_descriptor(index, filter_descriptor);
 
     filter_descriptor.value = value;
+
     if (!_filter.is_filtered(index, filter_descriptor))
     {
         return;
@@ -389,6 +394,7 @@ std::optional<uint8_t> Analog::sys_config_set(sys::Config::Section::Analog secti
     if (section == sys::Config::Section::Analog::Enable)
     {
         const zlibs::utils::misc::LockGuard lock(_hwa_mutex);
+
         update_scan_mask();
     }
 

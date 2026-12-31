@@ -35,6 +35,7 @@ namespace opendeck::common::signaling
             const size_t size = std::min(message.size(), _data.size());
 
             std::copy_n(message.begin(), size, _data.begin());
+
             _size = size;
         }
 
@@ -135,6 +136,7 @@ namespace opendeck::common::signaling
         static bool publish(const Signal& signal)
         {
             zlibs::utils::signaling::Channel<Signal>::publish(signal);
+
             return true;
         }
     };
@@ -196,6 +198,7 @@ namespace opendeck::common::signaling
         static SignalRegistry& instance()
         {
             static SignalRegistry instance;
+
             return instance;
         }
 

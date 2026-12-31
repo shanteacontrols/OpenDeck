@@ -28,6 +28,7 @@ namespace
         void SetUp() override
         {
             _hwa.set_available_addresses({ I2C_ADDRESSES[0] });
+
             _hwa.write_succeeds = false;
 
             ASSERT_TRUE(_database_admin.init(_handlers));
@@ -126,7 +127,6 @@ TEST_F(Vl53l4cxMapperTest, AppliesDistanceValues)
     ASSERT_NE(below_payload, nullptr);
     ASSERT_NE(mid_payload, nullptr);
     ASSERT_NE(above_payload, nullptr);
-
     EXPECT_FLOAT_EQ(below_payload->value, 0.0F);
     EXPECT_FLOAT_EQ(mid_payload->value, 0.5F);
     EXPECT_FLOAT_EQ(above_payload->value, 1.0F);
@@ -183,7 +183,6 @@ TEST_F(Vl53l4cxSensorTest, RejectsInvalidAddressIndex)
 TEST_F(Vl53l4cxSensorTest, UsesSelectedAddressWhenSoftwareResetStarts)
 {
     EXPECT_FALSE(_sensor.init(0));
-
     ASSERT_EQ(_hwa.write_addresses.size(), 1U);
     EXPECT_EQ(_hwa.write_addresses[0], I2C_ADDRESSES[0]);
     EXPECT_EQ(_hwa.written_bytes, 3U);
@@ -195,12 +194,13 @@ TEST_F(Vl53l4cxSensorTest, RejectsUnexpectedSensorIdentityAtDefaultAddress)
 
     _hwa.write_succeeds     = true;
     _hwa.register_read_mode = true;
+
     _hwa.set_u16_be(VL53L4CX_REGISTER_MODEL_ID, CAP1188_LIKE_ID);
 
     EXPECT_FALSE(_sensor.init(0));
-
     ASSERT_FALSE(_hwa.write_read_addresses.empty());
     EXPECT_EQ(_hwa.write_read_addresses.back(), I2C_ADDRESSES[0]);
+
     const auto model_id_read = std::vector<uint8_t>{ 0x01, 0x0F };
 
     EXPECT_NE(std::find(_hwa.write_read_buffers.begin(), _hwa.write_read_buffers.end(), model_id_read),
@@ -211,6 +211,7 @@ TEST_F(Vl53l4cxSensorTest, ReadsIdentityFromSixteenBitRegisterAddress)
 {
     _hwa.write_succeeds     = true;
     _hwa.register_read_mode = true;
+
     _hwa.set_u16_be(VL53L4CX_REGISTER_MODEL_ID, VL53L4CX_EXPECTED_SENSOR_ID);
 
     EXPECT_FALSE(_sensor.init(0));

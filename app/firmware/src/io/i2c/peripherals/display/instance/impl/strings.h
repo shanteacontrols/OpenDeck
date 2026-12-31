@@ -70,132 +70,69 @@ namespace opendeck::firmware::io::i2c::display
             switch (message)
             {
             case protocol::midi::MessageType::NoteOff:
-            {
                 return EVENT_NOTE_OFF_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::NoteOn:
-            {
                 return EVENT_NOTE_ON_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::ControlChange:
             case protocol::midi::MessageType::ControlChange14Bit:
-            {
                 return EVENT_CC_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::ProgramChange:
-            {
                 return EVENT_PC_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::AfterTouchChannel:
-            {
                 return EVENT_CH_AT_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::AfterTouchPoly:
-            {
                 return EVENT_AT_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::PitchBend:
-            {
                 return EVENT_PB_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysEx:
-            {
                 return EVENT_SYS_EX_CONFIG_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysRealTimeClock:
-            {
                 return EVENT_RT_CLOCK_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysRealTimeStart:
-            {
                 return EVENT_RT_START_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysRealTimeContinue:
-            {
                 return EVENT_RT_CONTINUE_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysRealTimeStop:
-            {
                 return EVENT_RT_STOP_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysRealTimeActiveSensing:
-            {
                 return EVENT_RT_ASENS_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::SysRealTimeSystemReset:
-            {
                 return EVENT_RT_SYSRST_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::MmcPlay:
-            {
                 return EVENT_MMC_PLAY_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::MmcStop:
-            {
                 return EVENT_MMC_STOP_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::MmcPause:
-            {
                 return EVENT_MMC_PAUSE_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::MmcRecordStart:
-            {
                 return EVENT_MMC_RECORD_ON_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::MmcRecordStop:
-            {
                 return EVENT_MMC_RECORD_OFF_STRING;
-            }
-            break;
 
             case protocol::midi::MessageType::Nrpn7Bit:
             case protocol::midi::MessageType::Nrpn14Bit:
-            {
                 return EVENT_NRPN_STRING;
-            }
-            break;
 
             default:
-            {
                 return EVENT_INVALID_STRING;
-            }
-            break;
             }
         }
 

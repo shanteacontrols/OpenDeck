@@ -8,7 +8,6 @@
 #include "tests/shared/helpers/misc.h"
 
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_ADC
-
 #include "firmware/src/io/inputs/analog/builder/builder.h"
 #include "firmware/src/io/inputs/analog/drivers/scan_driver_base.h"
 #include "firmware/src/io/inputs/digital/basic/builder/builder.h"
@@ -75,7 +74,9 @@ namespace
     io::inputs::analog::Frame make_frame(uint16_t value)
     {
         io::inputs::analog::Frame frame = {};
+
         frame.fill(value);
+
         return frame;
     }
 
@@ -97,6 +98,7 @@ namespace
         void select_input(size_t index)
         {
             _activeIndex = index;
+
             selected_inputs.push_back(index);
         }
 
@@ -108,7 +110,9 @@ namespace
             }
 
             const auto sample = samples[_activeIndex].front();
+
             samples[_activeIndex].pop_front();
+
             return sample;
         }
 
@@ -125,24 +129,28 @@ namespace
         void push(const signaling::MidiIoSignal& signal)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _signals.push_back(signal);
         }
 
         void clear()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _signals.clear();
         }
 
         size_t size() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals.size();
         }
 
         std::vector<signaling::MidiIoSignal> snapshot() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals;
         }
 
@@ -372,6 +380,7 @@ TEST(AnalogDriverScanTest, SkipsMaskedChannels)
     driver.set_scan_mask(mask);
 
     auto frame = driver.read();
+
     ASSERT_TRUE(frame.has_value());
     EXPECT_EQ(10, frame->at(FIRST_INPUT));
     EXPECT_EQ(0, frame->at(SECOND_INPUT));
@@ -392,6 +401,7 @@ TEST_F(AnalogTest, CC)
     }
 
     wait_for_signals();
+
     auto analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * midi_7bit_test_values.size()), analog_messages.size());
@@ -407,6 +417,7 @@ TEST_F(AnalogTest, CC)
         for (size_t j = 0; j < io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs); j++)
         {
             const size_t index = (i * io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs)) + j;
+
             EXPECT_EQ(midi_7bit_test_values.at(i), analog_messages.at(index).value);
         }
     }
@@ -423,6 +434,7 @@ TEST_F(AnalogTest, CC)
     }
 
     wait_for_signals();
+
     analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * reverse_values.size()), analog_messages.size());
@@ -432,6 +444,7 @@ TEST_F(AnalogTest, CC)
         for (size_t j = 0; j < io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs); j++)
         {
             const size_t index = (i * io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs)) + j;
+
             EXPECT_EQ(reverse_values.at(i), analog_messages.at(index).value);
         }
     }
@@ -442,7 +455,6 @@ TEST_F(AnalogTest, CC)
     // no response should be received
     state_change_register(10000);
     wait_for_signals();
-
     EXPECT_EQ(0, _analog_messages.size());
 }
 
@@ -463,6 +475,7 @@ TEST_F(AnalogTest, NRPN7bit)
     }
 
     wait_for_signals();
+
     auto analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * midi_7bit_test_values.size()), analog_messages.size());
@@ -491,6 +504,7 @@ TEST_F(AnalogTest, NRPN14bit)
     }
 
     wait_for_signals();
+
     auto analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * midi_7bit_test_values.size()), analog_messages.size());
@@ -522,6 +536,7 @@ TEST_F(AnalogTest, PitchBendTest)
             for (size_t j = 0; j < input_count; j++)
             {
                 const size_t index = (i * input_count) + j;
+
                 EXPECT_EQ(expected_values.at(i), analog_messages.at(index).value);
             }
         }
@@ -543,7 +558,9 @@ TEST_F(AnalogTest, PitchBendTest)
     }
 
     wait_for_signals();
+
     auto analog_messages = _analog_messages.snapshot();
+
     validate_messages(analog_messages, expected_values);
 
     // now go backward
@@ -559,7 +576,9 @@ TEST_F(AnalogTest, PitchBendTest)
     }
 
     wait_for_signals();
+
     analog_messages = _analog_messages.snapshot();
+
     validate_messages(analog_messages, reverse_values);
 }
 
@@ -577,6 +596,7 @@ TEST_F(AnalogTest, Inversion)
     }
 
     wait_for_signals();
+
     auto analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * midi_7bit_test_values.size()), analog_messages.size());
@@ -589,6 +609,7 @@ TEST_F(AnalogTest, Inversion)
         for (size_t j = 0; j < io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs); j++)
         {
             const size_t index = (i * io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs)) + j;
+
             EXPECT_EQ(127 - midi_7bit_test_values.at(i), analog_messages.at(index).value);
         }
     }
@@ -603,7 +624,6 @@ TEST_F(AnalogTest, Inversion)
         ASSERT_TRUE(_analog._database.update(database::Config::Section::Analog::Invert, i, 1));
         ASSERT_TRUE(_analog._database.update(database::Config::Section::Analog::LowerLimit, i, 127));
         ASSERT_TRUE(_analog._database.update(database::Config::Section::Analog::UpperLimit, i, 0));
-
         reset_analog(i);
     }
 
@@ -614,6 +634,7 @@ TEST_F(AnalogTest, Inversion)
     }
 
     wait_for_signals();
+
     analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * midi_7bit_test_values.size()), analog_messages.size());
@@ -623,6 +644,7 @@ TEST_F(AnalogTest, Inversion)
         for (size_t j = 0; j < io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs); j++)
         {
             const size_t index = (i * io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs)) + j;
+
             EXPECT_EQ(midi_7bit_test_values.at(i), analog_messages.at(index).value);
         }
     }
@@ -645,6 +667,7 @@ TEST_F(AnalogTest, Inversion)
     }
 
     wait_for_signals();
+
     analog_messages = _analog_messages.snapshot();
 
     EXPECT_EQ((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * midi_7bit_test_values.size()), analog_messages.size());
@@ -654,6 +677,7 @@ TEST_F(AnalogTest, Inversion)
         for (size_t j = 0; j < io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs); j++)
         {
             const size_t index = (i * io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs)) + j;
+
             EXPECT_EQ(127 - midi_7bit_test_values.at(i), analog_messages.at(index).value);
         }
     }
@@ -682,6 +706,7 @@ TEST_F(AnalogTest, Scaling)
     }
 
     wait_for_signals();
+
     auto analog_messages = _analog_messages.snapshot();
 
     // since the values are scaled, verify that all the messages aren't received
@@ -710,7 +735,9 @@ TEST_F(AnalogTest, Scaling)
     }
 
     wait_for_signals();
+
     analog_messages = _analog_messages.snapshot();
+
     std::cout << "Received " << analog_messages.size() << " messages" << std::endl;
     ASSERT_TRUE((io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs) * scaling_test_values.size()) > analog_messages.size());
 
@@ -735,6 +762,7 @@ TEST_F(AnalogTest, Scaling)
     }
 
     wait_for_signals();
+
     analog_messages = _analog_messages.snapshot();
 
     for (size_t i = 0; i < io::inputs::analog::Collection::size(io::inputs::analog::GroupAnalogInputs); i++)
@@ -763,16 +791,16 @@ TEST_F(AnalogTest, SwitchForwarding)
     ASSERT_TRUE(_database_admin.update(database::Config::Section::Switch::Channel, io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs) + SWITCH_INDEX, SWITCH_MIDI_CHANNEL));
     ASSERT_TRUE(_database_admin.update(database::Config::Section::Switch::MessageType, io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs) + SWITCH_INDEX, io::inputs::digital::basic::MessageType::ControlChangeReset));
     ASSERT_TRUE(_database_admin.update(database::Config::Section::Switch::Value, io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs) + SWITCH_INDEX, SWITCH_VELOCITY));
-
     state_change_register(0xFFFF);
     wait_for_signals();
+
     auto analog_switch_messages = _analogSwitch_messages.snapshot();
 
     ASSERT_EQ(1, analog_switch_messages.size());
     EXPECT_EQ(SWITCH_INDEX, analog_switch_messages.at(0).component_index);
-
     state_change_register(0);
     wait_for_signals();
+
     analog_switch_messages = _analogSwitch_messages.snapshot();
     auto switch_messages   = _switch_messages.snapshot();
 
@@ -789,6 +817,7 @@ TEST_F(AnalogTest, SwitchForwarding)
     // repeat the same input frame - analog class sends forwarding message again since it's not in charge of filtering it
     state_change_register(0);
     wait_for_signals();
+
     analog_switch_messages = _analogSwitch_messages.snapshot();
 
     EXPECT_EQ(3, analog_switch_messages.size());
@@ -798,18 +827,18 @@ TEST_F(AnalogTest, SwitchForwarding)
     _switch_messages.clear();
 
     ASSERT_TRUE(_database_admin.update(database::Config::Section::Switch::MessageType, io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs) + SWITCH_INDEX, io::inputs::digital::basic::MessageType::ControlChange));
-
     state_change_register(0xFFFF);
     wait_for_signals();
+
     analog_switch_messages = _analogSwitch_messages.snapshot();
     switch_messages        = _switch_messages.snapshot();
 
     ASSERT_EQ(1, analog_switch_messages.size());
     EXPECT_EQ(SWITCH_INDEX, analog_switch_messages.at(0).component_index);
     ASSERT_EQ(1, switch_messages.size());
-
     state_change_register(0);
     wait_for_signals();
+
     analog_switch_messages = _analogSwitch_messages.snapshot();
     switch_messages        = _switch_messages.snapshot();
 
@@ -921,7 +950,6 @@ TEST_F(AnalogTest, ForceRefreshClampsCountWithoutOverflow)
 
     _analog._instance.force_refresh(1, std::numeric_limits<size_t>::max());
     wait_for_signals();
-
     EXPECT_EQ(total - 1, _analog_messages.size());
 }
 
@@ -941,8 +969,8 @@ TEST_F(AnalogTest, EnableChangesUpdatePhysicalScanMask)
                                 1));
 
     expected_mask[0] = true;
-    EXPECT_EQ(expected_mask, _analog._hwa.scan_mask());
 
+    EXPECT_EQ(expected_mask, _analog._hwa.scan_mask());
     ASSERT_EQ(static_cast<uint8_t>(sys::Config::Status::Ack),
               ConfigHandler.set(sys::Config::Block::Analog,
                                 static_cast<uint8_t>(sys::Config::Section::Analog::Enable),
@@ -950,6 +978,7 @@ TEST_F(AnalogTest, EnableChangesUpdatePhysicalScanMask)
                                 0));
 
     expected_mask[0] = false;
+
     EXPECT_EQ(expected_mask, _analog._hwa.scan_mask());
 }
 
@@ -970,7 +999,6 @@ TEST_F(AnalogTest, PresetChangeUpdatesPhysicalScanMask)
     }
 
     ASSERT_TRUE(_analog._database.update(database::Config::Section::Analog::Enable, 0, 0));
-
     ASSERT_TRUE(_database_admin.set_preset(0));
     signaling::publish(signaling::SystemSignal{
         .system_event = signaling::SystemEvent::PresetChanged,
@@ -979,8 +1007,8 @@ TEST_F(AnalogTest, PresetChangeUpdatesPhysicalScanMask)
     ASSERT_TRUE(zlibs::utils::signaling::drain());
 
     expected_mask[0] = true;
-    EXPECT_EQ(expected_mask, _analog._hwa.scan_mask());
 
+    EXPECT_EQ(expected_mask, _analog._hwa.scan_mask());
     ASSERT_TRUE(_database_admin.set_preset(1));
     signaling::publish(signaling::SystemSignal{
         .system_event = signaling::SystemEvent::PresetChanged,
@@ -989,9 +1017,9 @@ TEST_F(AnalogTest, PresetChangeUpdatesPhysicalScanMask)
     ASSERT_TRUE(zlibs::utils::signaling::drain());
 
     expected_mask[0] = false;
+
     EXPECT_EQ(expected_mask, _analog._hwa.scan_mask());
 }
-
 #else
 TEST(AnalogTest, SkippedWhenPresetDoesNotSupportAdc)
 {

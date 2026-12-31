@@ -73,6 +73,7 @@ namespace opendeck::tests
         if (fpipe == NULL)
         {
             out = "";
+
             return -1;
         }
 
@@ -164,6 +165,7 @@ namespace opendeck::tests
         if (msec < 0)
         {
             errno = EINVAL;
+
             return -1;
         }
 
@@ -186,7 +188,9 @@ namespace opendeck::tests
     inline int64_t millis()
     {
         struct timespec now;
+
         timespec_get(&now, TIME_UTC);
+
         return (static_cast<int64_t>(now.tv_sec)) * 1000 + (static_cast<int64_t>(now.tv_nsec)) / 1000000;
     }
 
@@ -205,6 +209,7 @@ namespace opendeck::tests
         {
             std::string byte_string = string.substr(i, 2);
             auto        byte        = static_cast<unsigned char>(strtol(byte_string.c_str(), NULL, 16));
+
             vector.push_back(byte);
         }
 
@@ -221,6 +226,7 @@ namespace opendeck::tests
     inline std::string vector_to_hex_string(std::vector<uint8_t> request)
     {
         std::stringstream request_string;
+
         request_string << std::hex << std::setfill('0') << std::uppercase;
 
         auto first = std::begin(request);

@@ -48,6 +48,7 @@ namespace opendeck::firmware::io::outputs::strips
     constexpr std::span<const uint8_t> channel_order(PixelFormat format)
     {
         const auto& order = CHANNEL_ORDERS[static_cast<size_t>(format)];
+
         return std::span(order).first(order.back() == LED_COLOR_ID_MAX ? 3 : 4);
     }
 

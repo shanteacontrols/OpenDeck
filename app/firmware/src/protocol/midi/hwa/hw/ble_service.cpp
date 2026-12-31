@@ -56,6 +56,7 @@ namespace
         }
 
         last_ready_state = ready_now;
+
         LOG_INF("BLE MIDI ready state: %s", ready_now ? "ready" : "not ready");
 
         if (ready_handler != nullptr)
@@ -85,6 +86,7 @@ namespace
         if (packet_handler != nullptr)
         {
             const auto* bytes = static_cast<const uint8_t*>(buf) + offset;
+
             packet_handler(bytes, len - offset);
         }
 
@@ -94,6 +96,7 @@ namespace
     void midi_ccc_cfg_changed([[maybe_unused]] const struct bt_gatt_attr* attr, uint16_t value)
     {
         notify_enabled = value == BT_GATT_CCC_NOTIFY;
+
         LOG_INF("BLE MIDI notifications %s", notify_enabled ? "enabled" : "disabled");
         publish_ready_state();
     }
@@ -145,6 +148,7 @@ namespace
         }
 
         is_connected = true;
+
         LOG_INF("BLE MIDI central connected");
         on_mtu_changed(conn, bt_gatt_get_mtu(conn));
 
@@ -177,6 +181,7 @@ namespace
     {
         is_connected   = false;
         notify_enabled = false;
+
         LOG_INF("BLE MIDI central disconnected: reason=%u (%s)", reason, bt_hci_err_to_str(reason));
         publish_ready_state();
     }
@@ -219,6 +224,7 @@ namespace opendeck::firmware::protocol::midi::ble_service
         is_connected     = false;
         notify_enabled   = false;
         last_ready_state = false;
+
         bt_gatt_cb_register(&gatt_callbacks);
         LOG_INF("BLE MIDI service initialized");
 

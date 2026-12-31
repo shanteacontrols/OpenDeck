@@ -138,6 +138,7 @@ namespace opendeck::firmware::io::inputs::digital::encoders
         void reset(size_t index) override
         {
             reset_direction_debounce(index);
+
             _encoder_data[index]   = 0;
             _encoder_pulses[index] = 0;
         }

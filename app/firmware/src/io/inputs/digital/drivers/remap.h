@@ -58,6 +58,7 @@ namespace opendeck::firmware::io::inputs::digital
         private:
 #if CONFIG_PROJECT_TARGET_SWITCH_HAS_REMAP
 #define OPENDECK_SWITCH_REMAP_ENTRY(index, _) DT_PROP_BY_IDX(DT_NODELABEL(opendeck_switches), index_remap, index)
+
         inline static constexpr std::array<size_t, CONFIG_PROJECT_TARGET_SWITCH_LOGICAL_COUNT> INDEX_REMAP = {
             LISTIFY(CONFIG_PROJECT_TARGET_SWITCH_LOGICAL_COUNT, OPENDECK_SWITCH_REMAP_ENTRY, (, ))
         };

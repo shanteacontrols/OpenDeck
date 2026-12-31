@@ -94,6 +94,7 @@ TEST_F(StagedUpdateReaderTest, RejectsWriterFinishFailureAndClearsMarker)
     const auto data = payload();
 
     hwa.stage(data);
+
     consumer_writer.finish_result = false;
 
     EXPECT_FALSE(reader.consume(consumer_writer));

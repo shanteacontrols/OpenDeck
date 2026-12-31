@@ -58,6 +58,7 @@ namespace opendeck::firmware::io::outputs::digital::basic
         private:
 #if CONFIG_PROJECT_TARGET_BASIC_OUTPUT_HAS_REMAP
 #define OPENDECK_OUTPUT_REMAP_ENTRY(index, _) DT_PROP_BY_IDX(DT_NODELABEL(opendeck_outputs), index_remap, index)
+
         inline static constexpr std::array<size_t, CONFIG_PROJECT_TARGET_BASIC_OUTPUT_LOGICAL_COUNT> INDEX_REMAP = {
             LISTIFY(CONFIG_PROJECT_TARGET_BASIC_OUTPUT_LOGICAL_COUNT, OPENDECK_OUTPUT_REMAP_ENTRY, (, ))
         };

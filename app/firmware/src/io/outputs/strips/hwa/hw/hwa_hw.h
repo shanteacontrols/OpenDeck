@@ -60,7 +60,9 @@ namespace opendeck::firmware::io::outputs::strips
         {
             static constexpr uint8_t MAPPING[] = DT_PROP(OPENDECK_STRIP_DEVICE_NODE, color_mapping);
             constexpr auto           FORMAT    = default_pixel_format(MAPPING);
+
             static_assert(FORMAT != PixelFormat::Count, "Unsupported default strip color order");
+
             return FORMAT;
         }
 

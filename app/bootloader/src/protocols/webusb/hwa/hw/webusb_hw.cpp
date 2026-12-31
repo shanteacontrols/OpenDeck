@@ -342,6 +342,7 @@ namespace
         udc_get_buf_info(buffer)->ep = bulk_in_ep(class_data);
 
         const size_t message_length = strnlen(message, STATUS_BUFFER_SIZE - 2U);
+
         net_buf_add_mem(buffer, message, message_length);
         net_buf_add_u8(buffer, '\n');
 
@@ -400,6 +401,7 @@ namespace
 
         net_buf_reset(buffer);
         udc_get_buf_info(buffer)->ep = bulk_out_ep(class_data);
+
         return buffer;
     }
 
@@ -477,6 +479,7 @@ namespace
 
             webusb_class.status_in_flight = false;
             webusb_class.status_saturated = false;
+
             usbd_ep_buf_free(context, buffer);
             status_work.reschedule(0);
         }
@@ -505,7 +508,9 @@ namespace
 
         webusb_class.status_saturated = false;
         webusb_class.status_in_flight = false;
+
         clear_status_queue();
+
         webusb_class.active_class_data = class_data;
 
         auto* const self = webusb_instance(class_data);
@@ -525,10 +530,12 @@ namespace
     void disable(usbd_class_data* const class_data)
     {
         atomic_clear_bit(&function_data(class_data).enabled, 0);
+
         auto& webusb_class = class_private(class_data);
 
         webusb_class.status_saturated = false;
         webusb_class.status_in_flight = false;
+
         clear_status_queue();
 
         auto* const self = webusb_instance(class_data);
@@ -578,11 +585,13 @@ void webusb::WebUsbHw::status(std::string_view message)
     const size_t message_length                     = std::min(message.size(), STATUS_BUFFER_SIZE - 2U);
 
     std::memcpy(status_message, message.data(), message_length);
+
     status_message[message_length] = '\0';
 
     if (k_msgq_put(&webusb_status_msgq, status_message, K_NO_WAIT) != 0)
     {
         webusb_class.status_saturated = true;
+
         return;
     }
 
@@ -602,6 +611,7 @@ bool webusb::WebUsbHw::feed(DfuRxChunk chunk)
     }
 
     chunk.data = std::span<const uint8_t>(chunk.buffer->data, chunk.buffer->len);
+
     return _rx_callback(chunk);
 }
 

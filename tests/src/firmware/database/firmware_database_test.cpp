@@ -421,16 +421,13 @@ TEST(DatabaseRegressionTest, InitWithMissingFactorySnapshotRegeneratesDefaultsWi
     uint32_t          read_value = 0;
 
     ASSERT_TRUE(builder.instance().init(handlers));
-
     EXPECT_EQ(0U, handlers.factory_reset_start_count);
     EXPECT_EQ(0U, handlers.factory_reset_done_count);
     EXPECT_EQ(1U, handlers.initialized_count);
     EXPECT_EQ(1U, builder._hwa.clear_count());
     EXPECT_TRUE(builder._hwa.has_factory_snapshot());
-
     EXPECT_TRUE(builder.instance().is_initialized());
     EXPECT_EQ(0, builder.instance().current_preset());
-
     ASSERT_TRUE(builder.instance().read(database::Config::Section::Common::CommonSettings,
                                         database::Config::CommonSetting::Uid,
                                         read_value));
@@ -450,7 +447,6 @@ TEST(DatabaseRegressionTest, InitWithFailedFactorySnapshotRestoreRegeneratesDefa
     builder._hwa.fail_next_factory_snapshot_restore();
 
     ASSERT_TRUE(builder.instance().init(handlers));
-
     EXPECT_EQ(0U, handlers.factory_reset_start_count);
     EXPECT_EQ(0U, handlers.factory_reset_done_count);
     EXPECT_EQ(2U, handlers.initialized_count);
@@ -468,12 +464,10 @@ TEST_F(DatabaseTest, CommonSectionsDoNotAlias)
                                             database::Config::CommonSetting::CustomCommonSettingStart,
                                             42));
     ASSERT_TRUE(_database.instance().update(database::Config::Section::Common::MdnsHostname, 0, 'o'));
-
     ASSERT_TRUE(_database.instance().read(database::Config::Section::Common::CommonSettings,
                                           database::Config::CommonSetting::CustomCommonSettingStart,
                                           common_value));
     ASSERT_TRUE(_database.instance().read(database::Config::Section::Common::MdnsHostname, 0, hostname_value));
-
     EXPECT_EQ(42U, common_value);
     EXPECT_EQ(static_cast<uint32_t>('o'), hostname_value);
 
@@ -491,7 +485,6 @@ TEST_F(DatabaseTest, FactoryResetClearsRuntimeStorageAgainWhenFactorySnapshotRes
     _database._hwa.fail_next_factory_snapshot_restore();
 
     ASSERT_TRUE(_database.instance().factory_reset());
-
     EXPECT_EQ(clear_count + 2, _database._hwa.clear_count());
     EXPECT_TRUE(_database._hwa.has_factory_snapshot());
     EXPECT_FALSE(_database.instance().preset_preserve_state());

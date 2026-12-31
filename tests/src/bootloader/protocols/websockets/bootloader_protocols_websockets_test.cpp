@@ -57,6 +57,7 @@ namespace
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _endpoint = &endpoint;
+
             return 0;
         }
 
@@ -81,10 +82,13 @@ namespace
                     if (!_received_frames.empty())
                     {
                         const auto frame = _received_frames.front();
+
                         _received_frames.pop_front();
 
                         const size_t copied = std::min(buffer.size(), frame.size());
+
                         std::copy(frame.begin(), frame.begin() + copied, buffer.begin());
+
                         info = {
                             .binary    = true,
                             .close     = false,
@@ -102,6 +106,7 @@ namespace
         int send(int socket, std::span<const uint8_t> data) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _sent_frames.push_back({
                 .socket = socket,
                 .data   = std::vector<uint8_t>(data.begin(), data.end()),
@@ -113,6 +118,7 @@ namespace
         void unregister(int socket) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _closed_sockets.push_back(socket);
             k_sem_give(&_receive_wakeup);
         }
@@ -120,6 +126,7 @@ namespace
         void push_frame(const std::vector<uint8_t>& data)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _received_frames.push_back(data);
             k_sem_give(&_receive_wakeup);
         }
@@ -127,24 +134,28 @@ namespace
         size_t sent_frame_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _sent_frames.size();
         }
 
         std::vector<SentFrame> sent_frames() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _sent_frames;
         }
 
         std::vector<int> closed_sockets() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _closed_sockets;
         }
 
         bool server_stopped() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _server_stopped;
         }
 

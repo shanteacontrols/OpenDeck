@@ -92,6 +92,7 @@ TEST_F(StagedUpdateWriterTest, WritesHeaderAndPayload)
     ASSERT_TRUE(staged_update_writer.finish());
 
     const auto storage = hwa.storage();
+
     EXPECT_TRUE(std::equal(dfu_header.begin(), dfu_header.end(), storage.begin()));
 
     for (size_t i = 0; i < data.size(); i++)
@@ -113,16 +114,17 @@ TEST_F(StagedUpdateWriterTest, WritesHeaderOnlyAfterPayloadFinish)
     ASSERT_TRUE(staged_update_writer.begin(dfu_header, data.size()));
 
     const auto storage_before_finish = hwa.storage();
-    EXPECT_FALSE(std::equal(dfu_header.begin(), dfu_header.end(), storage_before_finish.begin()));
 
+    EXPECT_FALSE(std::equal(dfu_header.begin(), dfu_header.end(), storage_before_finish.begin()));
     ASSERT_TRUE(staged_update_writer.write(data));
 
     const auto storage_after_write = hwa.storage();
-    EXPECT_FALSE(std::equal(dfu_header.begin(), dfu_header.end(), storage_after_write.begin()));
 
+    EXPECT_FALSE(std::equal(dfu_header.begin(), dfu_header.end(), storage_after_write.begin()));
     ASSERT_TRUE(staged_update_writer.finish());
 
     const auto storage_after_finish = hwa.storage();
+
     EXPECT_TRUE(std::equal(dfu_header.begin(), dfu_header.end(), storage_after_finish.begin()));
 }
 
@@ -132,7 +134,6 @@ TEST_F(StagedUpdateWriterTest, BeginOnlyInvalidatesHeaderSector)
     const auto dfu_header = header(data.size());
 
     ASSERT_TRUE(staged_update_writer.begin(dfu_header, data.size()));
-
     ASSERT_EQ(hwa.erase_calls().size(), common::dfu::staged_update::HEADER_STORAGE_SIZE / FlashAreaHwaTest::SECTOR_SIZE);
 
     for (size_t i = 0; i < hwa.erase_calls().size(); i++)
@@ -148,7 +149,6 @@ TEST_F(StagedUpdateWriterTest, SelectsPayloadOffsetAlignedWriteBlockSize)
     const auto dfu_header = header(data.size());
 
     ASSERT_TRUE(staged_update_writer.begin(dfu_header, data.size()));
-
     EXPECT_EQ(staged_update_writer.write_block_size(), FlashAreaHwaTest::SECTOR_SIZE);
 }
 

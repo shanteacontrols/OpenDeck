@@ -66,6 +66,7 @@ namespace
                 [this](const signaling::OscIoSignal& signal)
                 {
                     const zlibs::utils::misc::LockGuard lock(_mutex);
+
                     _signals.push_back(signal);
                 });
         }
@@ -73,12 +74,14 @@ namespace
         std::vector<signaling::OscIoSignal> signals() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals;
         }
 
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals.size();
         }
 
@@ -213,16 +216,16 @@ TEST_F(OscProtocolTest, PortSettingsAcceptOnlyValuesFrom1To16383)
 TEST_F(OscProtocolTest, SendsDiscoveryAnnouncementOnInit)
 {
     publish_network_identity();
-
     ASSERT_TRUE(_osc.init());
-
     ASSERT_TRUE(wait_for_sent_packets(1));
+
     const auto sent = _hwa.sent_packets();
+
     ASSERT_GE(sent.size(), 1U);
 
     const auto message = protocol::osc::parse_message(sent.front().data);
-    ASSERT_TRUE(message);
 
+    ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), protocol::osc::paths::DEVICE_INFO.c_str());
     EXPECT_EQ(message->type_tags(), ",sssiss");
     EXPECT_EQ(*message->arg<protocol::osc::OscString>(0), "opendeck");
@@ -230,7 +233,6 @@ TEST_F(OscProtocolTest, SendsDiscoveryAnnouncementOnInit)
     EXPECT_EQ(*message->arg<protocol::osc::OscInt32>(3), LISTEN_PORT);
     EXPECT_EQ(*message->arg<protocol::osc::OscString>(4), "opendeck-test.local");
     EXPECT_EQ(*message->arg<protocol::osc::OscString>(5), "192.168.1.112");
-
     EXPECT_EQ(sys_be16_to_cpu(sent.front().dest.sin_port), DEST_PORT);
 }
 
@@ -238,7 +240,6 @@ TEST_F(OscProtocolTest, SkipsDiscoveryAnnouncementWithoutNetworkIdentity)
 {
     ASSERT_TRUE(_osc.init());
     k_msleep(10);
-
     EXPECT_EQ(_hwa.sent_packet_count(), 0U);
 }
 
@@ -247,16 +248,16 @@ TEST_F(OscProtocolTest, SendsDiscoveryAnnouncementWhenNetworkIdentityArrives)
     ASSERT_TRUE(_osc.init());
     k_msleep(10);
     ASSERT_EQ(_hwa.sent_packet_count(), 0U);
-
     publish_network_identity();
-
     ASSERT_TRUE(wait_for_sent_packets(1));
+
     const auto sent = _hwa.sent_packets();
+
     ASSERT_EQ(sent.size(), 1U);
 
     const auto message = protocol::osc::parse_message(sent.front().data);
-    ASSERT_TRUE(message);
 
+    ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), protocol::osc::paths::DEVICE_INFO.c_str());
     EXPECT_EQ(*message->arg<protocol::osc::OscString>(4), "opendeck-test.local");
     EXPECT_EQ(*message->arg<protocol::osc::OscString>(5), "192.168.1.112");
@@ -265,10 +266,8 @@ TEST_F(OscProtocolTest, SendsDiscoveryAnnouncementWhenNetworkIdentityArrives)
 TEST_F(OscProtocolTest, SkipsDiscoveryAnnouncementWhenNetworkIdentityHasNoIpText)
 {
     publish_network_identity_without_ip();
-
     ASSERT_TRUE(_osc.init());
     k_msleep(10);
-
     EXPECT_EQ(_hwa.sent_packet_count(), 0U);
 }
 
@@ -277,7 +276,6 @@ TEST_F(OscProtocolTest, SendsInputAfterLateNetworkIdentity)
     ASSERT_TRUE(_osc.init());
     k_msleep(10);
     ASSERT_EQ(_hwa.sent_packet_count(), 0U);
-
     publish_network_identity();
     ASSERT_TRUE(wait_for_sent_packets(1));
     _hwa.clear_sent_packets();
@@ -291,12 +289,14 @@ TEST_F(OscProtocolTest, SendsInputAfterLateNetworkIdentity)
     });
 
     ASSERT_TRUE(wait_for_sent_packets(1));
+
     const auto sent = _hwa.sent_packets();
+
     ASSERT_EQ(sent.size(), 1U);
 
     const auto message = protocol::osc::parse_message(sent.front().data);
-    ASSERT_TRUE(message);
 
+    ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), "/opendeck/analog/3");
     EXPECT_EQ(message->type_tags(), ",f");
     EXPECT_FLOAT_EQ(*message->arg<protocol::osc::OscFloat32>(0), 0.5F);
@@ -305,7 +305,6 @@ TEST_F(OscProtocolTest, SendsInputAfterLateNetworkIdentity)
 TEST_F(OscProtocolTest, SendsRawAnalogInputAsNormalizedFloatOscPacket)
 {
     publish_network_identity();
-
     ASSERT_TRUE(_osc.init());
     ASSERT_TRUE(wait_for_sent_packets(1));
     _hwa.clear_sent_packets();
@@ -319,12 +318,14 @@ TEST_F(OscProtocolTest, SendsRawAnalogInputAsNormalizedFloatOscPacket)
     });
 
     ASSERT_TRUE(wait_for_sent_packets(1));
+
     const auto sent = _hwa.sent_packets();
+
     ASSERT_EQ(sent.size(), 1U);
 
     const auto message = protocol::osc::parse_message(sent.front().data);
-    ASSERT_TRUE(message);
 
+    ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), "/opendeck/analog/3");
     EXPECT_EQ(message->type_tags(), ",f");
     EXPECT_FLOAT_EQ(*message->arg<protocol::osc::OscFloat32>(0), 1.0F);
@@ -342,9 +343,13 @@ TEST_F(OscProtocolTest, SendsOnlyOutgoingStripFeedback)
     signaling::publish(signaling::OscStripSignal{ .index = 3, .red = 123, .green = 124, .blue = 125, .brightness = 75, .direction = signaling::SignalDirection::Out });
 
     ASSERT_TRUE(wait_for_sent_packets(1));
+
     const auto sent = _hwa.sent_packets();
+
     ASSERT_EQ(sent.size(), 1U);
+
     const auto message = parse_message(sent.front().data);
+
     ASSERT_TRUE(message);
     EXPECT_EQ(message->address(), "/opendeck/strip/3");
     EXPECT_EQ(message->type_tags(), ",iiii");
@@ -364,9 +369,7 @@ TEST_F(OscProtocolTest, SendsOutboundPacketsToAllConfiguredDestinations)
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet2, DEST_OCTET_2));
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet3, SECOND_DEST_OCTET_3));
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Port, SECOND_DEST_PORT));
-
     publish_network_identity();
-
     ASSERT_TRUE(_osc.init());
     ASSERT_TRUE(wait_for_sent_packets(2));
     _hwa.clear_sent_packets();
@@ -380,9 +383,10 @@ TEST_F(OscProtocolTest, SendsOutboundPacketsToAllConfiguredDestinations)
     });
 
     ASSERT_TRUE(wait_for_sent_packets(2));
-    const auto sent = _hwa.sent_packets();
-    ASSERT_EQ(sent.size(), 2U);
 
+    const auto sent = _hwa.sent_packets();
+
+    ASSERT_EQ(sent.size(), 2U);
     EXPECT_EQ(sent.at(0).dest.sin_addr.s_addr,
               endpoint(DEST_OCTET_0, DEST_OCTET_1, DEST_OCTET_2, DEST_OCTET_3, 0).sin_addr.s_addr);
     EXPECT_EQ(sys_be16_to_cpu(sent.at(0).dest.sin_port), DEST_PORT);
@@ -400,6 +404,7 @@ TEST_F(OscProtocolTest, BacksOffFailedDestinationWithoutRetryingQueuedEvents)
     ASSERT_TRUE(wait_for_send_attempts(1));
 
     const auto first_attempts = _hwa.send_attempts();
+
     ASSERT_EQ(first_attempts.size(), 1U);
     EXPECT_FALSE(first_attempts.front().result);
     EXPECT_EQ(first_attempts.front().flags, ZSOCK_MSG_DONTWAIT);
@@ -415,7 +420,6 @@ TEST_F(OscProtocolTest, BacksOffFailedDestinationWithoutRetryingQueuedEvents)
     });
 
     k_msleep(20);
-
     EXPECT_EQ(_hwa.send_attempt_count(), 1U);
     EXPECT_EQ(_hwa.sent_packet_count(), 0U);
 }
@@ -440,8 +444,8 @@ TEST_F(OscProtocolTest, ReceivesOutputCommand)
     ASSERT_TRUE(wait_for_raw_io(collector, 1));
 
     const auto signals = collector.signals();
-    ASSERT_EQ(signals.size(), 1U);
 
+    ASSERT_EQ(signals.size(), 1U);
     EXPECT_EQ(signals.front().source, signaling::IoEventSource::BasicOutput);
     EXPECT_EQ(signals.front().component_index, 5U);
     ASSERT_TRUE(signals.front().int32_value.has_value());
@@ -455,6 +459,7 @@ TEST_F(OscProtocolTest, ReceivesStripCommandsWithFourIntegerArguments)
     publish_network_identity();
 
     std::vector<signaling::OscStripSignal> pixels;
+
     signaling::subscribe<signaling::OscStripSignal>(
         [&](const signaling::OscStripSignal& signal)
         {
@@ -465,6 +470,7 @@ TEST_F(OscProtocolTest, ReceivesStripCommandsWithFourIntegerArguments)
     {
         PacketBuffer packet = {};
         const auto   size   = make_packet(packet, address, args...);
+
         ASSERT_TRUE(size);
         _hwa.push_received(packet_span(packet, *size), endpoint(192, 168, 1, 10, 50000));
     };
@@ -477,10 +483,10 @@ TEST_F(OscProtocolTest, ReceivesStripCommandsWithFourIntegerArguments)
 
     // Wait for a subsequent command so rejected packets need no timeout.
     RawIoCollector collector;
+
     queue("/opendeck/output/0", OscInt32{ 0 });
     ASSERT_TRUE(_osc.init());
     ASSERT_TRUE(wait_for_raw_io(collector, 1));
-
     ASSERT_EQ(pixels.size(), 2U);
     EXPECT_EQ(pixels[0].index, 5U);
     EXPECT_EQ(pixels[0].red, 255);
@@ -500,6 +506,7 @@ TEST_F(OscProtocolTest, DiscoveryResponseUsesConfiguredDestinationPort)
 
     protocol::osc::PacketBuffer packet = {};
     const auto                  size   = protocol::osc::make_packet(packet, protocol::osc::paths::DISCOVERY.c_str());
+
     ASSERT_TRUE(size);
 
     _hwa.push_received(packet_span(packet, *size), endpoint(192, 168, 1, 77, 54321));
@@ -525,6 +532,7 @@ TEST_F(OscProtocolTest, DiscoveryResponseUsesConfiguredDestinationPort)
         }
 
         found_response = true;
+
         EXPECT_EQ(sys_be16_to_cpu(sent_packet.dest.sin_port), DEST_PORT);
         EXPECT_EQ(message->type_tags(), ",sssiss");
         EXPECT_EQ(*message->arg<protocol::osc::OscInt32>(3), LISTEN_PORT);
@@ -541,7 +549,6 @@ TEST_F(OscProtocolTest, DiscoveryResponseUsesAllConfiguredDestinationPorts)
     constexpr uint16_t SECOND_DEST_PORT    = 9100;
 
     publish_network_identity();
-
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet0, DEST_OCTET_0));
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet1, DEST_OCTET_1));
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet2, DEST_OCTET_2));
@@ -550,6 +557,7 @@ TEST_F(OscProtocolTest, DiscoveryResponseUsesAllConfiguredDestinationPorts)
 
     protocol::osc::PacketBuffer packet = {};
     const auto                  size   = protocol::osc::make_packet(packet, protocol::osc::paths::DISCOVERY.c_str());
+
     ASSERT_TRUE(size);
 
     _hwa.push_received(packet_span(packet, *size), endpoint(192, 168, 1, 77, 54321));
@@ -578,6 +586,7 @@ TEST_F(OscProtocolTest, DiscoveryResponseUsesAllConfiguredDestinationPorts)
         }
 
         response_cnt++;
+
         found_port_1 |= sys_be16_to_cpu(sent_packet.dest.sin_port) == DEST_PORT;
         found_port_2 |= sys_be16_to_cpu(sent_packet.dest.sin_port) == SECOND_DEST_PORT;
     }
@@ -604,12 +613,12 @@ TEST_F(OscProtocolTest, ReceivesRefreshCommand)
 
     protocol::osc::PacketBuffer packet = {};
     const auto                  size   = protocol::osc::make_packet(packet, protocol::osc::paths::REFRESH_REQ.c_str());
+
     ASSERT_TRUE(size);
 
     _hwa.push_received(packet_span(packet, *size), endpoint(192, 168, 1, 10, 50000));
 
     ASSERT_TRUE(_osc.init());
-
     ASSERT_TRUE(tests::wait_until(
         [&]()
         {
@@ -621,7 +630,6 @@ TEST_F(OscProtocolTest, ReceivesRefreshCommand)
 TEST_F(OscProtocolTest, RestrictsIncomingPacketsToConfiguredDestinationIp)
 {
     publish_network_identity();
-
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::RestrictIncomingToDestIp, 1));
 
     RawIoCollector              collector;
@@ -638,7 +646,6 @@ TEST_F(OscProtocolTest, RestrictsIncomingPacketsToConfiguredDestinationIp)
 
     ASSERT_TRUE(_osc.init());
     k_msleep(20);
-
     EXPECT_EQ(collector.count(), 0U);
 }
 
@@ -647,7 +654,6 @@ TEST_F(OscProtocolTest, RestrictsIncomingPacketsToAnyConfiguredDestinationIp)
     constexpr uint8_t SECOND_DEST_OCTET_3 = 77;
 
     publish_network_identity();
-
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet0, DEST_OCTET_0));
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet1, DEST_OCTET_1));
     ASSERT_TRUE(set_osc_setting(protocol::osc::Setting::Dest2Ipv4Octet2, DEST_OCTET_2));
@@ -669,6 +675,5 @@ TEST_F(OscProtocolTest, RestrictsIncomingPacketsToAnyConfiguredDestinationIp)
 
     ASSERT_TRUE(_osc.init());
     ASSERT_TRUE(wait_for_raw_io(collector, 1));
-
     EXPECT_EQ(collector.count(), 1U);
 }

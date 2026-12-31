@@ -34,16 +34,20 @@ namespace
         for (auto pos = record.data; pos < record.end;)
         {
             const auto length = packet[pos++];
+
             if (pos + length > record.end)
             {
                 return false;
             }
+
             if (length == WEBSOCKETS_TXT[0] && !memcmp(&packet[pos], WEBSOCKETS_TXT + 1, length))
             {
                 return true;
             }
+
             pos += length;
         }
+
         return false;
     }
 }    // namespace
@@ -68,12 +72,14 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
     // Skip any questions echoed in the reply. Each has a name, type and class.
     size_t pos = HEADER;
     Name   name;
+
     for (size_t i = 0; i < sys_get_be16(&packet[4]); ++i)
     {
         if (!name.read(packet, pos) || pos + QUESTION_FIELDS_SIZE > packet.size())
         {
             return;
         }
+
         pos += QUESTION_FIELDS_SIZE;
     }
 
@@ -81,11 +87,14 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
     // can appear in a different section from the service that refers to it.
     std::array<Record, MAX_RECORDS> records{};
     const size_t                    count = sys_get_be16(&packet[6]) + sys_get_be16(&packet[8]) + sys_get_be16(&packet[10]);
+
     if (count > records.size())
     {
         return;
     }
+
     auto answers = std::span(records).first(count);
+
     for (auto& rr : answers)
     {
         if (!rr.read(packet, name, pos))
@@ -103,7 +112,9 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
         {
             continue;
         }
+
         const auto instance = name.view();
+
         if (instance.substr(instance.find('.') + 1) != SERVICE)
         {
             continue;
@@ -113,12 +124,14 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
         // to this instance, even if another device advertises the same path.
         const Record* srv = nullptr;
         const Record* txt = nullptr;
+
         for (const auto& rr : answers)
         {
             if (rr.type == DNS_QUERY_TYPE_SRV && rr.matches(packet, instance))
             {
                 srv = &rr;
             }
+
             if (rr.type == DNS_QUERY_TYPE_TXT && rr.matches(packet, instance) && has_config_path(packet, rr))
             {
                 txt = &rr;
@@ -131,18 +144,23 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
         {
             continue;
         }
+
         const auto host = name.view();
         Peer       peer;
+
         if (host.size() <= HOST_SUFFIX.size() || !host.ends_with(HOST_SUFFIX) || host.size() >= peer.hostname.size() || host == self || host.front() == '-' || host[host.size() - HOST_SUFFIX.size() - 1] == '-' ||
             host.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-") != host.size() - HOST_SUFFIX.size())
         {
             continue;
         }
+
         peer.port = sys_get_be16(&packet[srv->data + 4]);
+
         if (!peer.port)
         {
             continue;
         }
+
         std::copy(host.begin(), host.end(), peer.hostname.begin());
 
         // Only an A record owned by deck-a.local can supply its IP address.
@@ -153,7 +171,9 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
             {
                 continue;
             }
+
             std::copy_n(&packet[rr.data], peer.address.size(), peer.address.begin());
+
             if (peer.address == local || !peer.address[0] || peer.address[0] == LOOPBACK_PREFIX || peer.address[0] >= MULTICAST_PREFIX)
             {
                 continue;
@@ -163,6 +183,7 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
             // of them is a goodbye and causes update() to remove the peer.
             const int64_t lifetime = std::min({ ptr.ttl, srv->ttl, txt->ttl, rr.ttl, MAX_AGE_SECONDS });
             peer.expires           = now + lifetime * MSEC_PER_SEC;
+
             update(peer, now);
             break;
         }
@@ -172,6 +193,7 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
 void Peers::remove(size_t index)
 {
     LOG_INF("Peer expired: %s", _entries[index].hostname.data());
+
     _entries[index] = _entries[--_size];
 }
 
@@ -189,30 +211,38 @@ void Peers::expire(int64_t now)
 void Peers::update(const Peer& peer, int64_t now)
 {
     size_t i = 0;
+
     while (i < _size && _entries[i].hostname != peer.hostname)
     {
         ++i;
     }
+
     if (peer.expires <= now)
     {
         if (i < _size)
         {
             remove(i);
         }
+
         return;
     }
+
     if (i == CAPACITY)
     {
         return;
     }
+
     if (i == _size || _entries[i].address != peer.address || _entries[i].port != peer.port)
     {
         const auto& ip = peer.address;
+
         LOG_INF("Peer %s: %s %u.%u.%u.%u:%u", i == _size ? "added" : "updated", peer.hostname.data(), ip[0], ip[1], ip[2], ip[3], peer.port);
     }
+
     if (i == _size)
     {
         ++_size;
     }
+
     _entries[i] = peer;
 }

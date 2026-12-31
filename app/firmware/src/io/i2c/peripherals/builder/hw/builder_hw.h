@@ -6,6 +6,7 @@
 #pragma once
 
 #include "firmware/src/io/i2c/peripherals/display/instance/impl/display.h"
+
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_OSC
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/instance/impl/sensor_apds9960.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/instance/impl/sensor_bno085.h"

@@ -24,6 +24,7 @@ Mapper::Result Mapper::midi_result(const protocol::midi::Message& message, signa
     }
 
     const MidiMatcher matcher(message, direction);
+
     for (size_t i = 0; i < Collection::size(); i++)
     {
         if (const auto action = matcher.map<Section>(_database, i, global_channel, program_offset))

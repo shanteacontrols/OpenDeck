@@ -21,6 +21,7 @@ std::optional<Mapper::Result> Mapper::result(uint16_t distance_mm)
         (!_last_value.distance_mm_valid || (_last_value.distance_mm != distance_mm)))
     {
         result.distance_mm.emplace(distance_mm_signal(distance_mm));
+
         _last_value.distance_mm       = distance_mm;
         _last_value.distance_mm_valid = true;
     }
@@ -29,6 +30,7 @@ std::optional<Mapper::Result> Mapper::result(uint16_t distance_mm)
         (!_last_value.distance_normalized_valid || (_last_value.distance_normalized != distance_normalized)))
     {
         result.distance_normalized.emplace(distance_normalized_signal(distance_normalized));
+
         _last_value.distance_normalized       = distance_normalized;
         _last_value.distance_normalized_valid = true;
     }

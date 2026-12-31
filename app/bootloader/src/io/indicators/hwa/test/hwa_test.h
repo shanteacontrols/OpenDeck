@@ -18,6 +18,7 @@ namespace opendeck::bootloader::io::indicators
         bool init() override
         {
             _init_called = true;
+
             return _init_result;
         }
 

@@ -124,7 +124,6 @@ namespace
                            OscString{ network_name },
                            OscString{ ip_address });
     }
-
 }    // namespace
 
 template<typename Signal>
@@ -191,6 +190,7 @@ Osc::Osc(Hwa& hwa, Database& database)
           {
               _shutdown    = true;
               _initialized = false;
+
               close_listen_socket();
               k_sem_give(&_read_wakeup);
           })
@@ -308,11 +308,11 @@ bool Osc::init()
     }
 
     LOG_INF("Init OSC");
-
     refresh_destinations();
 
     _shutdown    = false;
     _initialized = true;
+
     k_sem_give(&_read_wakeup);
     _read_thread.run();
     _send_thread.run();
@@ -328,6 +328,7 @@ bool Osc::init()
 bool Osc::deinit()
 {
     _initialized = false;
+
     close_listen_socket();
 
     TxEvent event = {};
@@ -424,6 +425,7 @@ void Osc::send_loop()
                 if (send_sock >= 0)
                 {
                     _hwa.close(send_sock);
+
                     send_sock = -1;
                 }
 
@@ -454,6 +456,7 @@ void Osc::send_loop()
             if ((send_sock >= 0) && !send_event(event, send_sock))
             {
                 _hwa.close(send_sock);
+
                 send_sock = -1;
             }
         }
@@ -877,6 +880,7 @@ void Osc::close_listen_socket()
 void Osc::reset_send_state()
 {
     const zmisc::LockGuard lock(_queue_lock);
+
     _queue.reset();
 }
 
@@ -946,6 +950,7 @@ std::optional<uint8_t> Osc::sys_config_get(sys::Config::Section::Global section,
                       : sys::Config::Status::ErrorRead;
 
     value = read_value;
+
     return result;
 }
 

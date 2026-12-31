@@ -133,7 +133,7 @@ jobs:
       - name: Prepare zenv
         uses: ./.github/actions/prepare-zenv-native
       - name: Check formatting
-        run: make format
+        run: make format CHECK=1
   lint-targets:
     name: Lint targets
     runs-on: ubuntu-latest

@@ -31,6 +31,7 @@ namespace opendeck::common::io::indicators
             }
 
             off(Type::All);
+
             return true;
         }
 

@@ -49,7 +49,6 @@ namespace
         opendeck::firmware::protocol::midi::MessageType::Invalid,                     // BpmDec
         opendeck::firmware::protocol::midi::MessageType::MmcPlay,                     // MmcPlayStop
     };
-
 }    // namespace
 
 std::optional<Mapper::Result> Mapper::result(size_t index, bool reading)
@@ -216,6 +215,7 @@ std::optional<Mapper::Result> Mapper::build_result(size_t              index,
     {
         bool                    send   = true;
         signaling::MidiIoSignal signal = {};
+
         fill_midi_signal(signal, info);
 
         if (midi_state)
@@ -414,6 +414,7 @@ std::optional<Mapper::Result> Mapper::build_result(size_t              index,
                 if (mutate)
                 {
                     result.system.emplace();
+
                     result.system->system_event = signaling::SystemEvent::PresetChangeDirectReq;
                     result.system->value        = signal.index;
                 }

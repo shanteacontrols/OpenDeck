@@ -90,6 +90,7 @@ namespace opendeck::firmware::io::common
         static constexpr size_t size(size_t group)
         {
             constexpr size_t VALUES[] = { T... };
+
             return VALUES[group];
         }
 

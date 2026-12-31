@@ -37,6 +37,7 @@ namespace opendeck::common::protocols::websockets
         int start_server(Endpoint& endpoint) override
         {
             _resource_detail.user_data = &endpoint;
+
             return http_server_start();
         }
 

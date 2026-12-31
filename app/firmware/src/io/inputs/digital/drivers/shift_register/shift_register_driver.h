@@ -82,6 +82,7 @@ namespace opendeck::firmware::io::inputs::digital::drivers
         size_t encoder_component_from_encoder(size_t index, EncoderComponent component) override
         {
             index *= 2;
+
             return component == EncoderComponent::A ? index : index + 1;
         }
 
@@ -114,7 +115,9 @@ namespace opendeck::firmware::io::inputs::digital::drivers
 
                     gpio_pin_set_dt(&_clock, 0);
                     k_busy_wait(1);
+
                     frame[index] = gpio_pin_get_dt(&_data) > 0;
+
                     gpio_pin_set_dt(&_clock, 1);
                 }
             }

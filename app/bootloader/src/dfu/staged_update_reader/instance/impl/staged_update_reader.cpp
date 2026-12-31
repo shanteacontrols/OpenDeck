@@ -126,6 +126,7 @@ bool StagedUpdateReader::consume(opendeck::common::dfu::writer::DfuWriter& write
     }
 
     LOG_INF("Staged firmware update applied");
+
     return true;
 }
 

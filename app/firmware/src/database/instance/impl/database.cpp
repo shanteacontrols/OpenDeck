@@ -96,17 +96,20 @@ bool database::Admin::init(Handlers& handlers)
         if (restored_from_snapshot)
         {
             LOG_INF("Snapshot restored, loading data");
+
             ret_val = load_stored_preset_state();
         }
         else
         {
             LOG_WRN("Restoring from snapshot failed or snapshot is missing");
+
             ret_val = regenerate_default_storage();
         }
     }
     else
     {
         LOG_INF("Loading data");
+
         ret_val = load_stored_preset_state();
     }
 
@@ -317,6 +320,7 @@ bool database::Admin::select_common()
     }
 
     _active_context = Context::Common;
+
     return true;
 }
 
@@ -432,6 +436,7 @@ std::optional<uint8_t> database::Admin::sys_config_get(sys::Config::Section::Glo
     }
 
     value = read_value;
+
     return result;
 }
 
@@ -457,6 +462,7 @@ std::optional<uint8_t> database::Admin::sys_config_set(sys::Config::Section::Glo
         if (value < supported_presets())
         {
             set_preset(value);
+
             result = sys::Config::Status::Ack;
         }
         else
@@ -471,6 +477,7 @@ std::optional<uint8_t> database::Admin::sys_config_set(sys::Config::Section::Glo
         if ((value <= 1) && (value >= 0))
         {
             set_preset_preserve_state(value);
+
             result = sys::Config::Status::Ack;
         }
     }
@@ -513,6 +520,7 @@ bool database::Admin::read_common_block(Config::Section::Common section, size_t 
     }
 
     value = *read_value;
+
     return true;
 }
 

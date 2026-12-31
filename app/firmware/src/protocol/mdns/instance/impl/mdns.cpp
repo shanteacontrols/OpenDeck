@@ -138,11 +138,14 @@ bool Mdns::deinit()
     {
         zlibs::utils::misc::LockGuard guard(_discovery_mutex);
         _enabled = false;
+
         reset_discovery();
     }
+
     // Both operations can wait for callbacks that take the discovery mutex.
     _alias_work.cancel();
     _hwa.register_packet_callback({});
+
     return true;
 }
 
@@ -213,31 +216,40 @@ void Mdns::publish_network_identity(const opendeck::common::protocols::mdns::Net
 void Mdns::reset_discovery()
 {
     _alias_due.reset();
+
     if (_owns_alias)
     {
         _hwa.set_alias(false);
+
         _owns_alias = false;
+
         // A goodbye refers to the previous address. If the link is already
         // down, clients will have to wait for the short alias TTL to expire.
         _hwa.announce_alias(_local, 0);
     }
+
     _reply_deadline = 0;
     _name[0]        = 0;
+
     _peers.expire(INT64_MAX);
 }
 
 void Mdns::update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity)
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
+
     if (!_enabled)
     {
         return;
     }
+
     Peers::Address local = {};
+
     if (identity.name.empty() || identity.name.size() >= _name.size() || identity.ip_address.empty() ||
         net_addr_pton(NET_AF_INET, _ip_address.data(), local.data()) != 0)
     {
         reset_discovery();
+
         return;
     }
 
@@ -246,15 +258,20 @@ void Mdns::update_discovery(const opendeck::common::protocols::mdns::NetworkIden
     {
         return;
     }
+
     reset_discovery();
+
     _local = local;
+
     std::copy(identity.name.begin(), identity.name.end(), _name.begin());
+
     _name[identity.name.size()] = 0;
 }
 
 size_t Mdns::discover(std::span<Peer> output)
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
+
     if (!_name[0] || output.empty())
     {
         return 0;
@@ -263,27 +280,34 @@ size_t Mdns::discover(std::span<Peer> output)
     // Send a query only on request. For one second after a successful
     // query, return the results so far without sending another query.
     const auto now = k_uptime_get();
+
     if (now >= _reply_deadline)
     {
         if (!_hwa.query())
         {
             return 0;
         }
+
         _reply_deadline = k_uptime_get() + WINDOW_MS;
     }
 
     // Return immediately. Replies to this query appear on the next poll.
     output.front() = Peer{ .hostname = _name, .address = _local, .port = opendeck::common::protocols::websockets::DEFAULT_PORT };
+
     _peers.expire(now);
+
     const auto peers = _peers.entries();
     const auto count = std::min(peers.size(), output.size() - 1);
+
     std::copy_n(peers.begin(), count, output.begin() + 1);
+
     return 1 + count;
 }
 
 void Mdns::handle_packet(std::span<const uint8_t> packet)
 {
     zlibs::utils::misc::LockGuard guard(_discovery_mutex);
+
     if (!_name[0])
     {
         return;
@@ -294,6 +318,7 @@ void Mdns::handle_packet(std::span<const uint8_t> packet)
     // Zephyr forwards mDNS questions and answers even when discovery is idle.
     // Only accept peer replies within one second of our last successful query.
     const auto now = k_uptime_get();
+
     if (now < _reply_deadline)
     {
         _peers.receive(packet, _name.data(), _local, now);
@@ -310,10 +335,13 @@ void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
         if (alias::has_other_owner(packet, _local))
         {
             _hwa.set_alias(false);
+
             _owns_alias  = false;
             _probes_sent = 0;
+
             schedule_alias_work(PROBE_RETRY_MS);
         }
+
         return;
     }
 
@@ -323,8 +351,10 @@ void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
         if (alias::is_lookup(packet) && std::string_view(_name.data()) != alias::HOSTNAME)
         {
             _probes_sent = 0;
+
             schedule_alias_work(sys_rand32_get() % (PROBE_INTERVAL_MS + 1));
         }
+
         return;
     }
 
@@ -338,6 +368,7 @@ void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
         // Give the other board a second to finish. If it disappears before
         // announcing the name, start again with a full set of probes.
         _probes_sent = 0;
+
         schedule_alias_work(PROBE_RETRY_MS);
     }
 }
@@ -345,6 +376,7 @@ void Mdns::handle_alias_packet(std::span<const uint8_t> packet)
 void Mdns::schedule_alias_work(uint32_t delay_ms)
 {
     _alias_due = k_uptime_get() + delay_ms;
+
     if (!_alias_work.reschedule(delay_ms))
     {
         _alias_due.reset();
@@ -363,6 +395,7 @@ void Mdns::run_alias_work()
     }
 
     _alias_due.reset();
+
     if (_owns_alias)
     {
         // Repeat the announcement once in case the first multicast was lost.
@@ -376,9 +409,11 @@ void Mdns::run_alias_work()
         if (_hwa.set_alias(true))
         {
             _owns_alias = true;
+
             _hwa.announce_alias(_local, CONFIG_MDNS_RESPONDER_ALIAS_TTL);
             schedule_alias_work(ANNOUNCEMENT_INTERVAL_MS);
         }
+
         return;
     }
 
@@ -407,6 +442,7 @@ std::optional<uint8_t> Mdns::sys_config_get(sys::Config::Section::Global section
     }
 
     value = _custom_hostname[index];
+
     return sys::Config::Status::Ack;
 }
 

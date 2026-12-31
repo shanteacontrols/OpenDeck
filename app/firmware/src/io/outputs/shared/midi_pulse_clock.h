@@ -53,6 +53,7 @@ namespace opendeck::firmware::io::outputs
             _phase.fill(true);
 
             Changes changes;
+
             changes.fill(true);
 
             return changes;

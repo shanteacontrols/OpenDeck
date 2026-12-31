@@ -70,10 +70,7 @@ std::optional<Frame> Upload::frame_info(const std::span<const uint8_t> data)
     break;
 
     default:
-    {
         return std::nullopt;
-    }
-    break;
     }
 
     return frame;

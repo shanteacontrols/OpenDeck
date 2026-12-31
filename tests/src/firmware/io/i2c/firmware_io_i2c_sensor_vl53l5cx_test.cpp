@@ -24,6 +24,7 @@ namespace
     {
         hwa.register_read_mode  = true;
         hwa.register_write_mode = true;
+
         hwa.set_u8(VL53L5CX_REGISTER_DEVICE_ID, VL53L5CX_EXPECTED_DEVICE_ID);
         hwa.set_u8(VL53L5CX_REGISTER_REVISION_ID, VL53L5CX_EXPECTED_REVISION_ID);
     }
@@ -85,7 +86,9 @@ TEST_F(Vl53l5cxSensorTest, RejectsInvalidAddressIndex)
 TEST_F(Vl53l5cxSensorTest, RejectsUnexpectedDeviceId)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[0] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_vl53l5cx_registers(_hwa);
     _hwa.set_u8(VL53L5CX_REGISTER_DEVICE_ID, 0x00);
 
@@ -97,7 +100,9 @@ TEST_F(Vl53l5cxSensorTest, RejectsUnexpectedDeviceId)
 TEST_F(Vl53l5cxSensorTest, RejectsUnexpectedRevisionId)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[0] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_vl53l5cx_registers(_hwa);
     _hwa.set_u8(VL53L5CX_REGISTER_REVISION_ID, 0x00);
 
@@ -109,8 +114,8 @@ TEST_F(Vl53l5cxSensorTest, RejectsUnexpectedRevisionId)
 TEST_F(Vl53l5cxSensorTest, RejectsWhenPageSelectFails)
 {
     _hwa.write_succeeds = false;
-    configure_valid_vl53l5cx_registers(_hwa);
 
+    configure_valid_vl53l5cx_registers(_hwa);
     EXPECT_FALSE(_sensor.init(0));
     EXPECT_FALSE(_sensor.update());
     EXPECT_EQ(_hwa.write_addresses.size(), 1U);
@@ -119,8 +124,11 @@ TEST_F(Vl53l5cxSensorTest, RejectsWhenPageSelectFails)
 TEST_F(Vl53l5cxSensorTest, RejectsWhenIdentityReadFails)
 {
     _hwa.set_available_addresses({ I2C_ADDRESSES[0] });
+
     _hwa.require_available_address_for_transfers = true;
+
     configure_valid_vl53l5cx_registers(_hwa);
+
     _hwa.write_read_succeeds = false;
 
     EXPECT_FALSE(_sensor.init(0));
@@ -139,19 +147,16 @@ TEST_F(Vl53l5cxSensorTest, KeepsSensorPollingIntervalIndependentOfOutputRate)
     uint16_t value = 0;
 
     EXPECT_EQ(_sensor.update_interval_ms(), 10);
-
     ASSERT_EQ(set_config(Setting::OutputRate, static_cast<uint16_t>(OutputRate::Low)),
               sys::Config::Status::Ack);
     ASSERT_EQ(get_config(Setting::OutputRate, value), sys::Config::Status::Ack);
     EXPECT_EQ(value, static_cast<uint16_t>(OutputRate::Low));
     EXPECT_EQ(_sensor.update_interval_ms(), 10);
-
     ASSERT_EQ(set_config(Setting::OutputRate, static_cast<uint16_t>(OutputRate::Normal)),
               sys::Config::Status::Ack);
     ASSERT_EQ(get_config(Setting::OutputRate, value), sys::Config::Status::Ack);
     EXPECT_EQ(value, static_cast<uint16_t>(OutputRate::Normal));
     EXPECT_EQ(_sensor.update_interval_ms(), 10);
-
     ASSERT_EQ(set_config(Setting::OutputRate, static_cast<uint16_t>(OutputRate::High)),
               sys::Config::Status::Ack);
     ASSERT_EQ(get_config(Setting::OutputRate, value), sys::Config::Status::Ack);

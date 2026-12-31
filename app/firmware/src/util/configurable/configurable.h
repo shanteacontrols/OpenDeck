@@ -21,6 +21,7 @@ namespace opendeck::firmware::util
         static Configurable& instance()
         {
             static Configurable instance;
+
             return instance;
         }
 

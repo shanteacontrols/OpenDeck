@@ -12,6 +12,7 @@ namespace opendeck::firmware::global
 {
     /** @brief Number of MIDI channels tracked by the global program store. */
     constexpr inline uint8_t MIDI_PROGRAM_CHANNEL_COUNT = 16;
+
     /** @brief Highest valid MIDI program number. */
     constexpr inline uint8_t MIDI_PROGRAM_MAX_VALUE = 127;
 
@@ -29,6 +30,7 @@ namespace opendeck::firmware::global
         static MidiProgram& instance()
         {
             static MidiProgram program;
+
             return program;
         }
 
@@ -54,6 +56,7 @@ namespace opendeck::firmware::global
             if (new_program != _program[channel])
             {
                 _program[channel] = new_program;
+
                 return true;
             }
 
@@ -82,6 +85,7 @@ namespace opendeck::firmware::global
             if (new_program != _program[channel])
             {
                 _program[channel] = new_program;
+
                 return true;
             }
 
@@ -128,6 +132,7 @@ namespace opendeck::firmware::global
             }
 
             _program[channel] = program;
+
             return true;
         }
 

@@ -91,6 +91,7 @@ namespace opendeck::firmware::protocol::mdns
         bool set_hostname(std::string_view hostname) override
         {
             this->hostname = std::string(hostname);
+
             return hostname_result;
         }
 
@@ -125,6 +126,7 @@ namespace opendeck::firmware::protocol::mdns
 
             std::fill(buffer.begin(), buffer.end(), '\0');
             std::copy(instance.begin(), instance.end(), buffer.begin());
+
             service_port = port;
 
             return service_result;
@@ -158,7 +160,9 @@ namespace opendeck::firmware::protocol::mdns
             {
                 return false;
             }
+
             ++queries;
+
             return query_result;
         }
 
@@ -175,8 +179,11 @@ namespace opendeck::firmware::protocol::mdns
             {
                 return false;
             }
+
             proposed_address = local;
+
             ++probes;
+
             return probe_result;
         }
 
@@ -184,6 +191,7 @@ namespace opendeck::firmware::protocol::mdns
         bool set_alias(bool enabled) override
         {
             alias_enabled = enabled && alias_result;
+
             return !enabled || alias_result;
         }
 
@@ -191,6 +199,7 @@ namespace opendeck::firmware::protocol::mdns
         void announce_alias(Peers::Address local, uint32_t ttl) override
         {
             announced_address = local;
+
             if (ttl)
             {
                 ++announcements;

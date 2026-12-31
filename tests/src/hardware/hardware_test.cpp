@@ -4,7 +4,6 @@
  */
 
 #ifdef PROJECT_TARGET_HARDWARE_TESTS_SUPPORTED
-
 #include "tests/shared/common.h"
 #include "tests/shared/helpers/database.h"
 #include "tests/shared/helpers/misc.h"
@@ -43,6 +42,7 @@ namespace
         static void SetUpTestSuite()
         {
             LOG_INF("Device not flashed. Starting flashing procedure.");
+
             flashed = flash();
         }
 
@@ -53,12 +53,10 @@ namespace
         void SetUp()
         {
             ASSERT_TRUE(flashed);
-
             LOG_INF("Setting up test");
 
             // dummy db - used only to retrieve correct amount of supported presets
             ASSERT_TRUE(_database._instance.init(_handlers));
-
             factory_reset();
         }
 
@@ -105,6 +103,7 @@ namespace
         static bool handshake()
         {
             LOG_INF("Ensuring the device is available for handshake request...");
+
             auto start_time = tests::millis();
 
             while (!tests::MIDIHelper::device_present(true))
@@ -174,9 +173,13 @@ namespace
             for (size_t i = 0; i < allowed_repeats; i++)
             {
                 LOG_INF("Attempting to reboot the device, attempt %u", static_cast<unsigned>(i + 1));
+
                 auto ret = _helper.send_raw_sysex_to_device(cmd, false);
+
                 ASSERT_TRUE(ret.empty());
+
                 auto start_time = tests::millis();
+
                 LOG_INF("Request sent. Waiting for the device to disconnect.");
 
                 while (tests::MIDIHelper::device_present(true))
@@ -191,6 +194,7 @@ namespace
                 if (!tests::MIDIHelper::device_present(true))
                 {
                     disconnected = true;
+
                     break;
                 }
             }
@@ -241,6 +245,7 @@ namespace
                 for (size_t i = 0; i < allowed_repeats; i++)
                 {
                     LOG_INF("Flashing the device, attempt %u", static_cast<unsigned>(i + 1));
+
                     result = tests::wsystem(flash_cmd + flash_target);
 
                     if (result)
@@ -283,8 +288,8 @@ namespace
 TEST_F(HWTest, DatabaseInitialValues)
 {
     constexpr size_t PARAM_SKIP = 2;
-    LOG_INF("Checking global SYSTEM_SETTINGS");
 
+    LOG_INF("Checking global SYSTEM_SETTINGS");
     ASSERT_EQ(0,
               _helper.database_read_from_system_via_sysex(sys::Config::Section::Global::SystemSettings,
                                                           sys::Config::SystemSetting::ActivePreset));
@@ -297,7 +302,6 @@ TEST_F(HWTest, DatabaseInitialValues)
     ASSERT_EQ(0,
               _helper.database_read_from_system_via_sysex(sys::Config::Section::Global::SystemSettings,
                                                           sys::Config::SystemSetting::EnablePresetChangeWithProgramChangeIn));
-
     LOG_INF("Checking global MIDI settings and preset-scoped data for the active preset");
 
     // global block
@@ -330,8 +334,10 @@ TEST_F(HWTest, DatabaseInitialValues)
         case static_cast<size_t>(protocol::midi::Setting::RunningStatus):
         case static_cast<size_t>(protocol::midi::Setting::UsbThruUsb):
         case static_cast<size_t>(protocol::midi::Setting::UseGlobalChannel):
+        {
             ASSERT_EQ(0, _helper.database_read_from_system_via_sysex(sys::Config::Section::Global::MidiSettings, i));
-            break;
+        }
+        break;
 
         case static_cast<size_t>(protocol::midi::Setting::GlobalChannel):
         {
@@ -527,11 +533,12 @@ TEST_F(HWTest, BackupAndRestore)
     }
 
     LOG_INF("Sending backup request");
+
     std::vector<std::vector<uint8_t>> responses = {};
+
     ASSERT_TRUE(tests::MIDIHelper::capture_sysex_responses(backup_req,
                                                            responses,
                                                            backup_capture_timeout_ms));
-
     LOG_INF("Verifying backup");
 
     size_t restore_start_marker_index = responses.size();
@@ -554,6 +561,7 @@ TEST_F(HWTest, BackupAndRestore)
             if (responses[i] == restore_end_indicator)
             {
                 restore_end_marker_index = i;
+
                 break;
             }
         }
@@ -573,15 +581,12 @@ TEST_F(HWTest, BackupAndRestore)
                     responses.end());
 
     LOG_INF("Received backup valid");
-
     factory_reset();
-
     LOG_INF("Verifying that the default values are active again");
 
     for (int preset = 0; preset < _database._instance.supported_presets(); preset++)
     {
         LOG_INF("Checking values in preset %d", preset);
-
         ASSERT_TRUE(_helper.database_write_to_system_via_sysex(sys::Config::Section::Global::SystemSettings, sys::Config::SystemSetting::ActivePreset, preset));
         ASSERT_EQ(preset, _helper.database_read_from_system_via_sysex(sys::Config::Section::Global::SystemSettings, sys::Config::SystemSetting::ActivePreset));
         ASSERT_EQ(analog_component_index,
@@ -605,6 +610,7 @@ TEST_F(HWTest, BackupAndRestore)
     for (const auto& msg : responses)
     {
         auto ret = _helper.send_raw_sysex_to_device(msg);
+
         ASSERT_FALSE(ret.empty());
     }
 
@@ -622,7 +628,6 @@ TEST_F(HWTest, BackupAndRestore)
     {
         ASSERT_TRUE(_helper.database_write_to_system_via_sysex(sys::Config::Section::Global::SystemSettings, sys::Config::SystemSetting::ActivePreset, preset));
         ASSERT_EQ(preset, _helper.database_read_from_system_via_sysex(sys::Config::Section::Global::SystemSettings, sys::Config::SystemSetting::ActivePreset));
-
         ASSERT_EQ(15 + preset,
                   _helper.database_read_from_system_via_sysex(sys::Config::Section::Analog::MidiId,
                                                               analog_component_index));
@@ -646,12 +651,14 @@ TEST_F(HWTest, USBMIDIData)
     auto change_preset = [&]()
     {
         LOG_INF("Switching preset");
+
         const size_t preset      = 0;
         auto         preset0_req = _helper.generate_sysex_set_req(sys::Config::Section::Global::SystemSettings, sys::Config::SystemSetting::ActivePreset, preset);
         response                 = tests::MIDIHelper::capture_midi_voice_messages_dump_after_request(preset0_req, sys::USB_CHANGE_FORCED_REFRESH_DELAY * 2);
     };
 
     change_preset();
+
     std::stringstream response_stream(response);
     std::string       line;
     size_t            received_messages = 0;
@@ -667,5 +674,4 @@ TEST_F(HWTest, USBMIDIData)
     LOG_INF("Received %u USB messages after preset change", static_cast<unsigned>(received_messages));
     ASSERT_EQ(io::inputs::digital::basic::Collection::size(io::inputs::digital::basic::GroupDigitalInputs), received_messages);
 }
-
 #endif

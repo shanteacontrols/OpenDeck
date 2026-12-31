@@ -60,6 +60,7 @@ namespace opendeck::firmware::protocol::midi
         bool init() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 
@@ -71,6 +72,7 @@ namespace opendeck::firmware::protocol::midi
         bool deinit() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 
@@ -139,6 +141,7 @@ namespace opendeck::firmware::protocol::midi
         bool init() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 
@@ -150,6 +153,7 @@ namespace opendeck::firmware::protocol::midi
         bool deinit() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 
@@ -242,6 +246,7 @@ namespace opendeck::firmware::protocol::midi
         bool init() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 
@@ -253,6 +258,7 @@ namespace opendeck::firmware::protocol::midi
         bool deinit() override
         {
             k_poll_signal_reset(&_data_available_signal);
+
             return true;
         }
 

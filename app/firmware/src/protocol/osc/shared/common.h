@@ -48,5 +48,4 @@ namespace opendeck::firmware::protocol::osc
 
     /** @brief Default UDP listen port for inbound OSC packets. */
     constexpr inline uint16_t DEFAULT_LISTEN_PORT = 9001;
-
 }    // namespace opendeck::firmware::protocol::osc

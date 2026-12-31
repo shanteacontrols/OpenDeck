@@ -112,6 +112,7 @@ namespace opendeck::firmware::io::inputs::digital::drivers
 #if DT_NODE_HAS_PROP(DT_NODELABEL(opendeck_switches), column_gpios)
         std::array<gpio_dt_spec, DT_PROP_LEN(DT_NODELABEL(opendeck_switches), column_gpios)> _columns = { {
 #define OPENDECK_SWITCH_MATRIX_SR_COLUMN_GPIO_ENTRY(index, _) GPIO_DT_SPEC_GET_BY_IDX(DT_NODELABEL(opendeck_switches), column_gpios, index)
+
             LISTIFY(DT_PROP_LEN(DT_NODELABEL(opendeck_switches), column_gpios), OPENDECK_SWITCH_MATRIX_SR_COLUMN_GPIO_ENTRY, (, ), _)
 #undef OPENDECK_SWITCH_MATRIX_SR_COLUMN_GPIO_ENTRY
         } };
@@ -182,7 +183,6 @@ namespace opendeck::firmware::io::inputs::digital::drivers
             for (size_t column = 0; column < COLUMN_COUNT; column++)
             {
                 select_column(column);
-
                 gpio_pin_set_dt(&_clock, GPIO_INACTIVE);
                 gpio_pin_set_dt(&_latch, GPIO_INACTIVE);
                 k_busy_wait(SHIFT_DELAY_US);
@@ -194,7 +194,9 @@ namespace opendeck::firmware::io::inputs::digital::drivers
 
                     gpio_pin_set_dt(&_clock, GPIO_INACTIVE);
                     k_busy_wait(SHIFT_DELAY_US);
+
                     frame[index] = gpio_pin_get_dt(&_data) > 0;
+
                     gpio_pin_set_dt(&_clock, GPIO_ACTIVE);
                 }
             }

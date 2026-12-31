@@ -48,6 +48,7 @@ namespace
                 [this](const signaling::OscSensorSignal& signal)
                 {
                     const zlibs::utils::misc::LockGuard lock(_mutex);
+
                     _signals.push_back(signal);
                 });
         }
@@ -55,18 +56,21 @@ namespace
         void clear()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             _signals.clear();
         }
 
         std::vector<signaling::OscSensorSignal> snapshot() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals;
         }
 
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return _signals.size();
         }
 
@@ -81,9 +85,11 @@ namespace
         void SetUp() override
         {
             _hwa.set_available_addresses({ I2C_ADDRESSES[0] });
+
             _hwa.require_available_address_for_transfers = true;
             _hwa.register_write_mode                     = true;
             _hwa.register_read_mode                      = true;
+
             _hwa.set_device_id_register(APDS9960_REGISTER_ID, sensor_apds9960::APDS9960_DEVICE_IDS[0]);
 
             ASSERT_TRUE(_database_admin.init(_handlers));
@@ -97,9 +103,7 @@ namespace
             ASSERT_TRUE(_database_admin.update(database::Config::Section::I2c::Apds9960,
                                                sensor_apds9960::Setting::EnableRgb,
                                                1));
-
             set_sensor_values(1, 62, 32, 25, 19);
-
             ASSERT_TRUE(_sensor.init(0));
             publish_network_identity();
             drain();
@@ -238,7 +242,6 @@ TEST_F(Apds9960MapperTest, MapsEightBitRawValues)
     ASSERT_NE(zero_payload, nullptr);
     ASSERT_NE(mid_payload, nullptr);
     ASSERT_NE(max_payload, nullptr);
-
     EXPECT_EQ(zero.osc.direction, signaling::SignalDirection::Out);
     EXPECT_EQ(zero_payload->value, 0);
     EXPECT_EQ(mid_payload->value, 127);
@@ -257,7 +260,6 @@ TEST_F(Apds9960MapperTest, NormalizesRgbcRawValues)
 
     ASSERT_NE(ambient_payload, nullptr);
     ASSERT_NE(rgb_payload, nullptr);
-
     EXPECT_EQ(ambient.osc.direction, signaling::SignalDirection::Out);
     EXPECT_EQ(rgb.osc.direction, signaling::SignalDirection::Out);
     EXPECT_FLOAT_EQ(ambient_payload->value, normalized_rgbc(mid_value));
@@ -272,7 +274,6 @@ TEST_F(Apds9960MapperTest, NormalizesRgbRelativeToClearChannel)
     const auto* rgb_payload = payload_as<signaling::OscSensorApds9960RgbSignal>(rgb.osc);
 
     ASSERT_NE(rgb_payload, nullptr);
-
     EXPECT_FLOAT_EQ(rgb_payload->red, normalized_rgb_channel(150U, 600U));
     EXPECT_FLOAT_EQ(rgb_payload->green, normalized_rgb_channel(300U, 600U));
     EXPECT_FLOAT_EQ(rgb_payload->blue, normalized_rgb_channel(450U, 600U));
@@ -284,7 +285,6 @@ TEST_F(Apds9960MapperTest, ClampsRgbChannelsAboveClearChannel)
     const auto* rgb_payload = payload_as<signaling::OscSensorApds9960RgbSignal>(rgb.osc);
 
     ASSERT_NE(rgb_payload, nullptr);
-
     EXPECT_FLOAT_EQ(rgb_payload->red, 1.0F);
     EXPECT_FLOAT_EQ(rgb_payload->green, normalized_rgb_channel(60U, 100U));
     EXPECT_FLOAT_EQ(rgb_payload->blue, normalized_rgb_channel(30U, 100U));
@@ -318,7 +318,6 @@ TEST_F(Apds9960MapperTest, AppliesProximityValues)
     ASSERT_NE(below_payload, nullptr);
     ASSERT_NE(mid_payload, nullptr);
     ASSERT_NE(above_payload, nullptr);
-
     EXPECT_EQ(below_payload->value, 0);
     EXPECT_EQ(mid_payload->value, ((((lower + upper) / 2U) - lower) * APDS9960_PROXIMITY_RAW_MAX) / (upper - lower));
     EXPECT_EQ(above_payload->value, APDS9960_PROXIMITY_RAW_MAX);
@@ -355,9 +354,11 @@ TEST(Apds9960SensorStandaloneTest, AcceptsKnownApds9960DeviceIds)
         HwaTest                     hwa;
 
         hwa.set_available_addresses({ I2C_ADDRESSES[0] });
+
         hwa.require_available_address_for_transfers = true;
         hwa.register_write_mode                     = true;
         hwa.register_read_mode                      = true;
+
         hwa.set_device_id_register(APDS9960_REGISTER_ID, device_id);
 
         ASSERT_TRUE(database_admin.init(handlers));
@@ -408,7 +409,6 @@ TEST_F(Apds9960SensorTest, ConfiguresProximityPulseGainAndLedDrive)
 TEST_F(Apds9960SensorTest, ConfiguresSelectedProximityGain)
 {
     set_apds_output(sensor_apds9960::Setting::ProximityGain, 3);
-
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_CONTROL],
               apds9960_control_value(3, APDS9960_DEFAULT_ALS_GAIN));
 }
@@ -416,7 +416,6 @@ TEST_F(Apds9960SensorTest, ConfiguresSelectedProximityGain)
 TEST_F(Apds9960SensorTest, ConfiguresSelectedAlsGain)
 {
     set_apds_output(sensor_apds9960::Setting::AlsGain, 3);
-
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_CONTROL],
               apds9960_control_value(APDS9960_DEFAULT_PROXIMITY_GAIN, 3));
 }
@@ -432,9 +431,7 @@ TEST_F(Apds9960SensorTest, EnablesGestureMode)
 {
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_ENABLE] & APDS9960_ENABLE_GEN, 0U);
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_GCONF4] & APDS9960_GCONF4_GMODE, 0U);
-
     set_apds_output(sensor_apds9960::Setting::ProximityGestureMode, static_cast<uint32_t>(ProximityGestureMode::Gesture));
-
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_ENABLE] & APDS9960_ENABLE_GESTURE, APDS9960_ENABLE_GESTURE);
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_GCONF4] & APDS9960_GCONF4_GMODE, 0U);
     EXPECT_EQ(_hwa.registers[APDS9960_REGISTER_PPULSE], APDS9960_DEFAULT_PPULSE);
@@ -443,7 +440,6 @@ TEST_F(Apds9960SensorTest, EnablesGestureMode)
 TEST_F(Apds9960SensorTest, GestureModeDisablesProximityButLeavesAlsAndRgb)
 {
     set_apds_output(sensor_apds9960::Setting::ProximityGestureMode, static_cast<uint32_t>(ProximityGestureMode::Gesture));
-
     update_after(SAMPLE_DELAY_MS);
 
     auto signals = _collector.snapshot();
@@ -463,7 +459,6 @@ TEST_F(Apds9960SensorTest, GestureModeDoesNotReadProximity)
     _hwa.set_u8(APDS9960_REGISTER_STATUS, APDS9960_STATUS_AVALID);
 
     update_after(SAMPLE_DELAY_MS);
-
     EXPECT_EQ(count_signal<signaling::OscSensorApds9960ProximitySignal>(_collector.snapshot()), 0U);
 }
 
@@ -483,7 +478,6 @@ TEST_F(Apds9960SensorTest, DoesNotPublishStaleContinuousRegistersBeforeStatusIsV
 TEST_F(Apds9960SensorTest, FiltersContinuousOutputsIndependently)
 {
     set_apds_output(sensor_apds9960::Setting::EnableRgb, 0);
-
     update_after(SAMPLE_DELAY_MS);
     _collector.clear();
 
@@ -491,8 +485,11 @@ TEST_F(Apds9960SensorTest, FiltersContinuousOutputsIndependently)
     update_after(0);
 
     auto signals = _collector.snapshot();
+
     ASSERT_EQ(count_signal<signaling::OscSensorApds9960ProximitySignal>(signals), 1U);
+
     const auto* proximity = payload_as<signaling::OscSensorApds9960ProximitySignal>(signals[0]);
+
     ASSERT_NE(proximity, nullptr);
     EXPECT_EQ(proximity->value, 4);
     _collector.clear();
@@ -509,7 +506,9 @@ TEST_F(Apds9960SensorTest, FiltersContinuousOutputsIndependently)
                                              });
 
     ASSERT_NE(ambient_signal, signals.end());
+
     const auto* ambient_light = payload_as<signaling::OscSensorApds9960AmbientLightSignal>(*ambient_signal);
+
     ASSERT_NE(ambient_light, nullptr);
     EXPECT_FLOAT_EQ(ambient_light->value, normalized_rgbc(ema_value(62, 90, AMBIENT_LIGHT_SMOOTHING_PERCENTAGE)));
 }
@@ -517,7 +516,6 @@ TEST_F(Apds9960SensorTest, FiltersContinuousOutputsIndependently)
 TEST_F(Apds9960SensorTest, SmoothsAmbientLightOutputWithEma)
 {
     set_apds_output(sensor_apds9960::Setting::EnableRgb, 0);
-
     update_after(SAMPLE_DELAY_MS);
     _collector.clear();
 
@@ -527,7 +525,9 @@ TEST_F(Apds9960SensorTest, SmoothsAmbientLightOutputWithEma)
     auto signals = _collector.snapshot();
 
     ASSERT_EQ(signals.size(), 1U);
+
     const auto* ambient_light = payload_as<signaling::OscSensorApds9960AmbientLightSignal>(signals[0]);
+
     ASSERT_NE(ambient_light, nullptr);
     EXPECT_FLOAT_EQ(ambient_light->value, normalized_rgbc(ema_value(62, 90, AMBIENT_LIGHT_SMOOTHING_PERCENTAGE)));
     _collector.clear();
@@ -537,7 +537,9 @@ TEST_F(Apds9960SensorTest, SmoothsAmbientLightOutputWithEma)
     signals = _collector.snapshot();
 
     ASSERT_EQ(signals.size(), 1U);
+
     ambient_light = payload_as<signaling::OscSensorApds9960AmbientLightSignal>(signals[0]);
+
     ASSERT_NE(ambient_light, nullptr);
     EXPECT_FLOAT_EQ(ambient_light->value,
                     normalized_rgbc(ema_value(ema_value(62, 90, AMBIENT_LIGHT_SMOOTHING_PERCENTAGE),
@@ -549,7 +551,6 @@ TEST_F(Apds9960SensorTest, FiltersProximityNoiseWithoutTimeThrottle)
 {
     set_apds_output(sensor_apds9960::Setting::EnableAmbientLight, 0);
     set_apds_output(sensor_apds9960::Setting::EnableRgb, 0);
-
     update_after(SAMPLE_DELAY_MS);
     _collector.clear();
 
@@ -570,7 +571,9 @@ TEST_F(Apds9960SensorTest, FiltersProximityNoiseWithoutTimeThrottle)
     signals = _collector.snapshot();
 
     ASSERT_EQ(signals.size(), 1U);
+
     const auto* proximity = payload_as<signaling::OscSensorApds9960ProximitySignal>(signals[0]);
+
     ASSERT_NE(proximity, nullptr);
     EXPECT_GT(proximity->value, 0);
     EXPECT_LT(proximity->value, 24);
@@ -582,7 +585,9 @@ TEST_F(Apds9960SensorTest, FiltersProximityNoiseWithoutTimeThrottle)
     signals = _collector.snapshot();
 
     ASSERT_EQ(signals.size(), 1U);
+
     proximity = payload_as<signaling::OscSensorApds9960ProximitySignal>(signals[0]);
+
     ASSERT_NE(proximity, nullptr);
     EXPECT_GT(proximity->value, 0);
     EXPECT_LT(proximity->value, 34);
@@ -592,7 +597,6 @@ TEST_F(Apds9960SensorTest, ConfirmsNearbyProximitySamplesWithoutExactRepeat)
 {
     set_apds_output(sensor_apds9960::Setting::EnableAmbientLight, 0);
     set_apds_output(sensor_apds9960::Setting::EnableRgb, 0);
-
     update_after(SAMPLE_DELAY_MS);
     _collector.clear();
 
@@ -602,7 +606,9 @@ TEST_F(Apds9960SensorTest, ConfirmsNearbyProximitySamplesWithoutExactRepeat)
     auto signals = _collector.snapshot();
 
     ASSERT_EQ(signals.size(), 1U);
+
     const auto* proximity = payload_as<signaling::OscSensorApds9960ProximitySignal>(signals[0]);
+
     ASSERT_NE(proximity, nullptr);
     EXPECT_EQ(proximity->value, 4);
     _collector.clear();
@@ -613,7 +619,9 @@ TEST_F(Apds9960SensorTest, ConfirmsNearbyProximitySamplesWithoutExactRepeat)
     signals = _collector.snapshot();
 
     ASSERT_EQ(signals.size(), 1U);
+
     proximity = payload_as<signaling::OscSensorApds9960ProximitySignal>(signals[0]);
+
     ASSERT_NE(proximity, nullptr);
     EXPECT_EQ(proximity->value, 7);
 }
@@ -628,8 +636,11 @@ TEST_F(Apds9960SensorTest, SmoothsRgbOutputWithEma)
     update_after(0);
 
     auto signals = _collector.snapshot();
+
     ASSERT_EQ(signals.size(), 1U);
+
     const auto* rgb = payload_as<signaling::OscSensorApds9960RgbSignal>(signals[0]);
+
     ASSERT_NE(rgb, nullptr);
 
     constexpr uint16_t filtered_clear = ema_value(62, 620, RGB_SMOOTHING_PERCENTAGE);
@@ -645,8 +656,11 @@ TEST_F(Apds9960SensorTest, SmoothsRgbOutputWithEma)
     update_after(0);
 
     signals = _collector.snapshot();
+
     ASSERT_EQ(signals.size(), 1U);
+
     rgb = payload_as<signaling::OscSensorApds9960RgbSignal>(signals[0]);
+
     ASSERT_NE(rgb, nullptr);
 
     constexpr uint16_t next_filtered_clear = ema_value(filtered_clear, 620, RGB_SMOOTHING_PERCENTAGE);
@@ -680,7 +694,6 @@ TEST_F(Apds9960SensorTest, ReadsAmbientLightAndRgbRegistersInSingleBlock)
 TEST_F(Apds9960SensorTest, ProximityOutputCanBeDisabled)
 {
     set_apds_output(sensor_apds9960::Setting::ProximityGestureMode, 0);
-
     update_after(SAMPLE_DELAY_MS);
 
     const auto signals = _collector.snapshot();
@@ -693,7 +706,6 @@ TEST_F(Apds9960SensorTest, ProximityOutputCanBeDisabled)
 TEST_F(Apds9960SensorTest, AmbientLightOutputCanBeDisabled)
 {
     set_apds_output(sensor_apds9960::Setting::EnableAmbientLight, 0);
-
     update_after(SAMPLE_DELAY_MS);
 
     const auto signals = _collector.snapshot();
@@ -706,7 +718,6 @@ TEST_F(Apds9960SensorTest, AmbientLightOutputCanBeDisabled)
 TEST_F(Apds9960SensorTest, RgbOutputCanBeDisabled)
 {
     set_apds_output(sensor_apds9960::Setting::EnableRgb, 0);
-
     update_after(SAMPLE_DELAY_MS);
 
     const auto signals = _collector.snapshot();
@@ -738,6 +749,7 @@ TEST_F(Apds9960SensorTest, PublishesGestureFromFifoEdgePair)
                           });
 
     update_after(SAMPLE_DELAY_MS);
+
     const auto signals        = _collector.snapshot();
     const auto gesture_signal = std::find_if(signals.begin(),
                                              signals.end(),
@@ -747,7 +759,9 @@ TEST_F(Apds9960SensorTest, PublishesGestureFromFifoEdgePair)
                                              });
 
     ASSERT_NE(gesture_signal, signals.end());
+
     const auto* gesture = payload_as<signaling::OscSensorApds9960GestureSignal>(*gesture_signal);
+
     ASSERT_NE(gesture, nullptr);
     EXPECT_EQ(gesture->gesture, signaling::OscSensorApds9960Gesture::Up);
 }
@@ -769,6 +783,7 @@ TEST_F(Apds9960SensorTest, AppliesGestureOutputInversion)
                           });
 
     update_after(SAMPLE_DELAY_MS);
+
     auto signals = _collector.snapshot();
 
     ASSERT_EQ(count_signal<signaling::OscSensorApds9960GestureSignal>(signals), 1U);
@@ -777,7 +792,6 @@ TEST_F(Apds9960SensorTest, AppliesGestureOutputInversion)
 
     ASSERT_NE(gesture, nullptr);
     EXPECT_EQ(gesture->gesture, signaling::OscSensorApds9960Gesture::Down);
-
     set_apds_output(sensor_apds9960::Setting::InvertGestureY, 0);
     set_apds_output(sensor_apds9960::Setting::InvertGestureX, 1);
     k_msleep(800);
@@ -792,9 +806,11 @@ TEST_F(Apds9960SensorTest, AppliesGestureOutputInversion)
                           });
 
     update_after(SAMPLE_DELAY_MS);
+
     signals = _collector.snapshot();
 
     ASSERT_EQ(count_signal<signaling::OscSensorApds9960GestureSignal>(signals), 1U);
+
     gesture = payload_as<signaling::OscSensorApds9960GestureSignal>(signals[0]);
 
     ASSERT_NE(gesture, nullptr);
@@ -832,7 +848,6 @@ TEST_F(Apds9960SensorTest, RateLimitsGestureOutput)
     set_up_gesture();
     update_after(SAMPLE_DELAY_MS);
     EXPECT_EQ(count_signal<signaling::OscSensorApds9960GestureSignal>(_collector.snapshot()), 0U);
-
     set_up_gesture();
     update_after(800);
     EXPECT_EQ(count_signal<signaling::OscSensorApds9960GestureSignal>(_collector.snapshot()), 1U);
@@ -841,7 +856,6 @@ TEST_F(Apds9960SensorTest, RateLimitsGestureOutput)
 TEST_F(Apds9960SensorTest, DoesNotRepublishStableContinuousOutputs)
 {
     set_apds_output(sensor_apds9960::Setting::EnableRgb, 0);
-
     update_after(SAMPLE_DELAY_MS);
     _collector.clear();
 
@@ -877,12 +891,11 @@ TEST_F(Apds9960SensorTest, RecoversAfterSensorDisconnectsAndReconnects)
     update_after(0);
     update_after(0);
     update_after(0);
-
     EXPECT_TRUE(_collector.snapshot().empty());
 
     _hwa.connected = true;
-    set_sensor_values(24, 90, 483, 352, 338);
 
+    set_sensor_values(24, 90, 483, 352, 338);
     ASSERT_TRUE(_sensor.init(0));
     update_after(SAMPLE_DELAY_MS);
 

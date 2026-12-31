@@ -123,6 +123,7 @@ bool Indicators::init()
 
     _hwa.off(opendeck::common::io::indicators::Type::All);
     apply_network_up_state();
+
     return true;
 }
 
@@ -154,6 +155,7 @@ void Indicators::on_traffic(const signaling::TrafficSignal& signal)
 void Indicators::on_network_identity(const signaling::NetworkIdentitySignal& identity)
 {
     _network_up = !identity.ipv4_address().empty();
+
     apply_network_up_state();
 }
 

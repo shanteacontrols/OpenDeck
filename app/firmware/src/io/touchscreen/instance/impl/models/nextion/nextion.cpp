@@ -24,7 +24,6 @@ bool Nextion::init()
     {
         // add slight delay to ensure display can receive commands after power on
         k_msleep(INIT_DELAY_MS);
-
         end_command();
         write_command("sendxy=1");
 
@@ -92,6 +91,7 @@ TsEvent Nextion::update(Data& data)
             // new message arrived
             _end_counter = 0;
             process      = true;
+
             break;
         }
     }
@@ -152,6 +152,7 @@ TsEvent Nextion::response(Data& data)
             {
                 response       = static_cast<ResponseId>(i);
                 response_found = true;
+
                 break;
             }
         }

@@ -57,18 +57,21 @@ namespace
         void clear()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             event_log.clear();
         }
 
         size_t size() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return event_log.size();
         }
 
         TestEvent at(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
+
             return event_log.at(index);
         }
 
@@ -251,6 +254,7 @@ TEST_F(DigitalEncodersTest, StateDecoding)
             }
 
             state_index %= ENCODER_STATE.size();
+
             return ENCODER_STATE.at(state_index);
         };
 
@@ -264,11 +268,9 @@ TEST_F(DigitalEncodersTest, StateDecoding)
     rotate(true);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::ControlChange, 1);
-
     rotate(true);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::ControlChange, 1);
-
     rotate(false);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::ControlChange, 127);
@@ -347,6 +349,7 @@ TEST_F(DigitalEncodersTest, MapperPreservesAccelerated14BitStepWidth)
                                            io::inputs::digital::encoders::Type::PitchBend));
 
     io::inputs::digital::encoders::Mapper mapper(_encoders._database);
+
     mapper.set_value(0, protocol::midi::MIDI_PITCH_BEND_CENTER);
 
     const auto result = mapper.result(0, io::inputs::digital::encoders::Position::Cw, 100);
@@ -404,7 +407,6 @@ TEST_F(DigitalEncodersTest, RemoteSyncUsesGlobalChannelInsteadOfEncoderChannel)
     _listener.clear();
     _encoders.instance().force_refresh(0, 1);
     wait_for_signals();
-
     ASSERT_EQ(1, _listener.size());
     EXPECT_EQ(64, _listener.at(0).value);
 }
@@ -428,7 +430,6 @@ TEST_F(DigitalEncodersTest, RemoteSyncAcceptsPitchBendFeedback)
     _listener.clear();
     _encoders.instance().force_refresh(0, 1);
     wait_for_signals();
-
     ASSERT_EQ(1, _listener.size());
     EXPECT_EQ(10000, _listener.at(0).value);
 }
@@ -451,7 +452,6 @@ TEST_F(DigitalEncodersTest, ForceRefreshClampsCountWithoutOverflow)
     _listener.clear();
     _encoders.instance().force_refresh(1, std::numeric_limits<size_t>::max());
     wait_for_signals();
-
     EXPECT_EQ(io::inputs::digital::encoders::Collection::size() - 1, _listener.size());
 }
 
@@ -500,6 +500,7 @@ TEST_F(DigitalEncodersTest, Messages)
             }
 
             state_index %= ENCODER_STATE.size();
+
             return ENCODER_STATE.at(state_index);
         };
 
@@ -516,7 +517,6 @@ TEST_F(DigitalEncodersTest, Messages)
     rotate(false);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::ControlChange, 127);
-
     setup(io::inputs::digital::encoders::Type::ControlChange3fh41h);
     rotate(true);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
@@ -524,7 +524,6 @@ TEST_F(DigitalEncodersTest, Messages)
     rotate(false);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::ControlChange, 63);
-
     setup(io::inputs::digital::encoders::Type::ControlChange41h01h);
     rotate(true);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
@@ -532,7 +531,6 @@ TEST_F(DigitalEncodersTest, Messages)
     rotate(false);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());
     verify_value(protocol::midi::MessageType::ControlChange, 65);
-
     setup(io::inputs::digital::encoders::Type::SingleNoteVariableVal);
     rotate(true);
     ASSERT_EQ(io::inputs::digital::encoders::Collection::size(), _listener.event_log.size());

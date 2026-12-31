@@ -237,6 +237,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             *empty_destination = &destination;
+
             return true;
         }
 
@@ -257,6 +258,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             *registered_destination = nullptr;
+
             return true;
         }
 
@@ -353,6 +355,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             remove_thru_destination(destination);
+
             return false;
         }
 
@@ -392,6 +395,7 @@ namespace opendeck::firmware::protocol::midi
             }
 
             _loopback_enabled = loopback_requested;
+
             return true;
         }
 

@@ -60,7 +60,6 @@ namespace
         std::vector<std::string> statuses;
         size_t                   firmware_update_started_count = 0;
     };
-
 }    // namespace
 
 TEST(Bootloader, FwUpdate)
@@ -85,7 +84,6 @@ TEST(Bootloader, FwUpdate)
 
     // once all data has been fed into the direct-update writer, firmware update procedure should be complete
     ASSERT_TRUE(hwa.updated);
-
     assert_written_image(payload, hwa.written_bytes);
 }
 
@@ -104,7 +102,6 @@ TEST(Bootloader, SupportsDifferentFlashWriteBlockSizes)
         common::dfu::dfu_stream_parser::DfuStreamParser           parser(writer);
 
         feed_stream(parser, tests::dfu_stream_parser::make_stream(payload));
-
         ASSERT_TRUE(hwa.updated);
         assert_written_image(payload, hwa.written_bytes);
     }
@@ -120,7 +117,6 @@ TEST(Bootloader, PadsPayloadShorterThanOneWriteBlock)
     common::dfu::dfu_stream_parser::DfuStreamParser           parser(writer);
 
     feed_stream(parser, tests::dfu_stream_parser::make_stream(payload));
-
     ASSERT_TRUE(hwa.updated);
     ASSERT_EQ(1, hwa.write_count);
     assert_written_image(payload, hwa.written_bytes);
@@ -181,7 +177,6 @@ TEST(Bootloader, WriteFailurePreventsApply)
     hwa.fail_write = true;
 
     feed_stream(parser, tests::dfu_stream_parser::make_stream(payload));
-
     ASSERT_FALSE(hwa.updated);
     ASSERT_TRUE(hwa.written_bytes.empty());
 }
@@ -196,7 +191,6 @@ TEST(Bootloader, PayloadTooLargeDoesNotEraseOrWrite)
     common::dfu::dfu_stream_parser::DfuStreamParser           parser(writer);
 
     feed_stream(parser, tests::dfu_stream_parser::make_stream(payload));
-
     ASSERT_FALSE(hwa.updated);
     ASSERT_TRUE(hwa.erased_sectors.empty());
     ASSERT_EQ(0, hwa.write_count);
@@ -214,7 +208,6 @@ TEST(Bootloader, InvalidDfuHeaderDoesNotEraseOrWrite)
     feed_stream(parser, tests::dfu_stream_parser::make_stream(payload, OPENDECK_TARGET_UID ^ 0x01));
     parser.reset();
     feed_stream(parser, tests::dfu_stream_parser::make_stream(payload, OPENDECK_TARGET_UID, common::dfu::dfu_stream_parser::FORMAT_VERSION + 1));
-
     ASSERT_FALSE(hwa.updated);
     ASSERT_TRUE(hwa.erased_sectors.empty());
     ASSERT_EQ(0, hwa.write_count);
@@ -231,7 +224,6 @@ TEST(Bootloader, DirectUpdateWriterPublishesUpdateLifecycleSignals)
     common::dfu::dfu_stream_parser::DfuStreamParser           parser(writer);
 
     feed_stream(parser, tests::dfu_stream_parser::make_stream(payload));
-
     ASSERT_TRUE(hwa.updated);
     ASSERT_EQ(1, capture.firmware_update_started_count);
     ASSERT_NE(std::find(capture.statuses.begin(), capture.statuses.end(), "DFU header accepted"), capture.statuses.end());

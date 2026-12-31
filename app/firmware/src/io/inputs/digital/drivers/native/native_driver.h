@@ -85,6 +85,7 @@ namespace opendeck::firmware::io::inputs::digital::drivers
         size_t encoder_component_from_encoder(size_t index, EncoderComponent component) override
         {
             index *= 2;
+
             return component == EncoderComponent::A ? index : index + 1;
         }
 

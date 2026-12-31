@@ -74,6 +74,7 @@ std::string_view BaseMdns::custom_hostname(std::span<const uint8_t> hostname)
         if (value == '\0')
         {
             terminated = true;
+
             break;
         }
 
@@ -115,6 +116,7 @@ std::string_view BaseMdns::network_name()
     }
 
     std::copy(LOCAL_SUFFIX.begin(), LOCAL_SUFFIX.end(), _buffer.begin() + _size);
+
     _buffer[_size + LOCAL_SUFFIX.size()] = '\0';
 
     return std::string_view(_buffer.data(), _size + LOCAL_SUFFIX.size());
@@ -239,5 +241,6 @@ bool BaseMdns::append_char(const char character)
 void BaseMdns::reset()
 {
     std::fill(_buffer.begin(), _buffer.end(), '\0');
+
     _size = 0;
 }

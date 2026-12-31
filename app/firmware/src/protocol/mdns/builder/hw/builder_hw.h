@@ -9,6 +9,7 @@
 #include "firmware/src/protocol/mdns/hwa/hw/hwa_hw.h"
 #include "firmware/src/protocol/mdns/instance/impl/mdns.h"
 #include "firmware/src/protocol/mdns/services/hw/services_hw.h"
+
 #ifdef CONFIG_PROJECT_TARGET_SUPPORT_OSC
 #include "firmware/src/protocol/mdns/services/hw/services_osc.h"
 #endif

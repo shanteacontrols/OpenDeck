@@ -37,10 +37,12 @@ namespace
         void SetUp() override
         {
             _component_info = std::make_unique<util::ComponentInfo>();
+
             _component_info->register_handler(
                 [this](size_t block, size_t index)
                 {
                     const zlibs::utils::misc::LockGuard lock(_lock);
+
                     _events.push_back(ComponentInfoEvent{
                         .block = block,
                         .index = index,
@@ -77,12 +79,14 @@ namespace
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_lock);
+
             return _events.size();
         }
 
         std::vector<ComponentInfoEvent> events() const
         {
             const zlibs::utils::misc::LockGuard lock(_lock);
+
             return _events;
         }
 
@@ -95,10 +99,10 @@ namespace
 TEST_F(ComponentInfoTest, FirstComponentZeroEventIsQueued)
 {
     publish(signaling::IoEventSource::Analog, 0);
-
     ASSERT_TRUE(wait_for_count(1));
 
     const auto emitted = events();
+
     ASSERT_EQ(1, emitted.size());
     EXPECT_EQ(static_cast<size_t>(Block::Analog), emitted.at(0).block);
     EXPECT_EQ(0, emitted.at(0).index);
@@ -108,9 +112,7 @@ TEST_F(ComponentInfoTest, RepeatedSameComponentWithinThrottleWindowIsDropped)
 {
     publish(signaling::IoEventSource::Analog, 0);
     ASSERT_TRUE(wait_for_count(1));
-
     publish(signaling::IoEventSource::Analog, 0);
-
     EXPECT_FALSE(wait_for_count(2));
     EXPECT_EQ(1, count());
 }
@@ -119,13 +121,12 @@ TEST_F(ComponentInfoTest, RepeatedSameComponentAfterThrottleWindowIsQueued)
 {
     publish(signaling::IoEventSource::Analog, 0);
     ASSERT_TRUE(wait_for_count(1));
-
     k_msleep(550);
     publish(signaling::IoEventSource::Analog, 0);
-
     ASSERT_TRUE(wait_for_count(2));
 
     const auto emitted = events();
+
     ASSERT_EQ(2, emitted.size());
     EXPECT_EQ(static_cast<size_t>(Block::Analog), emitted.at(1).block);
     EXPECT_EQ(0, emitted.at(1).index);
@@ -135,12 +136,11 @@ TEST_F(ComponentInfoTest, DifferentComponentInSameBlockIsQueued)
 {
     publish(signaling::IoEventSource::Analog, 0);
     ASSERT_TRUE(wait_for_count(1));
-
     publish(signaling::IoEventSource::Analog, 1);
-
     ASSERT_TRUE(wait_for_count(2));
 
     const auto emitted = events();
+
     ASSERT_EQ(2, emitted.size());
     EXPECT_EQ(static_cast<size_t>(Block::Analog), emitted.at(1).block);
     EXPECT_EQ(1, emitted.at(1).index);
@@ -150,10 +150,10 @@ TEST_F(ComponentInfoTest, DifferentBlocksKeepIndependentPendingSlots)
 {
     publish(signaling::IoEventSource::Analog, 0);
     publish(signaling::IoEventSource::Switch, 0);
-
     ASSERT_TRUE(wait_for_count(2));
 
     const auto emitted = events();
+
     ASSERT_EQ(2, emitted.size());
 
     const auto has_analog = std::any_of(emitted.begin(),

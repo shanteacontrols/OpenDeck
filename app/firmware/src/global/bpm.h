@@ -12,10 +12,13 @@ namespace opendeck::firmware::global
 {
     /** @brief Number of microseconds in one minute. */
     constexpr inline uint32_t USEC_PER_MINUTE = 60000000;
+
     /** @brief Lowest supported MIDI BPM value. */
     constexpr inline uint8_t BPM_MIN_VALUE = 10;
+
     /** @brief Highest supported MIDI BPM value. */
     constexpr inline uint8_t BPM_MAX_VALUE = 255;
+
     /** @brief Default BPM used at startup. */
     constexpr inline uint8_t BPM_DEFAULT = 120;
 
@@ -33,6 +36,7 @@ namespace opendeck::firmware::global
         static Bpm& instance()
         {
             static Bpm bpm;
+
             return bpm;
         }
 

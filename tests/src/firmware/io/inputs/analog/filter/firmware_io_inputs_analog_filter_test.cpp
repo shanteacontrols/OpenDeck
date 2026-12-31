@@ -46,6 +46,7 @@ namespace
             descriptor.value                      = value;
             descriptor.lower_offset               = lower_offset;
             descriptor.upper_offset               = upper_offset;
+
             return descriptor;
         }
 
@@ -56,6 +57,7 @@ namespace
             descriptor.value                      = value;
             descriptor.lower_offset               = 0;
             descriptor.upper_offset               = 0;
+
             return descriptor;
         }
 
@@ -66,6 +68,7 @@ namespace
             descriptor.value                      = value;
             descriptor.lower_offset               = 0;
             descriptor.upper_offset               = 0;
+
             return descriptor;
         }
 
@@ -128,6 +131,7 @@ namespace
             }
 
             EXPECT_TRUE(first.has_value());
+
             return first.has_value() ? static_cast<uint16_t>((first.value() + last) / 2) : adc_min;
         }
 
@@ -160,6 +164,7 @@ namespace
             }
 
             EXPECT_TRUE(first.has_value());
+
             return first.has_value() ? static_cast<uint16_t>((first.value() + last) / 2) : FSR_MIN_VALUE;
         }
 
@@ -487,17 +492,18 @@ TEST_F(AnalogFilterTest, UpperOffsetClampsToConfiguredUpperBound)
 TEST_F(AnalogFilterTest, SwitchPathUsesHysteresisAndEmitsOnTransitions)
 {
     EXPECT_FALSE(sample_switch(SWITCH_OFF_VALUE).has_value());
+
     auto event = sample_switch(SWITCH_ON_VALUE);
+
     ASSERT_TRUE(event.has_value());
     EXPECT_EQ(1, event.value());
-
     EXPECT_FALSE(sample_switch(SWITCH_ON_VALUE).has_value());
     EXPECT_FALSE(sample_switch(SWITCH_MID_VALUE).has_value());
 
     event = sample_switch(SWITCH_OFF_VALUE);
+
     ASSERT_TRUE(event.has_value());
     EXPECT_EQ(0, event.value());
-
     EXPECT_FALSE(sample_switch(SWITCH_OFF_VALUE).has_value());
     EXPECT_FALSE(sample_switch(SWITCH_MID_VALUE).has_value());
 }
@@ -505,9 +511,9 @@ TEST_F(AnalogFilterTest, SwitchPathUsesHysteresisAndEmitsOnTransitions)
 TEST_F(AnalogFilterTest, SwitchPathPublishesPressedStateOnStartup)
 {
     auto event = sample_switch(SWITCH_ON_VALUE);
+
     ASSERT_TRUE(event.has_value());
     EXPECT_EQ(1, event.value());
-
     EXPECT_FALSE(sample_switch(SWITCH_ON_VALUE).has_value());
 }
 
@@ -516,7 +522,6 @@ TEST_F(AnalogFilterTest, IdlePotDriftRequiresRepeatConfirmation)
     const auto baseline = prime_position(64);
 
     k_msleep(analog::FilterHw::motion_context_timeout_ms() + 20);
-
     EXPECT_FALSE(sample(adc_value_for_output(static_cast<uint16_t>(baseline + 20))).has_value());
 
     const auto filtered = sample(adc_value_for_output(static_cast<uint16_t>(baseline + 20)));
@@ -530,7 +535,6 @@ TEST_F(AnalogFilterTest, TinyIdlePotDriftDoesNotWakeFilter)
     const auto baseline = prime_position(105);
 
     k_msleep(analog::FilterHw::motion_context_timeout_ms() + 20);
-
     EXPECT_FALSE(sample(adc_value_for_output(static_cast<uint16_t>(baseline - 1))).has_value());
     EXPECT_FALSE(sample(adc_value_for_output(static_cast<uint16_t>(baseline - 1))).has_value());
     EXPECT_FALSE(sample(adc_value_for_output(static_cast<uint16_t>(baseline + 2))).has_value());
@@ -541,7 +545,6 @@ TEST_F(AnalogFilterTest, ConfirmedIdlePotMovementWakesFilter)
     const auto baseline = prime_position(105);
 
     k_msleep(analog::FilterHw::motion_context_timeout_ms() + 20);
-
     EXPECT_FALSE(sample(adc_value_for_output(static_cast<uint16_t>(baseline + 20))).has_value());
 
     const auto filtered = sample(adc_value_for_output(static_cast<uint16_t>(baseline + 20)));
@@ -650,7 +653,6 @@ TEST_F(AnalogFilterTest, HighResolutionIdlePotDriftBelowFilterStepIsSuppressed)
     (void)prime(MID_VALUE);
 
     k_msleep(analog::FilterHw::motion_context_timeout_ms() + 20);
-
     EXPECT_FALSE(sample(DRIFT_ADC).has_value());
     EXPECT_FALSE(sample(DRIFT_ADC).has_value());
 }
@@ -660,7 +662,6 @@ TEST_F(AnalogFilterTest, FsrIdleDriftRequiresRepeatConfirmation)
     const auto baseline = prime_fsr_position(64);
 
     k_msleep(analog::FilterHw::motion_context_timeout_ms() + 20);
-
     EXPECT_FALSE(sample_fsr(adc_value_for_fsr_output(static_cast<uint16_t>(baseline + 6))).has_value());
 
     const auto filtered = sample_fsr(adc_value_for_fsr_output(static_cast<uint16_t>(baseline + 6)));

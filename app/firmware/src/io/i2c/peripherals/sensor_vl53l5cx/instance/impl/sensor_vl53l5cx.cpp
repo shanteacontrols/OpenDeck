@@ -119,7 +119,6 @@ namespace
             return OUTPUT_INTERVAL_NORMAL_MS;
         }
     }
-
 }    // namespace
 
 SensorVl53l5cx::SensorVl53l5cx(Hwa&      hwa,
@@ -161,6 +160,7 @@ bool SensorVl53l5cx::init(size_t address_index)
     if (_ranging)
     {
         _ranging = false;
+
         static_cast<void>(_driver.vl53l5cx_stop_ranging());
     }
 
@@ -232,6 +232,7 @@ bool SensorVl53l5cx::init(size_t address_index)
 
     _initialized = true;
     _ranging     = true;
+
     reset_processing_state();
 
     return true;
@@ -242,13 +243,17 @@ bool SensorVl53l5cx::deinit()
     if (_ranging)
     {
         _ranging = false;
+
         static_cast<void>(_driver.vl53l5cx_stop_ranging());
     }
 
     static_cast<void>(_driver.end());
+
     _initialized = false;
     _ranging     = false;
+
     reset_processing_state();
+
     return true;
 }
 
@@ -265,7 +270,9 @@ bool SensorVl53l5cx::update()
     if (status != VL53L5CX_STATUS_OK)
     {
         LOG_DBG("VL53L5CX data-ready check failed at 0x%02x: status=%d", i2c_address(), status);
+
         _ranging = false;
+
         return false;
     }
 
@@ -279,7 +286,9 @@ bool SensorVl53l5cx::update()
     if (status != VL53L5CX_STATUS_OK)
     {
         LOG_DBG("VL53L5CX ranging data read failed at 0x%02x: status=%d", i2c_address(), status);
+
         _ranging = false;
+
         return false;
     }
 
@@ -433,6 +442,7 @@ void SensorVl53l5cx::process_results()
                      (_invalid_frame_count[source_zone] < hold_frames))
             {
                 _invalid_frame_count[source_zone]++;
+
                 zone.distance_mm = _distance_filters[source_zone].value();
                 zone.valid       = true;
             }
@@ -445,6 +455,7 @@ void SensorVl53l5cx::process_results()
             if (zone.valid)
             {
                 valid_zones++;
+
                 min_mm = std::min(min_mm, zone.distance_mm);
                 max_mm = std::max(max_mm, zone.distance_mm);
             }
@@ -476,20 +487,28 @@ void SensorVl53l5cx::publish_results()
         break;
 
     case OutputMode::Nearest:
+    {
         publish_nearest(width);
-        break;
+    }
+    break;
 
     case OutputMode::Centroid:
+    {
         publish_centroid(width);
-        break;
+    }
+    break;
 
     case OutputMode::Presence:
+    {
         publish_presence(width);
-        break;
+    }
+    break;
 
     default:
+    {
         publish_grid(width);
-        break;
+    }
+    break;
     }
 }
 
@@ -573,6 +592,7 @@ void SensorVl53l5cx::publish_centroid(size_t width) const
             x_sum += static_cast<float>(x);
             y_sum += static_cast<float>(y);
             distance_sum += static_cast<float>(zone.distance_mm);
+
             active_count++;
         }
     }
@@ -604,6 +624,7 @@ void SensorVl53l5cx::publish_presence(size_t width) const
         }
 
         active_count++;
+
         nearest_mm = std::min(nearest_mm, zone.distance_mm);
     }
 
@@ -636,33 +657,41 @@ SensorVl53l5cx::Point SensorVl53l5cx::oriented_point(size_t x, size_t y, size_t 
     switch (rotation())
     {
     case Rotation::Deg90:
+    {
         point = {
             .x = width - 1U - y,
             .y = x,
         };
-        break;
+    }
+    break;
 
     case Rotation::Deg180:
+    {
         point = {
             .x = width - 1U - x,
             .y = width - 1U - y,
         };
-        break;
+    }
+    break;
 
     case Rotation::Deg270:
+    {
         point = {
             .x = y,
             .y = width - 1U - x,
         };
-        break;
+    }
+    break;
 
     case Rotation::Deg0:
     default:
+    {
         point = {
             .x = x,
             .y = y,
         };
-        break;
+    }
+    break;
     }
 
     if (invert_x())
@@ -685,6 +714,7 @@ uint16_t SensorVl53l5cx::smooth_distance(size_t zone, uint16_t distance_mm)
     if (!_has_smoothed_distance[zone] || (percentage == SMOOTHING_PERCENTAGE_OFF))
     {
         _has_smoothed_distance[zone] = true;
+
         _distance_filters[zone].reset(distance_mm);
 
         return distance_mm;
@@ -762,6 +792,7 @@ bool SensorVl53l5cx::verify_identity()
                 i2c_address(),
                 device_id.value(),
                 revision_id.value());
+
         return false;
     }
 

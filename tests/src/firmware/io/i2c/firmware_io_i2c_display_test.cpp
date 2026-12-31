@@ -36,6 +36,7 @@ namespace
             midi_ump packet = {};
             packet.data[0]  = (static_cast<uint32_t>(UMP_MT_MIDI1_CHANNEL_VOICE) << 28U) |
                               ((static_cast<uint32_t>(UMP_MIDI_NOTE_ON) & 0x0fU) << 20U) | (60U << 8U) | 100U;
+
             ASSERT_TRUE(signaling::publish(signaling::UmpSignal{ .direction = signaling::SignalDirection::In, .packet = packet }));
             ASSERT_TRUE(zlibs::utils::signaling::drain());
         }
@@ -44,6 +45,7 @@ namespace
         {
             _hwa.write_addresses.clear();
             k_msleep(35);
+
             return _display.update();
         }
 
@@ -59,6 +61,7 @@ namespace
 TEST(DisplayText, PadsAndTracksOnlyChangedPositions)
 {
     display::DisplayElement<5, 0, 0, true> element;
+
     EXPECT_TRUE(element.empty());
     element.set_text("100%");
     EXPECT_FALSE(element.empty());
@@ -67,6 +70,7 @@ TEST(DisplayText, PadsAndTracksOnlyChangedPositions)
     element.clear_change();
 
     const auto previous = element.last_update_time();
+
     k_msleep(2);
     element.set_text("100%");
     EXPECT_EQ(0U, element.change());
@@ -86,6 +90,7 @@ TEST(DisplayText, PadsAndTracksOnlyChangedPositions)
 TEST(DisplayText, ClipsToElementWidthAndRejectsOversizedInput)
 {
     display::DisplayElement<4, 0, 0, true> element;
+
     element.set_text("CH%d %d", 12, 127);
     EXPECT_STREQ("CH12", element.text());
     element.clear_change();
@@ -109,7 +114,6 @@ TEST_F(DisplayTest, DefersReinitializationUntilDisplayUpdate)
     EXPECT_TRUE(_hwa.write_addresses.empty());
     ASSERT_TRUE(_display.update());
     EXPECT_FALSE(_hwa.write_addresses.empty());
-
     ASSERT_TRUE(refresh());
     ASSERT_TRUE(refresh());
     EXPECT_TRUE(_hwa.write_addresses.empty());
@@ -118,15 +122,18 @@ TEST_F(DisplayTest, DefersReinitializationUntilDisplayUpdate)
 TEST_F(DisplayTest, AcceptsEventsAfterLateConnectionAndReconnect)
 {
     _hwa.connected = false;
+
     EXPECT_FALSE(_display.init(0));
     send_note();
     EXPECT_FALSE(refresh());
     EXPECT_TRUE(_hwa.write_addresses.empty());
 
     _hwa.connected = true;
+
     ASSERT_TRUE(_display.init(0));
     ASSERT_TRUE(refresh());
     ASSERT_FALSE(_hwa.write_addresses.empty());
+
     const auto startup_writes = _hwa.write_addresses.size();
 
     send_note();
@@ -137,6 +144,7 @@ TEST_F(DisplayTest, AcceptsEventsAfterLateConnectionAndReconnect)
     EXPECT_TRUE(_hwa.write_addresses.empty());
 
     _hwa.connected = false;
+
     ASSERT_TRUE(signaling::publish(signaling::MidiIoSignal{ .channel = 1, .index = 10, .value = 42, .message = protocol::midi::MessageType::ControlChange }));
     ASSERT_TRUE(zlibs::utils::signaling::drain());
     EXPECT_FALSE(refresh());
@@ -145,6 +153,7 @@ TEST_F(DisplayTest, AcceptsEventsAfterLateConnectionAndReconnect)
     EXPECT_FALSE(refresh());
 
     _hwa.connected = true;
+
     ASSERT_TRUE(_display.init(1));
     ASSERT_TRUE(refresh());
     EXPECT_EQ(startup_writes, _hwa.write_addresses.size());

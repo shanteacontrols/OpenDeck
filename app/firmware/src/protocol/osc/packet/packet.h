@@ -234,6 +234,7 @@ namespace opendeck::firmware::protocol::osc
 
             return make_packet(packet, address, OscInt32{ value });
         }
+        break;
 
         default:
             return {};
@@ -258,6 +259,7 @@ namespace opendeck::firmware::protocol::osc
     inline std::optional<size_t> make_packet(PacketBuffer& packet, const signaling::OscStripSignal& signal)
     {
         const auto address = OscIndexedAddress{ .prefix = paths::STRIP.c_str(), .index = signal.index };
+
         return make_packet(packet, address, OscInt32{ signal.red }, OscInt32{ signal.green }, OscInt32{ signal.blue }, OscInt32{ signal.brightness });
     }
 

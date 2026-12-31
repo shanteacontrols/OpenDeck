@@ -170,18 +170,21 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_I2CRead(uint8_t device_address, uint16_t regis
 VL53L4CX_Error VL53L4CX::VL53L4CX_GetTickCount(uint32_t* tick_count_ms)
 {
     *tick_count_ms = k_uptime_get_32();
+
     return VL53L4CX_ERROR_NONE;
 }
 
 VL53L4CX_Error VL53L4CX::VL53L4CX_WaitUs([[maybe_unused]] VL53L4CX_Dev_t* dev, int32_t wait_us)
 {
     k_sleep(K_USEC(wait_us));
+
     return VL53L4CX_ERROR_NONE;
 }
 
 VL53L4CX_Error VL53L4CX::VL53L4CX_WaitMs([[maybe_unused]] VL53L4CX_Dev_t* dev, int32_t wait_ms)
 {
     k_msleep(wait_ms);
+
     return VL53L4CX_ERROR_NONE;
 }
 

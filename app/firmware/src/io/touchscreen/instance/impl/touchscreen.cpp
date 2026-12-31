@@ -138,7 +138,6 @@ bool Touchscreen::init()
             _thread.run();
             set_screen(_database.read(database::Config::Section::Touchscreen::Setting,
                                       touchscreen::Setting::InitialScreen));
-
             set_brightness(static_cast<Brightness>(_database.read(database::Config::Section::Touchscreen::Setting,
                                                                   touchscreen::Setting::Brightness)));
 
@@ -170,6 +169,7 @@ bool Touchscreen::deinit_model()
     if (ptr->deinit())
     {
         _initialized = false;
+
         return true;
     }
 
@@ -262,7 +262,9 @@ void Touchscreen::set_screen(size_t index)
     }
 
     ptr->set_screen(index);
+
     _active_screen_id = index;
+
     screen_change_handler(index);
 }
 
@@ -393,6 +395,7 @@ std::optional<uint8_t> Touchscreen::sys_config_get(sys::Config::Section::Touchsc
                       : sys::Config::Status::ErrorRead;
 
     value = read_value;
+
     return result;
 }
 
