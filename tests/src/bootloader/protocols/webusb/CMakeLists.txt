@@ -4,6 +4,7 @@ opendeck_test_bootstrap(
     COMPILE_DEFINITIONS
     BOOTLOADER_TEST_FLASH_SECTOR_SIZE=256
 )
+project(test)
 
 opendeck_test_add_modules(
     opendeck_common_metadata               "app/common/src/metadata"

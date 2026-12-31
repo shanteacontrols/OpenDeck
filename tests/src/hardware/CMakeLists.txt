@@ -5,6 +5,7 @@ opendeck_test_bootstrap(
     COMPILE_DEFINITIONS
     PROJECT_TARGET_HARDWARE_TESTS_SUPPORTED
 )
+project(test)
 
 add_subdirectory($ENV{ZENV_PROJECT_ROOT}/app/common/src/metadata ${CMAKE_CURRENT_BINARY_DIR}/metadata)
 add_subdirectory($ENV{ZENV_PROJECT_ROOT}/app/firmware/src/database ${CMAKE_CURRENT_BINARY_DIR}/database)

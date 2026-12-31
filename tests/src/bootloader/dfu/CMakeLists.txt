@@ -4,6 +4,7 @@ opendeck_test_bootstrap(
     COMPILE_DEFINITIONS
     BOOTLOADER_TEST_FLASH_SECTOR_SIZE=256
 )
+project(test)
 
 add_subdirectory($ENV{ZENV_PROJECT_ROOT}/app/common/src/metadata ${CMAKE_CURRENT_BINARY_DIR}/metadata)
 add_subdirectory($ENV{ZENV_PROJECT_ROOT}/app/common/src/dfu/writer ${CMAKE_CURRENT_BINARY_DIR}/writer)

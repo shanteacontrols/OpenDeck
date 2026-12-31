@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.28.0)
 include($ENV{ZENV_PROJECT_ROOT}/cmake/opendeck_test_suite.cmake)
 opendeck_test_bootstrap(IMPORT_TARGET_CONFIG)
+project(test)
 
 if(CONFIG_PROJECT_TARGET_SUPPORT_ADC)
     opendeck_test_add_modules(

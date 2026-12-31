@@ -1,5 +1,6 @@
 include_guard(GLOBAL)
 
+# Each suite calls project(test) directly after this macro so Zephyr selects the toolchain first.
 macro(opendeck_test_bootstrap)
     set(options IMPORT_TARGET_CONFIG)
     set(multiValueArgs COMPILE_DEFINITIONS)
@@ -17,8 +18,6 @@ macro(opendeck_test_bootstrap)
     list(APPEND CONF_FILE "${CMAKE_CURRENT_SOURCE_DIR}/prj.conf")
 
     include($ENV{ZEPHYR_WS}/zenv/cmake/test.cmake)
-
-    project(test)
 
     zephyr_include_directories($ENV{ZENV_PROJECT_ROOT}/app)
 
