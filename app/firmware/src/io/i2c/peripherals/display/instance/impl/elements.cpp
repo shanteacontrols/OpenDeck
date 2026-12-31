@@ -97,11 +97,12 @@ void Display::Elements::update()
         return;
     }
 
+    // Snapshot the changed characters so signaling never waits for I2C writes.
+    std::array<char, MAX_COLUMNS> text = {};
+
     for (auto* element : _elements)
     {
-        // Snapshot the changed characters so signaling never waits for I2C writes.
-        std::array<char, MAX_COLUMNS> text;
-        uint32_t                      change;
+        uint32_t change;
 
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

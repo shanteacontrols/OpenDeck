@@ -187,6 +187,8 @@ namespace opendeck::firmware::io::i2c::display
             void set_preset(uint8_t preset);
 
             private:
+            static constexpr size_t ELEMENT_COUNT = 7;
+
             Display&                                                    _display;
             zlibs::utils::misc::Mutex                                   _mutex;
             MIDIUpdater                                                 _midi_updater;
@@ -199,7 +201,7 @@ namespace opendeck::firmware::io::i2c::display
             DisplayElement<INDICATOR_TEXT_LENGTH, 2, 0, false>          _out_message_indicator;
             uint32_t                                                    _last_refresh_time      = 0;
             uint32_t                                                    _message_retention_time = 0;
-            std::array<DisplayTextControl*, 7>                          _elements               = {
+            std::array<DisplayTextControl*, ELEMENT_COUNT>              _elements               = {
                 &_message_type_in,
                 &_message_value_in,
                 &_message_type_out,
