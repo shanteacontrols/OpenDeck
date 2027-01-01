@@ -29,6 +29,11 @@ namespace opendeck::firmware::sys
         public:
         Builder() = default;
 
+        /**
+         * @brief Provides the assembled firmware system.
+         *
+         * @return System owned by the hardware builder.
+         */
         System& instance()
         {
             return _instance;

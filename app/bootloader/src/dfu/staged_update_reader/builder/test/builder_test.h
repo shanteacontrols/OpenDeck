@@ -16,10 +16,16 @@ namespace opendeck::bootloader::dfu::staged_update_reader
     class Builder
     {
         public:
+        /** @brief Connects the staged update reader to simulated flash. */
         Builder()
             : _instance(_hwa)
         {}
 
+        /**
+         * @brief Provides access to the staged update reader.
+         *
+         * @return Reader owned by this builder.
+         */
         StagedUpdateReader& instance()
         {
             return _instance;

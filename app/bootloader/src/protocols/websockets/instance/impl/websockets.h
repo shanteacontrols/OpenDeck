@@ -26,6 +26,7 @@ namespace opendeck::bootloader::protocols::websockets
             : opendeck::common::protocols::websockets::BaseWebSockets(hwa)
         {}
 
+        /** @brief Releases the WebSocket server resources. */
         ~WebSockets() override
         {
             deinit();

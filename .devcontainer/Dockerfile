@@ -11,6 +11,7 @@ sudo chmod +x /usr/bin/udevadm && \
 sudo apt-get update && \
 sudo apt-get -y --no-install-recommends install \
 build-essential \
+doxygen \
 libasound2-dev \
 libfontconfig1 \
 libfreetype6 \

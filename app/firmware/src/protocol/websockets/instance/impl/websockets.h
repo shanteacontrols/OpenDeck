@@ -21,20 +21,36 @@ namespace opendeck::firmware::protocol::websockets
     class WebSockets : public protocol::Base, public opendeck::common::protocols::websockets::BaseWebSockets
     {
         public:
+        /**
+         * @brief Connects the firmware WebSocket protocol to its transport.
+         *
+         * @param hwa Hardware backend used by this transport.
+         */
         explicit WebSockets(opendeck::common::protocols::websockets::Hwa& hwa)
             : opendeck::common::protocols::websockets::BaseWebSockets(hwa)
         {}
 
+        /** @brief Releases the firmware WebSocket transport. */
         ~WebSockets() override
         {
             deinit();
         }
 
+        /**
+         * @brief Starts the shared WebSocket server.
+         *
+         * @return `true` if the server started successfully.
+         */
         bool init() override
         {
             return opendeck::common::protocols::websockets::BaseWebSockets::init();
         }
 
+        /**
+         * @brief Stops the shared WebSocket server.
+         *
+         * @return `true` if the server stopped successfully.
+         */
         bool deinit() override
         {
             return opendeck::common::protocols::websockets::BaseWebSockets::deinit();

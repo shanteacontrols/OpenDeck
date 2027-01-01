@@ -450,21 +450,43 @@ namespace opendeck::firmware::sys
         public:
         Layout() = default;
 
+        /**
+         * @brief Exposes the configuration layout.
+         *
+         * @return View of the configured blocks and their sections.
+         */
         constexpr std::span<const zlibs::utils::sysex_conf::Block> layout() const
         {
             return LAYOUT;
         }
 
+        /**
+         * @brief Lists requests handled outside the standard configuration layout.
+         *
+         * @return View of custom request descriptors.
+         */
         constexpr std::span<const zlibs::utils::sysex_conf::CustomRequest> custom_requests() const
         {
             return CUSTOM_REQUESTS;
         }
 
+        /**
+         * @brief Counts the blocks in the configuration layout.
+         *
+         * @return Number of configuration blocks.
+         */
         constexpr size_t blocks() const
         {
             return LAYOUT.size();
         }
 
+        /**
+         * @brief Counts the sections in one configuration block.
+         *
+         * @param block Configuration block to access.
+         *
+         * @return Number of sections defined for the block.
+         */
         constexpr size_t sections(size_t block) const
         {
             switch (block)

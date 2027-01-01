@@ -37,6 +37,7 @@ namespace
     class SensorCollector
     {
         public:
+        /** @brief Subscribes to sensor events produced by the device under test. */
         SensorCollector()
         {
             signaling::subscribe<signaling::OscSensorSignal>(
@@ -48,11 +49,13 @@ namespace
                 });
         }
 
+        /** @brief Releases the sensor event subscription. */
         ~SensorCollector()
         {
             signaling::clear_registry();
         }
 
+        /** @brief Discards all captured sensor events. */
         void clear()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -60,6 +63,11 @@ namespace
             _signals.clear();
         }
 
+        /**
+         * @brief Copies the current sensor event log.
+         *
+         * @return Captured signals in arrival order.
+         */
         std::vector<signaling::OscSensorSignal> snapshot() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

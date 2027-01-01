@@ -48,11 +48,19 @@ namespace
             std::vector<uint8_t> data   = {};
         };
 
+        /** @brief Initializes the simulated bootloader WebSocket transport. */
         WebSocketsHwaTest()
         {
             k_sem_init(&_receive_wakeup, 0, 1);
         }
 
+        /**
+         * @brief Attaches the bootloader endpoint to the simulated server.
+         *
+         * @param endpoint Handler for upgraded WebSocket connections.
+         *
+         * @return Simulated server startup status.
+         */
         int start_server(common::protocols::websockets::Endpoint& endpoint) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -61,12 +69,22 @@ namespace
             return 0;
         }
 
+        /** @brief Records a request to stop the simulated server. */
         void stop_server() override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _server_stopped = true;
         }
 
+        /**
+         * @brief Receives the next simulated WebSocket frame.
+         *
+         * @param socket WebSocket descriptor.
+         * @param buffer Buffer for the received data.
+         * @param info Receives the frame type and remaining length.
+         *
+         * @return Number of bytes copied or a negative error result.
+         */
         int receive(int socket, std::span<uint8_t> buffer, common::protocols::websockets::FrameInfo& info) override
         {
             while (true)
@@ -103,6 +121,14 @@ namespace
             }
         }
 
+        /**
+         * @brief Saves a copy of the transmitted WebSocket frame.
+         *
+         * @param socket WebSocket descriptor.
+         * @param data Bytes to transmit.
+         *
+         * @return Number of bytes accepted or a negative error result.
+         */
         int send(int socket, std::span<const uint8_t> data) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -115,6 +141,11 @@ namespace
             return static_cast<int>(data.size());
         }
 
+        /**
+         * @brief Records a socket removed from the simulated server.
+         *
+         * @param socket WebSocket descriptor.
+         */
         void unregister(int socket) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -123,6 +154,11 @@ namespace
             k_sem_give(&_receive_wakeup);
         }
 
+        /**
+         * @brief Queues a frame for the bootloader to receive.
+         *
+         * @param data Bytes to deliver to the receiver.
+         */
         void push_frame(const std::vector<uint8_t>& data)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -131,6 +167,11 @@ namespace
             k_sem_give(&_receive_wakeup);
         }
 
+        /**
+         * @brief Counts the transmitted WebSocket frames.
+         *
+         * @return Number of recorded frames.
+         */
         size_t sent_frame_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -138,6 +179,11 @@ namespace
             return _sent_frames.size();
         }
 
+        /**
+         * @brief Retrieves the transmitted WebSocket frames.
+         *
+         * @return Snapshot of the recorded frames.
+         */
         std::vector<SentFrame> sent_frames() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -145,6 +191,11 @@ namespace
             return _sent_frames;
         }
 
+        /**
+         * @brief Lists sockets released by the bootloader.
+         *
+         * @return Snapshot of the closed descriptors.
+         */
         std::vector<int> closed_sockets() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -152,6 +203,11 @@ namespace
             return _closed_sockets;
         }
 
+        /**
+         * @brief Checks for a shutdown request.
+         *
+         * @return `true` if the server was stopped.
+         */
         bool server_stopped() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

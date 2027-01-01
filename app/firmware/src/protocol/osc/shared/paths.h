@@ -16,68 +16,188 @@ namespace opendeck::firmware::protocol::osc::paths
 {
     namespace misc = zlibs::utils::misc;
 
-    constexpr inline auto ROOT                   = misc::StringLiteral{ "/opendeck" };
-    constexpr inline auto SWITCH_COMPONENT       = misc::StringLiteral{ "/switch" };
-    constexpr inline auto ENCODER_COMPONENT      = misc::StringLiteral{ "/encoder" };
-    constexpr inline auto ANALOG_COMPONENT       = misc::StringLiteral{ "/analog" };
-    constexpr inline auto BASIC_OUTPUT_COMPONENT = misc::StringLiteral{ "/output" };
-    constexpr inline auto STRIP_COMPONENT        = misc::StringLiteral{ "/strip" };
-    constexpr inline auto SENSORS_COMPONENT      = misc::StringLiteral{ "/sensors" };
-    constexpr inline auto APDS9960               = misc::StringLiteral{ "/apds9960" };
-    constexpr inline auto BNO085                 = misc::StringLiteral{ "/bno085" };
-    constexpr inline auto CAP1188                = misc::StringLiteral{ "/cap1188" };
-    constexpr inline auto VL53L4CX               = misc::StringLiteral{ "/vl53l4cx" };
-    constexpr inline auto VL53L5CX               = misc::StringLiteral{ "/vl53l5cx" };
-    constexpr inline auto PROXIMITY              = misc::StringLiteral{ "/proximity" };
-    constexpr inline auto AMBIENT_LIGHT          = misc::StringLiteral{ "/ambient_light" };
-    constexpr inline auto DISTANCE               = misc::StringLiteral{ "/distance" };
-    constexpr inline auto DISTANCE_NORM          = misc::StringLiteral{ "/distance_norm" };
-    constexpr inline auto TOUCH                  = misc::StringLiteral{ "/touch" };
-    constexpr inline auto RGB                    = misc::StringLiteral{ "/rgb" };
-    constexpr inline auto GESTURE                = misc::StringLiteral{ "/gesture" };
-    constexpr inline auto QUATERNION             = misc::StringLiteral{ "/quaternion" };
-    constexpr inline auto EULER                  = misc::StringLiteral{ "/euler" };
-    constexpr inline auto GYROSCOPE              = misc::StringLiteral{ "/gyro" };
-    constexpr inline auto LINEAR_ACCEL           = misc::StringLiteral{ "/linear_accel" };
-    constexpr inline auto GRAVITY                = misc::StringLiteral{ "/gravity" };
-    constexpr inline auto ROW                    = misc::StringLiteral{ "/row" };
-    constexpr inline auto NEAREST                = misc::StringLiteral{ "/nearest" };
-    constexpr inline auto CENTROID               = misc::StringLiteral{ "/centroid" };
-    constexpr inline auto PRESENCE               = misc::StringLiteral{ "/presence" };
-    constexpr inline auto REFRESH                = misc::StringLiteral{ "/refresh" };
-    constexpr inline auto DISCOVER               = misc::StringLiteral{ "/discover" };
-    constexpr inline auto DEVICE                 = misc::StringLiteral{ "/device" };
+    /** @brief Root address shared by OpenDeck OSC messages. */
+    constexpr inline auto ROOT = misc::StringLiteral{ "/opendeck" };
 
-    constexpr inline auto SWITCH                        = misc::string_join(ROOT, SWITCH_COMPONENT);
-    constexpr inline auto ENCODER                       = misc::string_join(ROOT, ENCODER_COMPONENT);
-    constexpr inline auto ANALOG                        = misc::string_join(ROOT, ANALOG_COMPONENT);
-    constexpr inline auto BASIC_OUTPUT                  = misc::string_join(ROOT, BASIC_OUTPUT_COMPONENT);
-    constexpr inline auto STRIP                         = misc::string_join(ROOT, STRIP_COMPONENT);
-    constexpr inline auto SENSORS                       = misc::string_join(ROOT, SENSORS_COMPONENT);
-    constexpr inline auto SENSOR_APDS9960               = misc::string_join(SENSORS, APDS9960);
-    constexpr inline auto SENSOR_APDS9960_PROXIMITY     = misc::string_join(SENSOR_APDS9960, PROXIMITY);
+    /** @brief OSC path segment for switch inputs. */
+    constexpr inline auto SWITCH_COMPONENT = misc::StringLiteral{ "/switch" };
+
+    /** @brief OSC path segment for rotary encoders. */
+    constexpr inline auto ENCODER_COMPONENT = misc::StringLiteral{ "/encoder" };
+
+    /** @brief OSC path segment for analog inputs. */
+    constexpr inline auto ANALOG_COMPONENT = misc::StringLiteral{ "/analog" };
+
+    /** @brief OSC path segment for individual digital outputs. */
+    constexpr inline auto BASIC_OUTPUT_COMPONENT = misc::StringLiteral{ "/output" };
+
+    /** @brief OSC path segment for LED strips. */
+    constexpr inline auto STRIP_COMPONENT = misc::StringLiteral{ "/strip" };
+
+    /** @brief OSC path segment for sensors. */
+    constexpr inline auto SENSORS_COMPONENT = misc::StringLiteral{ "/sensors" };
+
+    /** @brief OSC path segment for the APDS9960 sensor. */
+    constexpr inline auto APDS9960 = misc::StringLiteral{ "/apds9960" };
+
+    /** @brief OSC path segment for the BNO085 sensor. */
+    constexpr inline auto BNO085 = misc::StringLiteral{ "/bno085" };
+
+    /** @brief OSC path segment for the CAP1188 sensor. */
+    constexpr inline auto CAP1188 = misc::StringLiteral{ "/cap1188" };
+
+    /** @brief OSC path segment for the VL53L4CX sensor. */
+    constexpr inline auto VL53L4CX = misc::StringLiteral{ "/vl53l4cx" };
+
+    /** @brief OSC path segment for the VL53L5CX sensor. */
+    constexpr inline auto VL53L5CX = misc::StringLiteral{ "/vl53l5cx" };
+
+    /** @brief OSC path segment for proximity. */
+    constexpr inline auto PROXIMITY = misc::StringLiteral{ "/proximity" };
+
+    /** @brief OSC path segment for ambient light. */
+    constexpr inline auto AMBIENT_LIGHT = misc::StringLiteral{ "/ambient_light" };
+
+    /** @brief OSC path segment for distance in millimeters. */
+    constexpr inline auto DISTANCE = misc::StringLiteral{ "/distance" };
+
+    /** @brief OSC path segment for normalized distance. */
+    constexpr inline auto DISTANCE_NORM = misc::StringLiteral{ "/distance_norm" };
+
+    /** @brief OSC path segment for touch states. */
+    constexpr inline auto TOUCH = misc::StringLiteral{ "/touch" };
+
+    /** @brief OSC path segment for RGB color. */
+    constexpr inline auto RGB = misc::StringLiteral{ "/rgb" };
+
+    /** @brief OSC path segment for detected gestures. */
+    constexpr inline auto GESTURE = misc::StringLiteral{ "/gesture" };
+
+    /** @brief OSC path segment for orientation quaternions. */
+    constexpr inline auto QUATERNION = misc::StringLiteral{ "/quaternion" };
+
+    /** @brief OSC path segment for Euler angles. */
+    constexpr inline auto EULER = misc::StringLiteral{ "/euler" };
+
+    /** @brief OSC path segment for angular velocity. */
+    constexpr inline auto GYROSCOPE = misc::StringLiteral{ "/gyro" };
+
+    /** @brief OSC path segment for linear acceleration. */
+    constexpr inline auto LINEAR_ACCEL = misc::StringLiteral{ "/linear_accel" };
+
+    /** @brief OSC path segment for the gravity vector. */
+    constexpr inline auto GRAVITY = misc::StringLiteral{ "/gravity" };
+
+    /** @brief OSC path segment for a row of zone distances. */
+    constexpr inline auto ROW = misc::StringLiteral{ "/row" };
+
+    /** @brief OSC path segment for the nearest detected object. */
+    constexpr inline auto NEAREST = misc::StringLiteral{ "/nearest" };
+
+    /** @brief OSC path segment for the detected object centroid. */
+    constexpr inline auto CENTROID = misc::StringLiteral{ "/centroid" };
+
+    /** @brief OSC path segment for presence. */
+    constexpr inline auto PRESENCE = misc::StringLiteral{ "/presence" };
+
+    /** @brief OSC path segment for state refresh requests. */
+    constexpr inline auto REFRESH = misc::StringLiteral{ "/refresh" };
+
+    /** @brief OSC path segment for discovery. */
+    constexpr inline auto DISCOVER = misc::StringLiteral{ "/discover" };
+
+    /** @brief OSC path segment for device information. */
+    constexpr inline auto DEVICE = misc::StringLiteral{ "/device" };
+
+    /** @brief OSC address prefix `/opendeck/switch`. */
+    constexpr inline auto SWITCH = misc::string_join(ROOT, SWITCH_COMPONENT);
+
+    /** @brief OSC address prefix `/opendeck/encoder`. */
+    constexpr inline auto ENCODER = misc::string_join(ROOT, ENCODER_COMPONENT);
+
+    /** @brief OSC address prefix `/opendeck/analog`. */
+    constexpr inline auto ANALOG = misc::string_join(ROOT, ANALOG_COMPONENT);
+
+    /** @brief OSC address prefix `/opendeck/output`. */
+    constexpr inline auto BASIC_OUTPUT = misc::string_join(ROOT, BASIC_OUTPUT_COMPONENT);
+
+    /** @brief OSC address prefix `/opendeck/strip`. */
+    constexpr inline auto STRIP = misc::string_join(ROOT, STRIP_COMPONENT);
+
+    /** @brief OSC address prefix `/opendeck/sensors`. */
+    constexpr inline auto SENSORS = misc::string_join(ROOT, SENSORS_COMPONENT);
+
+    /** @brief OSC address prefix `/opendeck/sensors/apds9960`. */
+    constexpr inline auto SENSOR_APDS9960 = misc::string_join(SENSORS, APDS9960);
+
+    /** @brief OSC address `/opendeck/sensors/apds9960/proximity`. */
+    constexpr inline auto SENSOR_APDS9960_PROXIMITY = misc::string_join(SENSOR_APDS9960, PROXIMITY);
+
+    /** @brief OSC address `/opendeck/sensors/apds9960/ambient_light`. */
     constexpr inline auto SENSOR_APDS9960_AMBIENT_LIGHT = misc::string_join(SENSOR_APDS9960, AMBIENT_LIGHT);
-    constexpr inline auto SENSOR_APDS9960_RGB           = misc::string_join(SENSOR_APDS9960, RGB);
-    constexpr inline auto SENSOR_APDS9960_GESTURE       = misc::string_join(SENSOR_APDS9960, GESTURE);
-    constexpr inline auto SENSOR_BNO085                 = misc::string_join(SENSORS, BNO085);
-    constexpr inline auto SENSOR_BNO085_QUATERNION      = misc::string_join(SENSOR_BNO085, QUATERNION);
-    constexpr inline auto SENSOR_BNO085_EULER           = misc::string_join(SENSOR_BNO085, EULER);
-    constexpr inline auto SENSOR_BNO085_GYROSCOPE       = misc::string_join(SENSOR_BNO085, GYROSCOPE);
-    constexpr inline auto SENSOR_BNO085_LINEAR_ACCEL    = misc::string_join(SENSOR_BNO085, LINEAR_ACCEL);
-    constexpr inline auto SENSOR_BNO085_GRAVITY         = misc::string_join(SENSOR_BNO085, GRAVITY);
-    constexpr inline auto SENSOR_CAP1188                = misc::string_join(SENSORS, CAP1188);
-    constexpr inline auto SENSOR_CAP1188_TOUCH          = misc::string_join(SENSOR_CAP1188, TOUCH);
-    constexpr inline auto SENSOR_VL53L4CX               = misc::string_join(SENSORS, VL53L4CX);
-    constexpr inline auto SENSOR_VL53L4CX_DISTANCE      = misc::string_join(SENSOR_VL53L4CX, DISTANCE);
+
+    /** @brief OSC address `/opendeck/sensors/apds9960/rgb`. */
+    constexpr inline auto SENSOR_APDS9960_RGB = misc::string_join(SENSOR_APDS9960, RGB);
+
+    /** @brief OSC address `/opendeck/sensors/apds9960/gesture`. */
+    constexpr inline auto SENSOR_APDS9960_GESTURE = misc::string_join(SENSOR_APDS9960, GESTURE);
+
+    /** @brief OSC address prefix `/opendeck/sensors/bno085`. */
+    constexpr inline auto SENSOR_BNO085 = misc::string_join(SENSORS, BNO085);
+
+    /** @brief OSC address `/opendeck/sensors/bno085/quaternion`. */
+    constexpr inline auto SENSOR_BNO085_QUATERNION = misc::string_join(SENSOR_BNO085, QUATERNION);
+
+    /** @brief OSC address `/opendeck/sensors/bno085/euler`. */
+    constexpr inline auto SENSOR_BNO085_EULER = misc::string_join(SENSOR_BNO085, EULER);
+
+    /** @brief OSC address `/opendeck/sensors/bno085/gyro`. */
+    constexpr inline auto SENSOR_BNO085_GYROSCOPE = misc::string_join(SENSOR_BNO085, GYROSCOPE);
+
+    /** @brief OSC address `/opendeck/sensors/bno085/linear_accel`. */
+    constexpr inline auto SENSOR_BNO085_LINEAR_ACCEL = misc::string_join(SENSOR_BNO085, LINEAR_ACCEL);
+
+    /** @brief OSC address `/opendeck/sensors/bno085/gravity`. */
+    constexpr inline auto SENSOR_BNO085_GRAVITY = misc::string_join(SENSOR_BNO085, GRAVITY);
+
+    /** @brief OSC address prefix `/opendeck/sensors/cap1188`. */
+    constexpr inline auto SENSOR_CAP1188 = misc::string_join(SENSORS, CAP1188);
+
+    /** @brief OSC address `/opendeck/sensors/cap1188/touch`. */
+    constexpr inline auto SENSOR_CAP1188_TOUCH = misc::string_join(SENSOR_CAP1188, TOUCH);
+
+    /** @brief OSC address prefix `/opendeck/sensors/vl53l4cx`. */
+    constexpr inline auto SENSOR_VL53L4CX = misc::string_join(SENSORS, VL53L4CX);
+
+    /** @brief OSC address `/opendeck/sensors/vl53l4cx/distance`. */
+    constexpr inline auto SENSOR_VL53L4CX_DISTANCE = misc::string_join(SENSOR_VL53L4CX, DISTANCE);
+
+    /** @brief OSC address `/opendeck/sensors/vl53l4cx/distance_norm`. */
     constexpr inline auto SENSOR_VL53L4CX_DISTANCE_NORM = misc::string_join(SENSOR_VL53L4CX, DISTANCE_NORM);
-    constexpr inline auto SENSOR_VL53L5CX               = misc::string_join(SENSORS, VL53L5CX);
-    constexpr inline auto SENSOR_VL53L5CX_ROW           = misc::string_join(SENSOR_VL53L5CX, ROW);
-    constexpr inline auto SENSOR_VL53L5CX_NEAREST       = misc::string_join(SENSOR_VL53L5CX, NEAREST);
-    constexpr inline auto SENSOR_VL53L5CX_CENTROID      = misc::string_join(SENSOR_VL53L5CX, CENTROID);
-    constexpr inline auto SENSOR_VL53L5CX_PRESENCE      = misc::string_join(SENSOR_VL53L5CX, PRESENCE);
-    constexpr inline auto REFRESH_REQ                   = misc::string_join(ROOT, REFRESH);
-    constexpr inline auto DISCOVERY                     = misc::string_join(ROOT, DISCOVER);
-    constexpr inline auto DEVICE_INFO                   = misc::string_join(ROOT, DEVICE);
+
+    /** @brief OSC address prefix `/opendeck/sensors/vl53l5cx`. */
+    constexpr inline auto SENSOR_VL53L5CX = misc::string_join(SENSORS, VL53L5CX);
+
+    /** @brief OSC address `/opendeck/sensors/vl53l5cx/row`. */
+    constexpr inline auto SENSOR_VL53L5CX_ROW = misc::string_join(SENSOR_VL53L5CX, ROW);
+
+    /** @brief OSC address `/opendeck/sensors/vl53l5cx/nearest`. */
+    constexpr inline auto SENSOR_VL53L5CX_NEAREST = misc::string_join(SENSOR_VL53L5CX, NEAREST);
+
+    /** @brief OSC address `/opendeck/sensors/vl53l5cx/centroid`. */
+    constexpr inline auto SENSOR_VL53L5CX_CENTROID = misc::string_join(SENSOR_VL53L5CX, CENTROID);
+
+    /** @brief OSC address `/opendeck/sensors/vl53l5cx/presence`. */
+    constexpr inline auto SENSOR_VL53L5CX_PRESENCE = misc::string_join(SENSOR_VL53L5CX, PRESENCE);
+
+    /** @brief OSC address `/opendeck/refresh`. */
+    constexpr inline auto REFRESH_REQ = misc::string_join(ROOT, REFRESH);
+
+    /** @brief OSC address `/opendeck/discover`. */
+    constexpr inline auto DISCOVERY = misc::string_join(ROOT, DISCOVER);
+
+    /** @brief OSC address `/opendeck/device`. */
+    constexpr inline auto DEVICE_INFO = misc::string_join(ROOT, DEVICE);
 
     /**
      * @brief Extracts a component index from an address with a fixed OpenDeck path prefix.

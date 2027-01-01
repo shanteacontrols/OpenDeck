@@ -133,6 +133,7 @@ namespace opendeck::firmware::io::touchscreen
          * @brief Formats and sends a command terminated with the Nextion end-of-command marker.
          *
          * @param line `printf`-style command format string.
+         * @param args Values substituted into the command format string.
          *
          * @return `true` if the formatted command and terminator were written successfully, otherwise `false`.
          */

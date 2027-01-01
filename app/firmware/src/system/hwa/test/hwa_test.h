@@ -43,16 +43,31 @@ namespace opendeck::firmware::sys
             return true;
         }
 
+        /**
+         * @brief Provides the system's input and output subsystems.
+         *
+         * @return I/O collection owned by this backend.
+         */
         IoCollection& io() override
         {
             return _io;
         }
 
+        /**
+         * @brief Provides the system's communication protocols.
+         *
+         * @return Protocol collection owned by this backend.
+         */
         ProtocolCollection& protocol() override
         {
             return _protocol;
         }
 
+        /**
+         * @brief Provides administrative access to the settings database.
+         *
+         * @return Database administrator used by this backend.
+         */
         database::Admin& database() override
         {
             return _database;

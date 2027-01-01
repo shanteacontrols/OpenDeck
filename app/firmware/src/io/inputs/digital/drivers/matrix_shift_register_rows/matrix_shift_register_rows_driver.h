@@ -175,6 +175,8 @@ namespace opendeck::firmware::io::inputs::digital::drivers
 
         /**
          * @brief Samples the full matrix and returns one frame.
+         *
+         * @return Switch states captured by scanning the matrix through the row shift register.
          */
         Frame scan()
         {

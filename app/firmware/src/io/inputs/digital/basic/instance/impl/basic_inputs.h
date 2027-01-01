@@ -48,6 +48,8 @@ namespace opendeck::firmware::io::inputs::digital::basic
 
         /**
          * @brief Returns the number of refreshable digital switch inputs.
+         *
+         * @return Number of switches available for a state refresh.
          */
         size_t refreshable_components() const override;
 
@@ -99,6 +101,7 @@ namespace opendeck::firmware::io::inputs::digital::basic
         /**
          * @brief Publishes the action configured for a switch event.
          *
+         * @param result Decoded switch action to publish.
          * @param ignore_freeze When `true`, allows refresh-triggered output while the subsystem is frozen.
          */
         void publish_result(const Result& result, bool ignore_freeze = false);

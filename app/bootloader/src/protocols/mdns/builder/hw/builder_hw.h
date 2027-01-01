@@ -18,6 +18,11 @@ namespace opendeck::bootloader::protocols::mdns
     class Builder
     {
         public:
+        /**
+         * @brief Builds the bootloader mDNS responder using the board identity.
+         *
+         * @param mcu Board interface that supplies the device identity.
+         */
         explicit Builder(opendeck::common::mcu::Hwa& mcu)
             : _hwa(mcu)
             , _base_mdns(_hwa)

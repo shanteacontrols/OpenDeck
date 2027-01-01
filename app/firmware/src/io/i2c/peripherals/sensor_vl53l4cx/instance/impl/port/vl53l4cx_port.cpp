@@ -20,6 +20,11 @@
 #endif
 #endif
 
+/**
+ * @class VL53L4CX
+ * @brief Platform hooks for the external VL53L4CX ranging driver.
+ */
+
 namespace
 {
     constexpr uint8_t WORD_HIGH_BYTE_SHIFT     = zlibs::utils::misc::BYTE_BIT_COUNT;
@@ -29,21 +34,63 @@ namespace
     constexpr size_t  REGISTER_ADDRESS_SIZE    = zlibs::utils::misc::WORD_SIZE_IN_BYTES;
 }    // namespace
 
+/**
+ * @memberof VL53L4CX
+ * @brief Writes consecutive sensor registers.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Source buffer containing the bytes to send.
+ * @param count Number of bytes to transfer.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WriteMulti(VL53L4CX_DEV dev, uint16_t index, uint8_t* data, uint32_t count)
 {
     return VL53L4CX_I2CWrite(dev->I2cDevAddr, index, data, static_cast<uint16_t>(count));
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Reads consecutive sensor registers.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Destination for the register contents.
+ * @param count Number of bytes to transfer.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_ReadMulti(VL53L4CX_DEV dev, uint16_t index, uint8_t* data, uint32_t count)
 {
     return VL53L4CX_I2CRead(dev->I2cDevAddr, index, data, static_cast<uint16_t>(count));
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Writes one register byte.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Byte to write.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WrByte(VL53L4CX_DEV dev, uint16_t index, uint8_t data)
 {
     return VL53L4CX_I2CWrite(dev->I2cDevAddr, index, &data, 1);
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Writes a 16-bit value, most significant byte first.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Unsigned 16-bit value to write.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WrWord(VL53L4CX_DEV dev, uint16_t index, uint16_t data)
 {
     std::array<uint8_t, zlibs::utils::misc::WORD_SIZE_IN_BYTES> buffer = {
@@ -54,6 +101,16 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_WrWord(VL53L4CX_DEV dev, uint16_t index, uint1
     return VL53L4CX_I2CWrite(dev->I2cDevAddr, index, buffer.data(), buffer.size());
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Writes a 32-bit value, most significant byte first.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Unsigned 32-bit value to write.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WrDWord(VL53L4CX_DEV dev, uint16_t index, uint32_t data)
 {
     std::array<uint8_t, zlibs::utils::misc::DWORD_SIZE_IN_BYTES> buffer = {
@@ -66,11 +123,31 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_WrDWord(VL53L4CX_DEV dev, uint16_t index, uint
     return VL53L4CX_I2CWrite(dev->I2cDevAddr, index, buffer.data(), buffer.size());
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Reads one register byte.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Destination for the register contents.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_RdByte(VL53L4CX_DEV dev, uint16_t index, uint8_t* data)
 {
     return VL53L4CX_I2CRead(dev->I2cDevAddr, index, data, 1);
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Reads a big-endian 16-bit register value.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Destination for the register contents.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_RdWord(VL53L4CX_DEV dev, uint16_t index, uint16_t* data)
 {
     std::array<uint8_t, zlibs::utils::misc::WORD_SIZE_IN_BYTES> buffer = {};
@@ -84,6 +161,16 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_RdWord(VL53L4CX_DEV dev, uint16_t index, uint1
     return status;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Reads a big-endian 32-bit register value.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param data Destination for the register contents.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_RdDWord(VL53L4CX_DEV dev, uint16_t index, uint32_t* data)
 {
     std::array<uint8_t, zlibs::utils::misc::DWORD_SIZE_IN_BYTES> buffer = {};
@@ -100,6 +187,17 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_RdDWord(VL53L4CX_DEV dev, uint16_t index, uint
     return status;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Reads, masks and updates one register byte.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param index Register address on the sensor.
+ * @param and_data Mask applied before setting bits.
+ * @param or_data Bits to set after masking.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_UpdateByte(VL53L4CX_DEV dev, uint16_t index, uint8_t and_data, uint8_t or_data)
 {
     uint8_t buffer = 0;
@@ -114,6 +212,17 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_UpdateByte(VL53L4CX_DEV dev, uint16_t index, u
     return status;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Sends a register address and payload through the board I2C backend.
+ *
+ * @param device_address Sensor address with the read/write bit in the low position.
+ * @param register_address First sensor register to access.
+ * @param data Source buffer containing the bytes to send.
+ * @param size Number of bytes in the buffer.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_I2CWrite(uint8_t device_address, uint16_t register_address, uint8_t* data, uint16_t size)
 {
     if (dev_i2c == nullptr)
@@ -145,6 +254,17 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_I2CWrite(uint8_t device_address, uint16_t regi
     return VL53L4CX_ERROR_NONE;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Selects the register and reads its contents through the board I2C backend.
+ *
+ * @param device_address Sensor address with the read/write bit in the low position.
+ * @param register_address First sensor register to access.
+ * @param data Destination for the register contents.
+ * @param size Number of bytes in the buffer.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_I2CRead(uint8_t device_address, uint16_t register_address, uint8_t* data, uint16_t size)
 {
     if (dev_i2c == nullptr)
@@ -167,6 +287,14 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_I2CRead(uint8_t device_address, uint16_t regis
     return VL53L4CX_ERROR_NONE;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Reads the system clock for sensor timeouts.
+ *
+ * @param tick_count_ms Receives the low 32 bits of system uptime in milliseconds.
+ *
+ * @return Always `VL53L4CX_ERROR_NONE`.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_GetTickCount(uint32_t* tick_count_ms)
 {
     *tick_count_ms = k_uptime_get_32();
@@ -174,6 +302,15 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_GetTickCount(uint32_t* tick_count_ms)
     return VL53L4CX_ERROR_NONE;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Sleeps for the requested microsecond interval.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param wait_us Delay in microseconds.
+ *
+ * @return Always `VL53L4CX_ERROR_NONE`.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WaitUs([[maybe_unused]] VL53L4CX_Dev_t* dev, int32_t wait_us)
 {
     k_sleep(K_USEC(wait_us));
@@ -181,6 +318,15 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_WaitUs([[maybe_unused]] VL53L4CX_Dev_t* dev, i
     return VL53L4CX_ERROR_NONE;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Sleeps for the requested millisecond interval.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param wait_ms Delay in milliseconds.
+ *
+ * @return Always `VL53L4CX_ERROR_NONE`.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WaitMs([[maybe_unused]] VL53L4CX_Dev_t* dev, int32_t wait_ms)
 {
     k_msleep(wait_ms);
@@ -188,6 +334,19 @@ VL53L4CX_Error VL53L4CX::VL53L4CX_WaitMs([[maybe_unused]] VL53L4CX_Dev_t* dev, i
     return VL53L4CX_ERROR_NONE;
 }
 
+/**
+ * @memberof VL53L4CX
+ * @brief Polls a masked register until it matches or the deadline expires.
+ *
+ * @param dev Sensor handle supplied by the driver.
+ * @param timeout_ms Maximum polling time in milliseconds.
+ * @param index Register address on the sensor.
+ * @param value Expected value after masking.
+ * @param mask Bits to compare with the expected value.
+ * @param poll_delay_ms Pause between register reads in milliseconds.
+ *
+ * @return `VL53L4CX_ERROR_NONE` on success or the sensor driver error code.
+ */
 VL53L4CX_Error VL53L4CX::VL53L4CX_WaitValueMaskEx(VL53L4CX_Dev_t* dev,
                                                   uint32_t        timeout_ms,
                                                   uint16_t        index,

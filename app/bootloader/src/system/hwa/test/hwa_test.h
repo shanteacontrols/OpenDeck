@@ -15,26 +15,43 @@ namespace opendeck::bootloader::system
     class HwaTest : public Hwa
     {
         public:
+        /**
+         * @brief Simulates processing a pending firmware update.
+         *
+         * @return Configured result of the update attempt.
+         */
         bool consume_staged_update() override
         {
             return _consume_staged_update;
         }
 
+        /** @brief Records a request to reboot into the application. */
         void reboot_application() override
         {
             _reboot_application_called = true;
         }
 
+        /** @brief Records a request to initialize the bootloader indicators. */
         void init_indicators() override
         {
             _init_indicators_called = true;
         }
 
+        /**
+         * @brief Simulates WebUSB startup.
+         *
+         * @return Configured WebUSB initialization result.
+         */
         bool init_webusb() override
         {
             return _init_webusb_result;
         }
 
+        /**
+         * @brief Simulates mDNS startup.
+         *
+         * @return Configured mDNS initialization result.
+         */
         bool init_mdns() override
         {
             return _init_mdns_result;

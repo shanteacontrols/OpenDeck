@@ -16,6 +16,7 @@ namespace opendeck::bootloader::io::indicators
     class Builder
     {
         public:
+        /** @brief Connects the bootloader indicators to the board's indicator driver. */
         Builder()
             : _instance(_hwa)
         {}

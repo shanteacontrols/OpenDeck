@@ -442,6 +442,7 @@ namespace opendeck::firmware::database
         /**
          * @brief Reads a value from the common settings block.
          *
+         * @param section Common settings section to access.
          * @param index Setting index within the common block.
          *
          * @return Stored value, or zero on failure.
@@ -524,6 +525,7 @@ namespace opendeck::firmware::database
         /**
          * @brief Writes a value to the common settings block.
          *
+         * @param section Common settings section to access.
          * @param index Setting index within the common block.
          * @param value Value to write.
          *

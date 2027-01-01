@@ -14,6 +14,14 @@
 
 namespace opendeck::tests::dfu_upload
 {
+    /**
+     * @brief Encodes a DFU upload command and its optional payload.
+     *
+     * @param command Upload command.
+     * @param payload Optional command data.
+     *
+     * @return Command frame ready to submit to the transport.
+     */
     inline std::vector<uint8_t> command_frame(opendeck::common::dfu::upload::Command command,
                                               std::span<const uint8_t>               payload = {})
     {
@@ -32,16 +40,36 @@ namespace opendeck::tests::dfu_upload
         return frame;
     }
 
+    /**
+     * @brief Wraps firmware bytes in an upload chunk.
+     *
+     * @param payload Firmware bytes to include.
+     *
+     * @return Encoded chunk frame.
+     */
     inline std::vector<uint8_t> chunk_frame(std::span<const uint8_t> payload)
     {
         return command_frame(opendeck::common::dfu::upload::Command::Chunk, payload);
     }
 
+    /**
+     * @brief Creates a request to begin a firmware upload.
+     *
+     * @return Encoded begin frame.
+     */
     inline std::vector<uint8_t> begin_frame()
     {
         return command_frame(opendeck::common::dfu::upload::Command::Begin);
     }
 
+    /**
+     * @brief Checks an upload acknowledgement against the expected command and progress.
+     *
+     * @param response Acknowledgement returned by the device.
+     * @param command Upload command.
+     * @param status Expected upload status.
+     * @param bytes_written Expected number of payload bytes written.
+     */
     inline void expect_ack(const opendeck::common::dfu::upload::Ack& response,
                            opendeck::common::dfu::upload::Command    command,
                            opendeck::common::dfu::upload::Status     status,
@@ -53,6 +81,14 @@ namespace opendeck::tests::dfu_upload
         EXPECT_EQ(response.bytes_written, bytes_written);
     }
 
+    /**
+     * @brief Checks an upload acknowledgement against the expected command and progress.
+     *
+     * @param response Acknowledgement returned by the device.
+     * @param command Upload command.
+     * @param status Expected upload status.
+     * @param bytes_written Expected number of payload bytes written.
+     */
     inline void expect_ack(const std::vector<uint8_t>&            response,
                            opendeck::common::dfu::upload::Command command,
                            opendeck::common::dfu::upload::Status  status,

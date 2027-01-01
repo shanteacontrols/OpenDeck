@@ -25,10 +25,20 @@ namespace opendeck::firmware::protocol::midi
     class Midi : public protocol::Base
     {
         public:
+        /**
+         * @brief Connects the MIDI transports to their shared configuration.
+         *
+         * @param usb USB MIDI transport.
+         * @param serial Serial MIDI transport.
+         * @param ble Bluetooth MIDI transport.
+         * @param database Database that supplies the component settings.
+         */
         Midi(UsbMidi&    usb,
              SerialMidi& serial,
              BleMidi&    ble,
              Database&   database);
+
+        /** @brief Releases the MIDI subsystem's resources. */
         ~Midi() override;
 
         /**

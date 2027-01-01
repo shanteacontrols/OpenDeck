@@ -738,49 +738,81 @@ namespace opendeck::tests
             return response.at(4);
         }
 
-        /** @brief Maps a global section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps a global section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Global` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Global)
         {
             return opendeck::firmware::sys::Config::Block::Global;
         }
 
-        /** @brief Maps a switch section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps a switch section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Switch` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Switch)
         {
             return opendeck::firmware::sys::Config::Block::Switches;
         }
 
-        /** @brief Maps an encoder section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps an encoder section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Encoder` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Encoder)
         {
             return opendeck::firmware::sys::Config::Block::Encoders;
         }
 
-        /** @brief Maps an analog section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps an analog section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Analog` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Analog)
         {
             return opendeck::firmware::sys::Config::Block::Analog;
         }
 
-        /** @brief Maps an output section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps an output section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `BasicOutputs` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::BasicOutputs)
         {
             return opendeck::firmware::sys::Config::Block::BasicOutputs;
         }
 
-        /** @brief Maps a strip section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps a strip section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Strips` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Strips)
         {
             return opendeck::firmware::sys::Config::Block::Strips;
         }
 
-        /** @brief Maps an I2C section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps an I2C section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `I2c` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::I2c)
         {
             return opendeck::firmware::sys::Config::Block::I2c;
         }
 
-        /** @brief Maps a touchscreen section enum to its SysEx configuration block. */
+        /**
+         * @brief Maps a touchscreen section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Touchscreen` section.
+         */
         static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Touchscreen)
         {
             return opendeck::firmware::sys::Config::Block::Touchscreen;

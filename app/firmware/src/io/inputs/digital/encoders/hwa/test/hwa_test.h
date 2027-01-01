@@ -19,6 +19,7 @@ namespace opendeck::firmware::io::inputs::digital::encoders
         public:
         HwaTest() = default;
 
+        /** @brief Supplies the simulated encoder sample for the requested index. */
         MOCK_METHOD1(state, std::optional<uint8_t>(size_t index));
     };
 }    // namespace opendeck::firmware::io::inputs::digital::encoders

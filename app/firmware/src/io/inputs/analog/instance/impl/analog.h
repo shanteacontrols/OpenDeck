@@ -58,6 +58,8 @@ namespace opendeck::firmware::io::inputs::analog
 
         /**
          * @brief Returns the number of refreshable analog inputs.
+         *
+         * @return Number of analog inputs available for a state refresh.
          */
         size_t refreshable_components() const override;
 

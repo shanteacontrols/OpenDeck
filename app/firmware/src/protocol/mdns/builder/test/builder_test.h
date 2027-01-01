@@ -18,6 +18,7 @@ namespace opendeck::firmware::protocol::mdns
     class Builder
     {
         public:
+        /** @brief Builds an mDNS test instance with its own database. */
         Builder()
             : _database(_default_database_builder.instance())
             , _instance(_hwa, _services, _database)

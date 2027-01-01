@@ -38,11 +38,17 @@ namespace opendeck::bootloader::dfu::staged_update_reader
 
         /**
          * @brief Invalidates the staged-update marker.
+         *
+         * @return `true` if the pending update marker was cleared.
          */
         bool clear_pending();
 
         /**
          * @brief Reads the staged DFU header from the start of the partition.
+         *
+         * @param header Destination for the staged image header.
+         *
+         * @return `true` if the header was read successfully.
          */
         bool read_header(opendeck::common::dfu::dfu_stream_parser::Header& header);
     };

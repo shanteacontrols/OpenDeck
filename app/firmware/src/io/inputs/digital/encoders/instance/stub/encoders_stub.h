@@ -30,12 +30,15 @@ namespace opendeck::firmware::io::inputs::digital::encoders
 
         /**
          * @brief Allow the switch subsystem to start without encoders.
+         *
+         * @return Always `true`. The stub needs no hardware initialization.
          */
         bool init() override
         {
             return true;
         }
 
+        /** @brief Ignores state changes when encoders are unavailable. */
         void process_state_changes()
         {
         }

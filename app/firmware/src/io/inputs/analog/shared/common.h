@@ -70,12 +70,25 @@ namespace opendeck::firmware::io::inputs::analog
      */
     struct AdcConfig
     {
-        static constexpr uint16_t ADC_MIN_VALUE               = 0;
-        static constexpr uint16_t ADC_MAX_VALUE               = 4095;
-        static constexpr uint16_t FSR_MIN_VALUE               = 160;
-        static constexpr uint16_t FSR_MAX_VALUE               = 1360;
-        static constexpr uint16_t AFTERTOUCH_MAX_VALUE        = 2400;
-        static constexpr uint16_t DIGITAL_VALUE_THRESHOLD_ON  = 3000;
+        /** @brief Lowest raw ADC reading. */
+        static constexpr uint16_t ADC_MIN_VALUE = 0;
+
+        /** @brief Highest raw ADC reading. */
+        static constexpr uint16_t ADC_MAX_VALUE = 4095;
+
+        /** @brief Lower bound of the force sensor's working range in ADC counts. */
+        static constexpr uint16_t FSR_MIN_VALUE = 160;
+
+        /** @brief Upper bound of the force sensor's working range in ADC counts. */
+        static constexpr uint16_t FSR_MAX_VALUE = 1360;
+
+        /** @brief Upper bound of the aftertouch range in ADC counts. */
+        static constexpr uint16_t AFTERTOUCH_MAX_VALUE = 2400;
+
+        /** @brief ADC threshold for switching a digital input on. */
+        static constexpr uint16_t DIGITAL_VALUE_THRESHOLD_ON = 3000;
+
+        /** @brief ADC threshold for switching a digital input off. */
         static constexpr uint16_t DIGITAL_VALUE_THRESHOLD_OFF = 1000;
     };
 }    // namespace opendeck::firmware::io::inputs::analog

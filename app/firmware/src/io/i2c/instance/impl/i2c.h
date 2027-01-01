@@ -28,6 +28,7 @@ namespace opendeck::firmware::io::i2c
          */
         explicit I2c(HwaBase& hwa);
 
+        /** @brief Releases resources held by the I2C subsystem. */
         ~I2c() override;
 
         /**

@@ -153,7 +153,11 @@ namespace opendeck::firmware::protocol::mdns
             packet_callback = std::move(callback);
         }
 
-        /** @brief Simulates a query with the configured result. */
+        /**
+         * @brief Simulates a query with the configured result.
+         *
+         * @return `true` if a packet callback is registered and the simulated query succeeds.
+         */
         bool query() override
         {
             if (!packet_callback)
@@ -187,7 +191,13 @@ namespace opendeck::firmware::protocol::mdns
             return probe_result;
         }
 
-        /** @brief Tracks whether the responder answers for the shared name. */
+        /**
+         * @brief Tracks whether the responder answers for the shared name.
+         *
+         * @param enabled `true` to claim the shared hostname, `false` to release it.
+         *
+         * @return `true` if the requested alias state was accepted.
+         */
         bool set_alias(bool enabled) override
         {
             alias_enabled = enabled && alias_result;
@@ -195,7 +205,12 @@ namespace opendeck::firmware::protocol::mdns
             return !enabled || alias_result;
         }
 
-        /** @brief Records announcements and withdrawals without sending packets. */
+        /**
+         * @brief Records announcements and withdrawals without sending packets.
+         *
+         * @param local Local IPv4 address in network byte order.
+         * @param ttl Record lifetime in seconds, or zero to withdraw it.
+         */
         void announce_alias(Peers::Address local, uint32_t ttl) override
         {
             announced_address = local;

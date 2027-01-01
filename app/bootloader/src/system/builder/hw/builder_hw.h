@@ -16,6 +16,7 @@ namespace opendeck::bootloader::system
     class Builder
     {
         public:
+        /** @brief Builds the bootloader system with the hardware backend. */
         Builder()
             : _instance(_hwa)
         {}

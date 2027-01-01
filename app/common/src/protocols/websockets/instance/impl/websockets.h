@@ -32,6 +32,8 @@ namespace opendeck::common::protocols::websockets
          * @param hwa Platform hooks used for WebSocket I/O.
          */
         explicit BaseWebSockets(Hwa& hwa);
+
+        /** @brief Releases resources owned by the shared WebSocket transport. */
         ~BaseWebSockets() override;
 
         /**
@@ -90,6 +92,8 @@ namespace opendeck::common::protocols::websockets
 
         /**
          * @brief Stops the WebSockets server and worker threads.
+         *
+         * @return `true` if the transport stopped successfully.
          */
         bool stop();
 

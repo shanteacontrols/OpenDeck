@@ -22,10 +22,20 @@ namespace opendeck::firmware::protocol::mdns
         class Provider : public ServiceProvider
         {
             public:
+            /**
+             * @brief Creates a test provider for one advertised service.
+             *
+             * @param service Service to advertise.
+             */
             explicit Provider(opendeck::common::protocols::mdns::Service service)
                 : _service(service)
             {}
 
+            /**
+             * @brief Returns the service supplied by this provider.
+             *
+             * @return Service descriptor used by the test.
+             */
             opendeck::common::protocols::mdns::Service service() override
             {
                 return _service;
@@ -41,6 +51,7 @@ namespace opendeck::firmware::protocol::mdns
         uint16_t                                                               websockets_port     = 0;
         uint16_t                                                               osc_port            = 0;
 
+        /** @brief Connects the test service providers to the discovery list. */
         ServicesTest()
             : _websockets({
                   .instance     = websockets_instance,
@@ -55,6 +66,11 @@ namespace opendeck::firmware::protocol::mdns
             , _services({ &_websockets, &_osc })
         {}
 
+        /**
+         * @brief Exposes the services advertised during the test.
+         *
+         * @return View of the configured service providers.
+         */
         std::span<ServiceProvider* const> services() override
         {
             return std::span<ServiceProvider* const>(_services.data(), _services.size());

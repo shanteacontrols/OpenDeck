@@ -15,6 +15,7 @@ namespace opendeck::firmware::io::outputs::digital::basic
     class Driver : public Hwa
     {
         public:
+        /** @brief Ignores output changes on a board without digital outputs. */
         void set_level(size_t, uint8_t) override
         {
         }

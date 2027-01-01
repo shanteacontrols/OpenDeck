@@ -258,6 +258,7 @@ namespace opendeck::firmware::signaling
      */
     struct OscSensorVl53l5cxRowSignal
     {
+        /** @brief Maximum number of zone distances carried by one row signal. */
         static constexpr size_t DISTANCE_COUNT = 8;
 
         size_t                              row         = 0;
@@ -391,6 +392,7 @@ namespace opendeck::firmware::signaling
      */
     struct ConfigRequestSignal
     {
+        /** @brief Capacity of the configuration request buffer in bytes. */
         static constexpr size_t DATA_SIZE = zlibs::utils::sysex_conf::MAX_MESSAGE_SIZE;
         using Data                        = std::array<uint8_t, DATA_SIZE>;
 
@@ -399,6 +401,13 @@ namespace opendeck::firmware::signaling
 
         ConfigRequestSignal() = default;
 
+        /**
+         * @brief Captures a configuration request and its originating transport session.
+         *
+         * @param transport Transport that delivered the request.
+         * @param data Configuration request bytes to copy.
+         * @param session_id Identifier of the originating configuration session.
+         */
         ConfigRequestSignal(ConfigTransport transport, std::span<const uint8_t> data, uint32_t session_id = 0)
             : transport(transport)
             , session_id(session_id)
@@ -406,6 +415,13 @@ namespace opendeck::firmware::signaling
             set_data(data);
         }
 
+        /**
+         * @brief Copies a request into the signal's storage.
+         *
+         * @param data Configuration request bytes to copy.
+         *
+         * @return `true` if the request fits in the buffer.
+         */
         bool set_data(std::span<const uint8_t> data)
         {
             if (data.size() > _data.size())
@@ -422,6 +438,11 @@ namespace opendeck::firmware::signaling
             return true;
         }
 
+        /**
+         * @brief Exposes the stored request bytes.
+         *
+         * @return View of the populated part of the buffer.
+         */
         std::span<const uint8_t> data() const
         {
             return std::span<const uint8_t>(_data.data(), _size);
@@ -457,11 +478,20 @@ namespace opendeck::firmware::signaling
     class NetworkIdentitySignal
     {
         public:
-        static constexpr size_t NAME_SIZE         = opendeck::common::protocols::mdns::NETWORK_NAME_SIZE;
+        /** @brief Storage reserved for the network name in bytes. */
+        static constexpr size_t NAME_SIZE = opendeck::common::protocols::mdns::NETWORK_NAME_SIZE;
+
+        /** @brief Number of bytes in the IPv4 address. */
         static constexpr size_t IPV4_ADDRESS_SIZE = opendeck::common::protocols::mdns::IPV4_ADDRESS_SIZE;
 
         NetworkIdentitySignal() = default;
 
+        /**
+         * @brief Captures the device's network name and IPv4 address.
+         *
+         * @param network_name Device name advertised on the network.
+         * @param address IPv4 address in network byte order.
+         */
         NetworkIdentitySignal(std::string_view network_name, std::string_view address)
         {
             copy_to_buffer(network_name, _name);

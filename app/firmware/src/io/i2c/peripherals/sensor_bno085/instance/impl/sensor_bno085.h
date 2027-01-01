@@ -30,6 +30,7 @@ namespace opendeck::firmware::io::i2c::sensor_bno085
          * @brief Constructs the BNO085 peripheral bound to the shared I2C backend.
          *
          * @param hwa Hardware abstraction used to communicate with the sensor.
+         * @param database Database that supplies the component settings.
          */
         explicit SensorBno085(Hwa& hwa, Database& database);
 

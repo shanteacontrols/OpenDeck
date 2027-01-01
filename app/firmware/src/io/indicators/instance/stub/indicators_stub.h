@@ -15,11 +15,17 @@ namespace opendeck::firmware::io::indicators
     class Indicators : public io::Base
     {
         public:
+        /**
+         * @brief Reports that indicators are unavailable.
+         *
+         * @return Always `false`.
+         */
         bool init() override
         {
             return false;
         }
 
+        /** @brief Leaves the inactive indicator backend unchanged. */
         void deinit() override
         {}
     };

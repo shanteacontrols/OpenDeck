@@ -48,6 +48,8 @@ namespace opendeck::firmware::io::outputs::digital::basic
 
         /**
          * @brief Returns the number of logical outputs that can report their level over OSC.
+         *
+         * @return Number of logical outputs available for a state refresh.
          */
         size_t refreshable_components() const override;
 
@@ -80,7 +82,11 @@ namespace opendeck::firmware::io::outputs::digital::basic
             PulseSpeed pulse_speed = PulseSpeed::NoPulse;
             bool       visible     = false;
 
-            /** @brief Returns the output level in percent for the current pulse phase. */
+            /**
+             * @brief Returns the output level in percent for the current pulse phase.
+             *
+             * @return Configured level when visible, otherwise the minimum output level.
+             */
             uint8_t visible_level() const
             {
                 return visible ? level : OUTPUT_LEVEL_MIN;
@@ -108,7 +114,11 @@ namespace opendeck::firmware::io::outputs::digital::basic
          */
         void set_all_static_on();
 
-        /** Applies the pulse setting when configuration or the active preset changes. */
+        /**
+         * @brief Applies the pulse setting when configuration or the active preset changes.
+         *
+         * @param enabled `true` to synchronize output pulses with MIDI clock ticks.
+         */
         void set_pulse_with_midi_clock(bool enabled);
 
         /**
@@ -117,7 +127,11 @@ namespace opendeck::firmware::io::outputs::digital::basic
          */
         void reset_pulse();
 
-        /** Writes the new phase to outputs assigned to each rate that toggled. */
+        /**
+         * @brief Writes the new phase to outputs assigned to each rate that toggled.
+         *
+         * @param changes Pending pulse updates for the logical outputs.
+         */
         void apply_pulse_changes(const MidiPulseClock::Changes& changes);
 
         /**

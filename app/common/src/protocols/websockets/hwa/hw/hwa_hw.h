@@ -34,6 +34,13 @@ namespace opendeck::common::protocols::websockets
             : _resource_detail(resource_detail)
         {}
 
+        /**
+         * @brief Registers the endpoint and starts the HTTP server.
+         *
+         * @param endpoint Handler for upgraded WebSocket connections.
+         *
+         * @return Server startup status, zero on success.
+         */
         int start_server(Endpoint& endpoint) override
         {
             _resource_detail.user_data = &endpoint;
@@ -41,11 +48,21 @@ namespace opendeck::common::protocols::websockets
             return http_server_start();
         }
 
+        /** @brief Stops the HTTP server that handles WebSocket upgrades. */
         void stop_server() override
         {
             http_server_stop();
         }
 
+        /**
+         * @brief Receives part or all of a WebSocket frame.
+         *
+         * @param socket WebSocket descriptor.
+         * @param buffer Buffer for the received data.
+         * @param info Receives the frame type and remaining length.
+         *
+         * @return Number of bytes received or a negative error code.
+         */
         int receive(int socket, std::span<uint8_t> buffer, FrameInfo& info) override
         {
             uint32_t message_type = 0;
@@ -65,6 +82,14 @@ namespace opendeck::common::protocols::websockets
             return received;
         }
 
+        /**
+         * @brief Sends a complete binary WebSocket message.
+         *
+         * @param socket WebSocket descriptor.
+         * @param data Bytes to transmit.
+         *
+         * @return Number of bytes sent or a negative error code.
+         */
         int send(int socket, std::span<const uint8_t> data) override
         {
             return websocket_send_msg(socket,
@@ -76,6 +101,11 @@ namespace opendeck::common::protocols::websockets
                                       SYS_FOREVER_MS);
         }
 
+        /**
+         * @brief Unregisters a WebSocket from the network stack.
+         *
+         * @param socket WebSocket descriptor.
+         */
         void unregister(int socket) override
         {
             websocket_unregister(socket);

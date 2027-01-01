@@ -28,7 +28,9 @@ namespace opendeck::firmware::protocol::osc
     {
         using type = int32_t;    // NOLINT(readability-identifier-naming)
 
-        type                  value    = 0;
+        type value = 0;
+
+        /** @brief OSC type tag for a signed 32-bit integer. */
         static constexpr char TYPE_TAG = 'i';
     };
 
@@ -39,7 +41,9 @@ namespace opendeck::firmware::protocol::osc
     {
         using type = std::string_view;    // NOLINT(readability-identifier-naming)
 
-        type                  value    = {};
+        type value = {};
+
+        /** @brief OSC type tag for a string. */
         static constexpr char TYPE_TAG = 's';
     };
 
@@ -50,7 +54,9 @@ namespace opendeck::firmware::protocol::osc
     {
         using type = float;    // NOLINT(readability-identifier-naming)
 
-        type                  value    = 0.0F;
+        type value = 0.0F;
+
+        /** @brief OSC type tag for a 32-bit floating-point value. */
         static constexpr char TYPE_TAG = 'f';
     };
 

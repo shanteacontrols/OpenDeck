@@ -69,11 +69,23 @@ namespace opendeck::common::protocols::websockets
         static_assert(TxQueueSize > 0, "TX queue size must be larger than 0.");
 
         public:
+        /**
+         * @brief Provides scratch space for the next incoming frame.
+         *
+         * @return Writable view of the receive buffer.
+         */
         std::span<uint8_t> rx_buffer() override
         {
             return _rx_buffer;
         }
 
+        /**
+         * @brief Copies an outgoing frame into the transmit queue.
+         *
+         * @param data Frame bytes to enqueue.
+         *
+         * @return `true` if the frame fits and was queued.
+         */
         bool insert_tx(std::span<const uint8_t> data) override
         {
             if (data.size() > TxFrameSize)
@@ -92,6 +104,11 @@ namespace opendeck::common::protocols::websockets
             return _tx_queue.insert(frame);
         }
 
+        /**
+         * @brief Removes the oldest queued frame.
+         *
+         * @return View of the frame bytes, or no value if the queue was empty.
+         */
         std::optional<std::span<const uint8_t>> remove_tx() override
         {
             const zlibs::utils::misc::LockGuard lock(_tx_queue_lock);
@@ -107,6 +124,7 @@ namespace opendeck::common::protocols::websockets
             return std::span<const uint8_t>(_tx_buffer.data(), frame->size);
         }
 
+        /** @brief Discards all queued transmit frames. */
         void reset_tx() override
         {
             const zlibs::utils::misc::LockGuard lock(_tx_queue_lock);

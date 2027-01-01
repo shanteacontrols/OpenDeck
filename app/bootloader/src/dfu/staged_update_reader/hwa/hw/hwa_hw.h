@@ -18,6 +18,8 @@ namespace opendeck::bootloader::dfu::staged_update_reader
         public:
         /**
          * @brief Constructs staged reader storage around a staged DFU backend.
+         *
+         * @param area Flash area containing the staged update.
          */
         explicit HwaHw(opendeck::common::dfu::flash_area::Hwa& area)
             : _hwa(area)
@@ -25,6 +27,8 @@ namespace opendeck::bootloader::dfu::staged_update_reader
 
         /**
          * @brief Returns the staged DFU flash area.
+         *
+         * @return Flash backend for the staged image.
          */
         opendeck::common::dfu::flash_area::Hwa& flash_area() override
         {

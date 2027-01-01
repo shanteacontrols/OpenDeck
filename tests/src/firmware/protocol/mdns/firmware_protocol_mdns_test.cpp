@@ -52,6 +52,7 @@ namespace
     class NetworkIdentityCollector
     {
         public:
+        /** @brief Subscribes to network identity changes. */
         NetworkIdentityCollector()
         {
             signaling::subscribe<signaling::NetworkIdentitySignal>(
@@ -72,6 +73,11 @@ namespace
             std::string ipv4_address = {};
         };
 
+        /**
+         * @brief Copies the network identities seen by the collector.
+         *
+         * @return Snapshot of the received identity signals.
+         */
         std::vector<Signal> signals() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

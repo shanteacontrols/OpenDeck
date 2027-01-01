@@ -51,6 +51,8 @@ namespace opendeck::firmware::io::inputs::digital::encoders
 
         /**
          * @brief Returns the number of refreshable encoders.
+         *
+         * @return Number of encoders available for a state refresh.
          */
         size_t refreshable_components() const override;
 

@@ -15,18 +15,22 @@ namespace opendeck::tests
     class NoOpDatabaseHandlers : public opendeck::firmware::database::Handlers
     {
         public:
+        /** @brief Handles a preset change in the test backend. */
         void preset_change(uint8_t) override
         {
         }
 
+        /** @brief Handles the start of a factory reset in the test backend. */
         void factory_reset_start() override
         {
         }
 
+        /** @brief Handles completion of a factory reset in the test backend. */
         void factory_reset_done() override
         {
         }
 
+        /** @brief Handles database initialization in the test backend. */
         void initialized() override
         {
         }

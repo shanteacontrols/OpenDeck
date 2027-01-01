@@ -15,6 +15,11 @@ namespace opendeck::bootloader::io::indicators
     class HwaTest : public Hwa
     {
         public:
+        /**
+         * @brief Records an indicator initialization attempt.
+         *
+         * @return Configured initialization result.
+         */
         bool init() override
         {
             _init_called = true;
@@ -22,11 +27,13 @@ namespace opendeck::bootloader::io::indicators
             return _init_result;
         }
 
+        /** @brief Records a request to turn the bootloader indicator on. */
         void on() override
         {
             _on_called = true;
         }
 
+        /** @brief Records a request to turn the bootloader indicator off. */
         void off() override
         {
             _off_called = true;

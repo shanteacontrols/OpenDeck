@@ -25,7 +25,10 @@ namespace opendeck::firmware::io::outputs::strips
             return PixelFormat::Grb;
         }
 
+        /** @brief Mocks strip driver initialization. */
         MOCK_METHOD(bool, init, (), (override));
+
+        /** @brief Captures a request to send channel values to the strip. */
         MOCK_METHOD(bool, write, (std::span<uint8_t> channels), (override));
     };
 }    // namespace opendeck::firmware::io::outputs::strips

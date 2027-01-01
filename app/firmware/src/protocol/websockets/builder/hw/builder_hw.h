@@ -17,6 +17,7 @@ namespace opendeck::firmware::protocol::websockets
     class Builder
     {
         public:
+        /** @brief Connects the WebSocket protocol to the hardware server. */
         Builder()
             : _instance(_hwa)
         {}

@@ -9,6 +9,7 @@
 
 namespace opendeck::common::dfu::flash_area
 {
+    /** @brief Byte value left by a flash erase. */
     static constexpr uint8_t ERASED_BYTE = 0xFFU;
 
     /**

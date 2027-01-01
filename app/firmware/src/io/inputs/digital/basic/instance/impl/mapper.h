@@ -30,6 +30,11 @@ namespace opendeck::firmware::io::inputs::digital::basic
             std::optional<opendeck::firmware::signaling::SystemSignal> system = {};
         };
 
+        /**
+         * @brief Binds the switch mapper to its configuration database.
+         *
+         * @param database Database that supplies the component settings.
+         */
         explicit Mapper(Database& database)
             : _database(database)
         {}

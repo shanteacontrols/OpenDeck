@@ -22,22 +22,58 @@
 #endif
 #endif
 
+/**
+ * @class VL53L5CX
+ * @brief Platform hooks for the external VL53L5CX ranging driver.
+ */
+
 namespace
 {
     constexpr uint8_t WORD_HIGH_BYTE_SHIFT  = zlibs::utils::misc::BYTE_BIT_COUNT;
     constexpr size_t  REGISTER_ADDRESS_SIZE = zlibs::utils::misc::WORD_SIZE_IN_BYTES;
 }    // namespace
 
+/**
+ * @memberof VL53L5CX
+ * @brief Reads one register byte.
+ *
+ * @param p_platform Platform context supplied by the sensor driver.
+ * @param register_address First sensor register to access.
+ * @param p_value Receives the register byte.
+ *
+ * @return `VL53L5CX_STATUS_OK` on success or `VL53L5CX_STATUS_ERROR` on failure.
+ */
 uint8_t VL53L5CX::RdByte(VL53L5CX_Platform* p_platform, uint16_t register_address, uint8_t* p_value)
 {
     return RdMulti(p_platform, register_address, p_value, 1);
 }
 
+/**
+ * @memberof VL53L5CX
+ * @brief Writes one register byte.
+ *
+ * @param p_platform Platform context supplied by the sensor driver.
+ * @param register_address First sensor register to access.
+ * @param value Byte to write.
+ *
+ * @return `VL53L5CX_STATUS_OK` on success or `VL53L5CX_STATUS_ERROR` on failure.
+ */
 uint8_t VL53L5CX::WrByte(VL53L5CX_Platform* p_platform, uint16_t register_address, uint8_t value)
 {
     return WrMulti(p_platform, register_address, &value, 1);
 }
 
+/**
+ * @memberof VL53L5CX
+ * @brief Splits a register write into transfers that fit the I2C buffer.
+ *
+ * @param p_platform Platform context supplied by the sensor driver.
+ * @param register_address First sensor register to access.
+ * @param p_values Bytes to write in register order.
+ * @param size Number of bytes in the buffer.
+ *
+ * @return `VL53L5CX_STATUS_OK` on success or `VL53L5CX_STATUS_ERROR` on failure.
+ */
 uint8_t VL53L5CX::WrMulti(VL53L5CX_Platform* p_platform, uint16_t register_address, uint8_t* p_values, uint32_t size)
 {
     if ((p_platform == nullptr) || (p_platform->dev_i2c == nullptr))
@@ -69,6 +105,17 @@ uint8_t VL53L5CX::WrMulti(VL53L5CX_Platform* p_platform, uint16_t register_addre
     return VL53L5CX_STATUS_OK;
 }
 
+/**
+ * @memberof VL53L5CX
+ * @brief Reads consecutive sensor registers over I2C.
+ *
+ * @param p_platform Platform context supplied by the sensor driver.
+ * @param register_address First sensor register to access.
+ * @param p_values Destination for the register bytes.
+ * @param size Number of bytes in the buffer.
+ *
+ * @return `VL53L5CX_STATUS_OK` on success or `VL53L5CX_STATUS_ERROR` on failure.
+ */
 uint8_t VL53L5CX::RdMulti(VL53L5CX_Platform* p_platform, uint16_t register_address, uint8_t* p_values, uint32_t size)
 {
     if ((p_platform == nullptr) || (p_platform->dev_i2c == nullptr))
@@ -91,6 +138,13 @@ uint8_t VL53L5CX::RdMulti(VL53L5CX_Platform* p_platform, uint16_t register_addre
     return VL53L5CX_STATUS_OK;
 }
 
+/**
+ * @memberof VL53L5CX
+ * @brief Converts big-endian words to native byte order.
+ *
+ * @param buffer Sequence of four-byte words to convert in place.
+ * @param size Number of bytes in the buffer.
+ */
 void VL53L5CX::SwapBuffer(uint8_t* buffer, uint16_t size)
 {
     for (uint16_t i = 0; i < size; i += sizeof(uint32_t))
@@ -104,6 +158,15 @@ void VL53L5CX::SwapBuffer(uint8_t* buffer, uint16_t size)
     }
 }
 
+/**
+ * @memberof VL53L5CX
+ * @brief Sleeps for the requested millisecond interval.
+ *
+ * @param p_platform Platform context supplied by the sensor driver.
+ * @param time_ms Requested delay in milliseconds.
+ *
+ * @return Always `VL53L5CX_STATUS_OK`.
+ */
 uint8_t VL53L5CX::WaitMs([[maybe_unused]] VL53L5CX_Platform* p_platform, uint32_t time_ms)
 {
     const auto delay_ms = std::min<uint32_t>(time_ms, static_cast<uint32_t>(std::numeric_limits<int32_t>::max()));

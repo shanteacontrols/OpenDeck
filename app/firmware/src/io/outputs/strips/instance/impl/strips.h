@@ -48,6 +48,8 @@ namespace opendeck::firmware::io::outputs::strips
 
         /**
          * @brief Returns the number of active pixels that can report their state over OSC.
+         *
+         * @return Number of strip components available for a state refresh.
          */
         size_t refreshable_components() const override;
 

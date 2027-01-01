@@ -188,6 +188,8 @@ namespace opendeck::firmware::io::i2c::display
 
         /**
          * @brief Reports whether the original text was empty before padding.
+         *
+         * @return `true` if the element contains no text.
          */
         bool empty() const override
         {

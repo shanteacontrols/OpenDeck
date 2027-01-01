@@ -24,6 +24,7 @@ namespace opendeck::firmware::protocol::osc
     class HwaTest : public Hwa
     {
         public:
+        /** @brief Initializes the wakeup semaphore for simulated receives. */
         HwaTest()
         {
             k_sem_init(&_receive_wakeup, 0, 1);
@@ -51,6 +52,15 @@ namespace opendeck::firmware::protocol::osc
             sockaddr_in          sender = {};
         };
 
+        /**
+         * @brief Allocates a simulated socket.
+         *
+         * @param family Socket address family.
+         * @param type Socket type.
+         * @param proto Socket protocol number.
+         *
+         * @return Next test descriptor or -1 on failure.
+         */
         int open_socket([[maybe_unused]] int family, [[maybe_unused]] int type, [[maybe_unused]] int proto) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -63,6 +73,15 @@ namespace opendeck::firmware::protocol::osc
             return _next_sock++;
         }
 
+        /**
+         * @brief Records a simulated bind request.
+         *
+         * @param sock Socket descriptor.
+         * @param addr Local socket address.
+         * @param addr_len Length of the local address in bytes.
+         *
+         * @return Zero on success or -1 on failure.
+         */
         int bind(int sock, const sockaddr* addr, socklen_t addr_len) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -77,6 +96,18 @@ namespace opendeck::firmware::protocol::osc
             return _bind_result ? 0 : -1;
         }
 
+        /**
+         * @brief Records a send attempt and saves successful packets.
+         *
+         * @param sock Socket descriptor.
+         * @param buffer Bytes to send in the datagram.
+         * @param size Number of bytes in the transfer.
+         * @param flags Socket operation flags.
+         * @param dest Destination socket address.
+         * @param dest_len Size of the destination address in bytes.
+         *
+         * @return Number of bytes sent or -1 on failure.
+         */
         ssize_t send(int                  sock,
                      const void*          buffer,
                      size_t               size,
@@ -121,6 +152,18 @@ namespace opendeck::firmware::protocol::osc
             return static_cast<ssize_t>(size);
         }
 
+        /**
+         * @brief Reads a queued datagram and its simulated sender.
+         *
+         * @param sock Socket descriptor.
+         * @param buffer Buffer for the received data.
+         * @param size Capacity of the receive buffer in bytes.
+         * @param flags Socket operation flags.
+         * @param sender Receives the source socket address.
+         * @param sender_len Receives the source address length in bytes.
+         *
+         * @return Number of bytes copied or -1 on failure.
+         */
         ssize_t receive(int                  sock,
                         void*                buffer,
                         size_t               size,
@@ -166,6 +209,13 @@ namespace opendeck::firmware::protocol::osc
             }
         }
 
+        /**
+         * @brief Records a socket closure and wakes a waiting receiver.
+         *
+         * @param sock Socket descriptor.
+         *
+         * @return Zero after recording the closure.
+         */
         int close(int sock) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -176,6 +226,12 @@ namespace opendeck::firmware::protocol::osc
             return 0;
         }
 
+        /**
+         * @brief Queues an incoming datagram and wakes the receiver.
+         *
+         * @param data Bytes returned by a simulated receive.
+         * @param sender Source address of the datagram.
+         */
         void push_received(std::span<const uint8_t> data, const sockaddr_in& sender)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -188,6 +244,7 @@ namespace opendeck::firmware::protocol::osc
             k_sem_give(&_receive_wakeup);
         }
 
+        /** @brief Clears the history of successfully sent datagrams. */
         void clear_sent_packets()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -195,6 +252,7 @@ namespace opendeck::firmware::protocol::osc
             _sent_packets.clear();
         }
 
+        /** @brief Clears the history of attempted sends. */
         void clear_send_attempts()
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -202,30 +260,55 @@ namespace opendeck::firmware::protocol::osc
             _send_attempts.clear();
         }
 
+        /**
+         * @brief Controls whether subsequent socket creation succeeds.
+         *
+         * @param result `true` to allow the operation, `false` to simulate failure.
+         */
         void set_socket_result(bool result)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _socket_result = result;
         }
 
+        /**
+         * @brief Controls whether subsequent bind requests succeed.
+         *
+         * @param result `true` to allow the operation, `false` to simulate failure.
+         */
         void set_bind_result(bool result)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _bind_result = result;
         }
 
+        /**
+         * @brief Controls whether subsequent datagram sends succeed.
+         *
+         * @param result `true` to allow the operation, `false` to simulate failure.
+         */
         void set_send_result(bool result)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _send_result = result;
         }
 
+        /**
+         * @brief Controls whether subsequent datagram receives succeed.
+         *
+         * @param result `true` to allow the operation, `false` to simulate failure.
+         */
         void set_recv_result(bool result)
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _recv_result = result;
         }
 
+        /**
+         * @brief Copies the successful transmission history.
+         *
+         * @return Sent datagrams in transmission order.
+         */
         std::vector<SentPacket> sent_packets() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -233,6 +316,11 @@ namespace opendeck::firmware::protocol::osc
             return _sent_packets;
         }
 
+        /**
+         * @brief Copies the send history including failed attempts.
+         *
+         * @return Recorded attempts in call order.
+         */
         std::vector<SendAttempt> send_attempts() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -240,6 +328,11 @@ namespace opendeck::firmware::protocol::osc
             return _send_attempts;
         }
 
+        /**
+         * @brief Counts successful sends.
+         *
+         * @return Number of recorded datagrams.
+         */
         size_t sent_packet_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -247,6 +340,11 @@ namespace opendeck::firmware::protocol::osc
             return _sent_packets.size();
         }
 
+        /**
+         * @brief Counts attempted sends.
+         *
+         * @return Number of recorded attempts including failures.
+         */
         size_t send_attempt_count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -254,6 +352,11 @@ namespace opendeck::firmware::protocol::osc
             return _send_attempts.size();
         }
 
+        /**
+         * @brief Lists sockets closed by the protocol.
+         *
+         * @return Recorded descriptors in close order.
+         */
         std::vector<int> closed_socks() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -261,6 +364,11 @@ namespace opendeck::firmware::protocol::osc
             return _closed_socks;
         }
 
+        /**
+         * @brief Reports which socket was passed to bind.
+         *
+         * @return Last recorded bind descriptor.
+         */
         int bound_sock() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -268,6 +376,11 @@ namespace opendeck::firmware::protocol::osc
             return _bound_sock;
         }
 
+        /**
+         * @brief Reports the local address passed to bind.
+         *
+         * @return Last recorded IPv4 socket address.
+         */
         sockaddr_in bound_addr() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -275,6 +388,11 @@ namespace opendeck::firmware::protocol::osc
             return _bound_addr;
         }
 
+        /**
+         * @brief Reports which socket was passed to receive.
+         *
+         * @return Last recorded receive descriptor.
+         */
         int received_sock() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

@@ -54,16 +54,31 @@ namespace opendeck::firmware::database
 
         HwaTest() = default;
 
+        /**
+         * @brief Initializes the in-memory database backend.
+         *
+         * @return `true` if the backend is ready.
+         */
         bool init() override
         {
             return _emueeprom.init();
         }
 
+        /**
+         * @brief Reports the size of the simulated address space.
+         *
+         * @return Number of addressable storage locations.
+         */
         uint32_t address_count() override
         {
             return DATABASE_ADDRESS_COUNT;
         }
 
+        /**
+         * @brief Clears the simulated database.
+         *
+         * @return `true` if the contents were cleared.
+         */
         bool clear() override
         {
             _clear_count++;
@@ -89,6 +104,14 @@ namespace opendeck::firmware::database
             _fail_next_factory_snapshot_restore = true;
         }
 
+        /**
+         * @brief Reads a typed value from simulated storage.
+         *
+         * @param address Address of the configuration value.
+         * @param type Storage value type.
+         *
+         * @return Stored value, or no value if the read failed.
+         */
         std::optional<uint32_t> read(uint32_t address, zlibs::utils::lessdb::SectionParameterType type) override
         {
             uint16_t value = 0;
@@ -121,6 +144,15 @@ namespace opendeck::firmware::database
             }
         }
 
+        /**
+         * @brief Stores a typed value in simulated storage.
+         *
+         * @param address Address of the configuration value.
+         * @param value Value to store.
+         * @param type Storage value type.
+         *
+         * @return `true` if the write succeeded.
+         */
         bool write(uint32_t address, uint32_t value, zlibs::utils::lessdb::SectionParameterType type) override
         {
             uint16_t write_value = value;
@@ -138,17 +170,32 @@ namespace opendeck::firmware::database
             }
         }
 
+        /**
+         * @brief Checks whether factory settings have been saved.
+         *
+         * @return `true` if a snapshot is available.
+         */
         bool has_factory_snapshot() override
         {
             return _emueeprom.page_status(zlibs::utils::emueeprom::Page::Factory) ==
                    zlibs::utils::emueeprom::PageStatus::Valid;
         }
 
+        /**
+         * @brief Saves the current database as the factory snapshot.
+         *
+         * @return `true` if the snapshot was saved.
+         */
         bool store_factory_snapshot() override
         {
             return _emueeprom.store_to_factory();
         }
 
+        /**
+         * @brief Replaces the database with its factory snapshot.
+         *
+         * @return `true` if the snapshot was restored.
+         */
         bool restore_factory_snapshot() override
         {
             if (_fail_next_factory_snapshot_restore)

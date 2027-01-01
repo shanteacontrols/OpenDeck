@@ -19,20 +19,32 @@ namespace opendeck::common::dfu::dfu_stream_parser
     class DfuWriterTest : private opendeck::common::dfu::flash_area::HwaTest, public opendeck::common::dfu::writer::DfuWriter
     {
         public:
+        /** @brief Connects the test writer to its simulated storage. */
         DfuWriterTest()
             : DfuWriter(static_cast<opendeck::common::dfu::flash_area::HwaTest&>(*this))
         {}
 
+        /**
+         * @brief Reports whether the test writer accepts updates.
+         *
+         * @return Configured support flag.
+         */
         bool supported() const override
         {
             return supported_result;
         }
 
+        /** @brief Makes subsequent writes to the simulated flash fail. */
         void fail_write()
         {
             set_write_result(false);
         }
 
+        /**
+         * @brief Reads back the payload without trailing erased bytes.
+         *
+         * @return Copy of the written payload.
+         */
         std::vector<uint8_t> payload() const
         {
             const auto data = storage();
@@ -47,6 +59,14 @@ namespace opendeck::common::dfu::dfu_stream_parser
             return result;
         }
 
+        /**
+         * @brief Records the proposed image and starts a test transfer.
+         *
+         * @param header Firmware update header.
+         * @param size Expected payload length in bytes.
+         *
+         * @return `true` if the test writer accepted the transfer.
+         */
         bool begin(const Header& header, uint32_t size) override
         {
             begin_called++;

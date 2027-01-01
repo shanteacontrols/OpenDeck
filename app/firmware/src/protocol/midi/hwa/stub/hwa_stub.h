@@ -17,6 +17,7 @@ namespace opendeck::firmware::protocol::midi
         public:
         using HwaUsb::write;
 
+        /** @brief Initializes the idle USB MIDI receive signal. */
         HwaUsbStub()
         {
             k_poll_signal_init(&_data_available_signal);
@@ -108,6 +109,7 @@ namespace opendeck::firmware::protocol::midi
     class HwaSerialStub : public HwaSerial
     {
         public:
+        /** @brief Initializes the idle serial MIDI receive signal. */
         HwaSerialStub()
         {
             k_poll_signal_init(&_data_available_signal);
@@ -213,6 +215,7 @@ namespace opendeck::firmware::protocol::midi
     class HwaBleStub : public HwaBle
     {
         public:
+        /** @brief Initializes the idle Bluetooth MIDI receive signal. */
         HwaBleStub()
         {
             k_poll_signal_init(&_data_available_signal);

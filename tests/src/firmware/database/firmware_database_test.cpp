@@ -26,19 +26,23 @@ namespace
     class CountingHandlers : public database::Handlers
     {
         public:
+        /** @brief Handles a test preset change. */
         void preset_change(uint8_t) override
         {}
 
+        /** @brief Counts notifications that a factory reset has started. */
         void factory_reset_start() override
         {
             factory_reset_start_count++;
         }
 
+        /** @brief Counts notifications that a factory reset has finished. */
         void factory_reset_done() override
         {
             factory_reset_done_count++;
         }
 
+        /** @brief Counts notifications that database initialization has completed. */
         void initialized() override
         {
             initialized_count++;

@@ -15,6 +15,7 @@ namespace opendeck::bootloader::protocols::websockets
     class HwaHw : public opendeck::common::protocols::websockets::HwaHw
     {
         public:
+        /** @brief Configures the bootloader WebSocket endpoint. */
         HwaHw();
     };
 }    // namespace opendeck::bootloader::protocols::websockets

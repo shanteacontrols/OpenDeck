@@ -12,6 +12,7 @@
 
 namespace opendeck::common::dfu::staged_update
 {
+    /** @brief Bytes reserved before the staged firmware payload for header storage. */
     constexpr inline uint32_t HEADER_STORAGE_SIZE = opendeck::common::dfu::writer::MAX_FLASH_WRITE_BLOCK_SIZE;
 
     static_assert(HEADER_STORAGE_SIZE >= opendeck::common::dfu::dfu_stream_parser::HEADER_SIZE,

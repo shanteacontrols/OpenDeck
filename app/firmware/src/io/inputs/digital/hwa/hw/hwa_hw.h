@@ -16,15 +16,30 @@ namespace opendeck::firmware::io::inputs::digital
     class HwaHw : public Hwa
     {
         public:
+        /**
+         * @brief Wraps the board's digital input driver.
+         *
+         * @param driver Digital scanner selected for this board.
+         */
         explicit HwaHw(Hwa& driver)
             : _driver(driver)
         {}
 
+        /**
+         * @brief Initializes the underlying scanner.
+         *
+         * @return `true` if the scanner is ready.
+         */
         bool init() override
         {
             return _driver.init();
         }
 
+        /**
+         * @brief Reads the next digital input frame.
+         *
+         * @return Sampled frame, or no value if the driver has no new frame.
+         */
         std::optional<Frame> read() override
         {
             const auto driver_frame = _driver.read();
@@ -49,16 +64,36 @@ namespace opendeck::firmware::io::inputs::digital
             return frame;
         }
 
+        /**
+         * @brief Reports how many encoders the driver exposes.
+         *
+         * @return Number of configured encoders.
+         */
         size_t encoder_count() const override
         {
             return _driver.encoder_count();
         }
 
+        /**
+         * @brief Maps a switch input to its encoder.
+         *
+         * @param index Switch index to map.
+         *
+         * @return Encoder index assigned by the driver.
+         */
         size_t switch_to_encoder_index(size_t index) override
         {
             return _driver.switch_to_encoder_index(index);
         }
 
+        /**
+         * @brief Resolves one encoder component to its input.
+         *
+         * @param index Encoder index to resolve.
+         * @param component Encoder input to resolve.
+         *
+         * @return Switch index for the selected component.
+         */
         size_t encoder_component_from_encoder(size_t index, EncoderComponent component) override
         {
             return _driver.encoder_component_from_encoder(index, component);

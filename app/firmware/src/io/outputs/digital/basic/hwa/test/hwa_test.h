@@ -19,6 +19,7 @@ namespace opendeck::firmware::io::outputs::digital::basic
         public:
         HwaTest() = default;
 
+        /** @brief Records a request to change a digital output level. */
         MOCK_METHOD2(set_level, void(size_t index, uint8_t level));
     };
 }    // namespace opendeck::firmware::io::outputs::digital::basic

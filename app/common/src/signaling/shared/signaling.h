@@ -21,6 +21,7 @@ namespace opendeck::common::signaling
      */
     struct DfuStatusSignal
     {
+        /** @brief Maximum storage in bytes for a firmware update status message. */
         static constexpr size_t MAX_SIZE = 128;
 
         DfuStatusSignal() = default;

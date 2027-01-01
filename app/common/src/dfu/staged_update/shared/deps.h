@@ -19,6 +19,8 @@ namespace opendeck::common::dfu::staged_update
 
         /**
          * @brief Returns the staged DFU flash area.
+         *
+         * @return Flash area used to store the staged firmware.
          */
         virtual opendeck::common::dfu::flash_area::Hwa& flash_area() = 0;
     };

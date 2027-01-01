@@ -30,6 +30,11 @@ namespace opendeck::firmware::dfu::staged_update_writer
 
         /**
          * @brief Starts a staged upload and invalidates any old staged marker.
+         *
+         * @param header Firmware update header.
+         * @param expected_size Expected firmware payload size in bytes.
+         *
+         * @return `true` if the writer prepared the staging area for this payload.
          */
         bool begin(const opendeck::common::dfu::dfu_stream_parser::Header& header, uint32_t expected_size) override;
 
@@ -38,16 +43,27 @@ namespace opendeck::firmware::dfu::staged_update_writer
 
         /**
          * @brief Erases the first sector so the bootloader ignores any old upload.
+         *
+         * @return `true` if the sector containing the header was erased.
          */
         bool erase_header_sector();
 
         /**
          * @brief Writes the accepted DFU header at the beginning of the staged partition.
+         *
+         * @param header Firmware update header.
+         *
+         * @return `true` if the header was written successfully.
          */
         bool write_header(const opendeck::common::dfu::dfu_stream_parser::Header& header);
 
         /**
          * @brief Writes the staged marker after payload bytes are flushed.
+         *
+         * @param header Firmware update header.
+         * @param expected_size Expected firmware payload size in bytes.
+         *
+         * @return `true` if the completed image was marked as pending.
          */
         bool commit(const opendeck::common::dfu::dfu_stream_parser::Header& header, uint32_t expected_size) override;
 
@@ -58,6 +74,8 @@ namespace opendeck::firmware::dfu::staged_update_writer
 
         /**
          * @brief Returns the offset assigned to the first staged payload byte.
+         *
+         * @return Number of bytes reserved before the staged payload.
          */
         uint32_t payload_offset() const override;
     };

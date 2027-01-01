@@ -95,10 +95,18 @@ namespace opendeck::firmware::protocol::mdns
          */
         void update_discovery(const opendeck::common::protocols::mdns::NetworkIdentity& identity);
 
-        /** @brief Handles alias traffic independently of the peer discovery reply window. */
+        /**
+         * @brief Handles alias traffic independently of the peer discovery reply window.
+         *
+         * @param packet Raw mDNS datagram.
+         */
         void handle_packet(std::span<const uint8_t> packet);
 
-        /** @brief Starts, stops or postpones probing while the caller holds the discovery lock. */
+        /**
+         * @brief Starts, stops or postpones probing while the caller holds the discovery lock.
+         *
+         * @param packet Raw mDNS datagram.
+         */
         void handle_alias_packet(std::span<const uint8_t> packet);
 
         /**

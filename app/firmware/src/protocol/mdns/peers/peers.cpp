@@ -28,7 +28,14 @@ namespace
     // Bound per-packet stack usage independently of the persistent peer table.
     constexpr size_t MAX_RECORDS = 32;
 
-    /** @brief Searches the length-prefixed TXT strings for the WebSocket configuration path. */
+    /**
+     * @brief Searches the length-prefixed TXT strings for the WebSocket configuration path.
+     *
+     * @param packet Raw mDNS datagram.
+     * @param record Resource record to inspect.
+     *
+     * @return `true` if the TXT data advertises the configuration path.
+     */
     bool has_config_path(Packet packet, const Record& record)
     {
         for (auto pos = record.data; pos < record.end;)

@@ -23,11 +23,21 @@ namespace opendeck::bootloader::dfu::staged_update_reader
     class HwaTest : public Hwa
     {
         public:
+        /**
+         * @brief Provides the simulated staging partition.
+         *
+         * @return Flash area used by the reader.
+         */
         opendeck::common::dfu::flash_area::Hwa& flash_area() override
         {
             return _area;
         }
 
+        /**
+         * @brief Records a clear request and erases the header sector.
+         *
+         * @return `true` if the header sector was erased.
+         */
         bool clear_pending() override
         {
             _clear_pending_calls++;
@@ -38,6 +48,7 @@ namespace opendeck::bootloader::dfu::staged_update_reader
                    _area.erase(header_sector->offset, header_sector->size);
         }
 
+        /** @brief Restores the simulated staging area to its initial state. */
         void reset_storage()
         {
             _area.reset_storage();
@@ -45,6 +56,14 @@ namespace opendeck::bootloader::dfu::staged_update_reader
             _clear_pending_calls = 0;
         }
 
+        /**
+         * @brief Places a test header and payload in the staging area.
+         *
+         * @param payload Firmware bytes to include.
+         * @param start_magic Marker stored at the beginning of the test header.
+         * @param format_version Format version stored in the update header.
+         * @param target_uid Device identifier encoded in the update header.
+         */
         void stage(std::span<const uint8_t> payload,
                    uint32_t                 start_magic    = opendeck::common::dfu::dfu_stream_parser::START_COMMAND,
                    uint32_t                 format_version = opendeck::common::dfu::dfu_stream_parser::FORMAT_VERSION,
@@ -61,6 +80,11 @@ namespace opendeck::bootloader::dfu::staged_update_reader
             _area.write(opendeck::common::dfu::staged_update::HEADER_STORAGE_SIZE, payload);
         }
 
+        /**
+         * @brief Reads the staged image marker.
+         *
+         * @return First magic word stored in the header.
+         */
         uint32_t header_start_magic() const
         {
             uint32_t   magic   = 0;
@@ -71,21 +95,41 @@ namespace opendeck::bootloader::dfu::staged_update_reader
             return magic;
         }
 
+        /**
+         * @brief Counts requests to invalidate the staged image.
+         *
+         * @return Number of calls to clear_pending().
+         */
         size_t clear_pending_calls() const
         {
             return _clear_pending_calls;
         }
 
+        /**
+         * @brief Checks whether the reader tried to open the staging area.
+         *
+         * @return `true` if the flash backend received an open request.
+         */
         bool init_called() const
         {
             return _area.open_called();
         }
 
+        /**
+         * @brief Controls whether the simulated flash area can be opened.
+         *
+         * @param result `true` to allow the operation, `false` to simulate failure.
+         */
         void set_init_result(bool result)
         {
             _area.set_open_result(result);
         }
 
+        /**
+         * @brief Controls whether simulated flash reads succeed.
+         *
+         * @param result `true` to allow the operation, `false` to simulate failure.
+         */
         void set_read_result(bool result)
         {
             _area.set_read_result(result);

@@ -241,8 +241,13 @@ namespace opendeck::firmware::protocol::midi
             return _supported;
         }
 
+        /** @brief Mocks serial MIDI initialization. */
         MOCK_METHOD0(init, bool());
+
+        /** @brief Mocks serial MIDI shutdown. */
         MOCK_METHOD0(deinit, bool());
+
+        /** @brief Mocks a request to enable or disable serial loopback. */
         MOCK_METHOD1(set_loopback, bool(bool state));
 
         /**
@@ -357,7 +362,10 @@ namespace opendeck::firmware::protocol::midi
             return _ready;
         }
 
+        /** @brief Mocks Bluetooth MIDI initialization. */
         MOCK_METHOD0(init, bool());
+
+        /** @brief Mocks Bluetooth MIDI shutdown. */
         MOCK_METHOD0(deinit, bool());
 
         /**
@@ -393,6 +401,7 @@ namespace opendeck::firmware::protocol::midi
             return packet;
         }
 
+        /** @brief Clears the recorded MIDI traffic. */
         void clear()
         {
             _readPackets.clear();

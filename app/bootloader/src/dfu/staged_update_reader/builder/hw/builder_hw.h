@@ -22,12 +22,18 @@ namespace opendeck::bootloader::dfu::staged_update_reader
     class Builder
     {
         public:
+        /** @brief Connects the staged update reader to the board's staging partition. */
         Builder()
             : _flash_area(DT_PARTITION_ID(OPENDECK_STAGED_DFU_NODE))
             , _hwa(_flash_area)
             , _instance(_hwa)
         {}
 
+        /**
+         * @brief Provides access to the staged update reader.
+         *
+         * @return Reader owned by this builder.
+         */
         StagedUpdateReader& instance()
         {
             return _instance;

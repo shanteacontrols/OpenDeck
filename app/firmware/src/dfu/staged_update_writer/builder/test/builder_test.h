@@ -16,15 +16,26 @@ namespace opendeck::firmware::dfu::staged_update_writer
     class Builder
     {
         public:
+        /** @brief Connects the firmware writer to simulated staging storage. */
         Builder()
             : _instance(_hwa)
         {}
 
+        /**
+         * @brief Provides access to the staged update writer.
+         *
+         * @return Writer owned by this builder.
+         */
         StagedUpdateWriter& instance()
         {
             return _instance;
         }
 
+        /**
+         * @brief Exposes the test backend for fault injection.
+         *
+         * @return Backend used by the staged update writer.
+         */
         HwaTest& hwa()
         {
             return _hwa;

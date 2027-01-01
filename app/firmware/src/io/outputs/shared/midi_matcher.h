@@ -81,7 +81,13 @@ namespace opendeck::firmware::io::outputs
             }
         }
 
-        /** @brief Returns the MIDI message produced by a local control that can drive outputs. */
+        /**
+         * @brief Returns the MIDI message produced by a local control that can drive outputs.
+         *
+         * @param signal Local I/O event to translate into a MIDI message.
+         *
+         * @return Local MIDI message, or no value if the signal cannot be mapped.
+         */
         static std::optional<protocol::midi::Message> local_message(const signaling::MidiIoSignal& signal)
         {
             switch (signal.source)
@@ -97,7 +103,13 @@ namespace opendeck::firmware::io::outputs
             }
         }
 
-        /** @brief Returns the configured global MIDI channel override, if enabled. */
+        /**
+         * @brief Returns the configured global MIDI channel override, if enabled.
+         *
+         * @param db Database containing the global MIDI settings.
+         *
+         * @return Configured global MIDI channel, or no value if unavailable.
+         */
         template<typename Database>
         static std::optional<uint8_t> global_channel(Database& db)
         {

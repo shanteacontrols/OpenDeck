@@ -25,6 +25,11 @@ namespace opendeck::common::dfu::staged_update
             : _area(area)
         {}
 
+        /**
+         * @brief Provides access to the hardware staging partition.
+         *
+         * @return Flash area containing the staged image.
+         */
         opendeck::common::dfu::flash_area::Hwa& flash_area() override
         {
             return _area;

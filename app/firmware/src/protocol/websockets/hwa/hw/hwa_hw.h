@@ -15,6 +15,7 @@ namespace opendeck::firmware::protocol::websockets
     class HwaHw : public opendeck::common::protocols::websockets::HwaHw
     {
         public:
+        /** @brief Configures the firmware WebSocket endpoint. */
         HwaHw();
     };
 }    // namespace opendeck::firmware::protocol::websockets

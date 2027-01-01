@@ -21,7 +21,8 @@ namespace opendeck::bootloader::dfu::direct_update_writer
         /**
          * @brief Constructs a direct-update writer bound to the hardware abstraction.
          *
-         * @param hwa Hardware abstraction used to store the incoming firmware image.
+         * @param flash_area Destination flash area for the incoming image.
+         * @param hwa Bootloader backend that applies the completed update.
          */
         explicit DirectUpdateWriter(opendeck::common::dfu::flash_area::Hwa&               flash_area,
                                     opendeck::bootloader::dfu::direct_update_writer::Hwa& hwa);
@@ -31,6 +32,11 @@ namespace opendeck::bootloader::dfu::direct_update_writer
 
         /**
          * @brief Applies the completed firmware payload.
+         *
+         * @param header Firmware update header.
+         * @param expected_size Expected firmware payload size in bytes.
+         *
+         * @return `true` if the bootloader accepted the completed image.
          */
         bool commit(const opendeck::common::dfu::dfu_stream_parser::Header& header, uint32_t expected_size) override;
     };

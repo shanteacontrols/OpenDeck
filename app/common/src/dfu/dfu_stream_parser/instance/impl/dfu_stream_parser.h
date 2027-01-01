@@ -56,6 +56,8 @@ namespace opendeck::common::dfu::dfu_stream_parser
 
         /**
          * @brief Reports whether the parser backend can accept DFU payloads.
+         *
+         * @return `true` if the configured writer supports firmware updates.
          */
         bool supported() const;
 

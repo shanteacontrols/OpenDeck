@@ -33,6 +33,7 @@ namespace
     class ConfigRequestCollector
     {
         public:
+        /** @brief Subscribes to configuration requests from WebSocket clients. */
         ConfigRequestCollector()
         {
             signaling::subscribe<signaling::ConfigRequestSignal>(
@@ -47,6 +48,11 @@ namespace
                 });
         }
 
+        /**
+         * @brief Counts received configuration requests.
+         *
+         * @return Number of recorded requests.
+         */
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -54,6 +60,13 @@ namespace
             return _frames.size();
         }
 
+        /**
+         * @brief Copies the payload of a recorded configuration request.
+         *
+         * @param index Zero-based position in the collection.
+         *
+         * @return Request bytes at the selected position.
+         */
         std::vector<uint8_t> frame(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -61,6 +74,13 @@ namespace
             return _frames.at(index);
         }
 
+        /**
+         * @brief Identifies the source of a recorded request.
+         *
+         * @param index Zero-based position in the collection.
+         *
+         * @return Transport used for the selected request.
+         */
         signaling::ConfigTransport transport(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -68,6 +88,13 @@ namespace
             return _transports.at(index);
         }
 
+        /**
+         * @brief Identifies the session that sent a recorded request.
+         *
+         * @param index Zero-based position in the collection.
+         *
+         * @return Session identifier of the selected request.
+         */
         uint32_t session_id(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -85,6 +112,7 @@ namespace
     class SystemEventCollector
     {
         public:
+        /** @brief Subscribes to firmware system events. */
         SystemEventCollector()
         {
             signaling::subscribe<signaling::SystemSignal>(
@@ -96,6 +124,11 @@ namespace
                 });
         }
 
+        /**
+         * @brief Counts recorded system events.
+         *
+         * @return Number of events received.
+         */
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -103,6 +136,13 @@ namespace
             return _events.size();
         }
 
+        /**
+         * @brief Retrieves a recorded system event.
+         *
+         * @param index Zero-based position in the collection.
+         *
+         * @return Event at the selected position.
+         */
         signaling::SystemEvent event(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -118,6 +158,7 @@ namespace
     class ConfigDisconnectCollector
     {
         public:
+        /** @brief Subscribes to configuration session disconnects. */
         ConfigDisconnectCollector()
         {
             signaling::subscribe<signaling::ConfigDisconnectSignal>(
@@ -130,6 +171,11 @@ namespace
                 });
         }
 
+        /**
+         * @brief Counts recorded disconnects.
+         *
+         * @return Number of disconnect notifications received.
+         */
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -137,6 +183,13 @@ namespace
             return _session_ids.size();
         }
 
+        /**
+         * @brief Identifies the transport associated with a disconnect.
+         *
+         * @param index Zero-based position in the collection.
+         *
+         * @return Transport of the selected session.
+         */
         signaling::ConfigTransport transport(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -144,6 +197,13 @@ namespace
             return _transports.at(index);
         }
 
+        /**
+         * @brief Identifies the disconnected session.
+         *
+         * @param index Zero-based position in the collection.
+         *
+         * @return Session identifier of the selected disconnect.
+         */
         uint32_t session_id(size_t index) const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

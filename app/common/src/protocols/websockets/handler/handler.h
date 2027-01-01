@@ -53,6 +53,7 @@ namespace opendeck::common::protocols::websockets
     class Handler
     {
         public:
+        /** @brief Maximum number of bytes in a WebSocket DFU response. */
         static constexpr size_t RESPONSE_SIZE = 8;
 
         /**
@@ -65,11 +66,21 @@ namespace opendeck::common::protocols::websockets
             std::array<uint8_t, RESPONSE_SIZE> data = {};
             size_t                             size = 0;
 
+            /**
+             * @brief Checks whether the response contains any bytes.
+             *
+             * @return `true` if there is nothing to send.
+             */
             [[nodiscard]] bool empty() const
             {
                 return size == 0;
             }
 
+            /**
+             * @brief Exposes the populated part of the response buffer.
+             *
+             * @return Read-only view of the response bytes.
+             */
             [[nodiscard]] std::span<const uint8_t> view() const
             {
                 return std::span<const uint8_t>(data.data(), size);

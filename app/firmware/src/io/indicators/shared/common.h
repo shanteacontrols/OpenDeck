@@ -13,6 +13,7 @@
 
 namespace opendeck::firmware::io::indicators
 {
+    /** @brief Duration of a traffic indicator pulse in milliseconds. */
     constexpr inline uint32_t TRAFFIC_INDICATOR_TIMEOUT_MS = 50;
 
     /**

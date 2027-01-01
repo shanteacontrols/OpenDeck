@@ -97,6 +97,8 @@ namespace opendeck::firmware::io::inputs::digital::drivers
 
         /**
          * @brief Samples all inputs through the shift-register chain and returns one frame.
+         *
+         * @return Switch states shifted in from the input registers.
          */
         Frame scan()
         {

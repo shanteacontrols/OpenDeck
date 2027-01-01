@@ -20,13 +20,28 @@
 
 namespace opendeck::firmware::protocol::osc
 {
+    /** @brief Index of zone 0 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_0 = 0;
+
+    /** @brief Index of zone 1 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_1 = 1;
+
+    /** @brief Index of zone 2 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_2 = 2;
+
+    /** @brief Index of zone 3 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_3 = 3;
+
+    /** @brief Index of zone 4 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_4 = 4;
+
+    /** @brief Index of zone 5 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_5 = 5;
+
+    /** @brief Index of zone 6 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_6 = 6;
+
+    /** @brief Index of zone 7 within an OSC distance row. */
     constexpr size_t VL53L5CX_ROW_ZONE_7 = 7;
 
     /**

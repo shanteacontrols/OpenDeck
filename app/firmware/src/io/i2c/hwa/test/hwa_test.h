@@ -180,28 +180,57 @@ namespace opendeck::firmware::io::i2c
                    (std::find(available_addresses.begin(), available_addresses.end(), address) != available_addresses.end());
         }
 
+        /**
+         * @brief Sets the I2C addresses that respond to probes.
+         *
+         * @param addresses Device addresses to acknowledge.
+         */
         void set_available_addresses(std::initializer_list<uint8_t> addresses)
         {
             available_addresses.assign(addresses.begin(), addresses.end());
         }
 
+        /**
+         * @brief Stores a single simulated register byte.
+         *
+         * @param reg Address of the first simulated register.
+         * @param value Value to store.
+         */
         void set_u8(uint16_t reg, uint8_t value)
         {
             registers[reg] = value;
         }
 
+        /**
+         * @brief Stores a 16-bit value in successive registers, low byte first.
+         *
+         * @param reg Address of the first simulated register.
+         * @param value Value to store.
+         */
         void set_u16(uint16_t reg, uint16_t value)
         {
             registers[reg]     = static_cast<uint8_t>(value & 0xFF);
             registers[reg + 1] = static_cast<uint8_t>(value >> zlibs::utils::misc::BYTE_BIT_COUNT);
         }
 
+        /**
+         * @brief Stores a 16-bit value in successive registers, high byte first.
+         *
+         * @param reg Address of the first simulated register.
+         * @param value Value to store.
+         */
         void set_u16_be(uint16_t reg, uint16_t value)
         {
             registers[reg]     = static_cast<uint8_t>(value >> zlibs::utils::misc::BYTE_BIT_COUNT);
             registers[reg + 1] = static_cast<uint8_t>(value & zlibs::utils::misc::BYTE_MASK);
         }
 
+        /**
+         * @brief Configures the register that supplies the simulated device ID.
+         *
+         * @param reg Address of the first simulated register.
+         * @param value Value to store.
+         */
         void set_device_id_register(uint8_t reg, uint8_t value)
         {
             device_id_enabled  = true;
@@ -209,6 +238,15 @@ namespace opendeck::firmware::io::i2c
             device_id          = value;
         }
 
+        /**
+         * @brief Loads gesture samples and configures the FIFO status registers.
+         *
+         * @param fifo_reg First gesture data register.
+         * @param level_reg Register holding the queued sample count.
+         * @param status_reg Register holding the gesture status flags.
+         * @param valid_status Status value indicating that gesture data is available.
+         * @param samples Ordered groups of four directional gesture readings.
+         */
         void set_gesture_fifo(uint8_t                                       fifo_reg,
                               uint8_t                                       level_reg,
                               uint8_t                                       status_reg,
@@ -236,6 +274,13 @@ namespace opendeck::firmware::io::i2c
             registers[status_reg] = valid_status;
         }
 
+        /**
+         * @brief Checks whether a simulated device responds at an address.
+         *
+         * @param address I2C address to probe.
+         *
+         * @return `true` if the address is allowed.
+         */
         bool address_allowed(uint8_t address) const
         {
             return !require_available_address_for_transfers ||
@@ -243,6 +288,13 @@ namespace opendeck::firmware::io::i2c
                     (std::find(available_addresses.begin(), available_addresses.end(), address) != available_addresses.end()));
         }
 
+        /**
+         * @brief Decodes the register selected for an I2C read.
+         *
+         * @param buffer Bytes of the simulated register request.
+         *
+         * @return Register address encoded in the request.
+         */
         static uint16_t register_address_from_read_buffer(std::span<const uint8_t> buffer)
         {
             if (buffer.size() == 1U)
@@ -253,6 +305,13 @@ namespace opendeck::firmware::io::i2c
             return static_cast<uint16_t>((static_cast<uint16_t>(buffer[0]) << zlibs::utils::misc::BYTE_BIT_COUNT) | buffer[1]);
         }
 
+        /**
+         * @brief Decodes the register selected for an I2C write.
+         *
+         * @param buffer Bytes of the simulated register request.
+         *
+         * @return Register address encoded before the payload.
+         */
         static uint16_t register_address_from_write_buffer(std::span<const uint8_t> buffer)
         {
             if (buffer.size() == 2U)
@@ -263,6 +322,13 @@ namespace opendeck::firmware::io::i2c
             return static_cast<uint16_t>((static_cast<uint16_t>(buffer[0]) << zlibs::utils::misc::BYTE_BIT_COUNT) | buffer[1]);
         }
 
+        /**
+         * @brief Locates the payload after the register address.
+         *
+         * @param buffer Bytes of the simulated register request.
+         *
+         * @return Number of leading address bytes.
+         */
         static size_t register_data_offset_from_write_buffer(std::span<const uint8_t> buffer)
         {
             return buffer.size() == 2U ? 1U : 2U;

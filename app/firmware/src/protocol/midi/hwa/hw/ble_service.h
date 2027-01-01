@@ -28,8 +28,8 @@ namespace opendeck::firmware::protocol::midi::ble_service
     /**
      * @brief Initializes the BLE MIDI GATT service callbacks.
      *
-     * @param ready_handler Callback notified when BLE MIDI readiness changes.
-     * @param packet_handler Callback notified when one raw BLE MIDI packet arrives.
+     * @param new_ready_handler Callback notified when BLE MIDI readiness changes.
+     * @param new_packet_handler Callback notified when one raw BLE MIDI packet arrives.
      *
      * @return `true` when the service callbacks were installed successfully.
      */

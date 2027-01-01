@@ -59,8 +59,12 @@ namespace opendeck::firmware::database
         /**
          * @brief Physical size of each flash partition used by EmuEEPROM.
          */
-        static constexpr size_t EMUEEPROM_PAGE1_PARTITION_SIZE   = PARTITION_SIZE(emueeprom_page1_partition);
-        static constexpr size_t EMUEEPROM_PAGE2_PARTITION_SIZE   = PARTITION_SIZE(emueeprom_page2_partition);
+        static constexpr size_t EMUEEPROM_PAGE1_PARTITION_SIZE = PARTITION_SIZE(emueeprom_page1_partition);
+
+        /** @brief Size in bytes of the second emulated EEPROM page. */
+        static constexpr size_t EMUEEPROM_PAGE2_PARTITION_SIZE = PARTITION_SIZE(emueeprom_page2_partition);
+
+        /** @brief Size in bytes of the factory settings partition. */
         static constexpr size_t EMUEEPROM_FACTORY_PARTITION_SIZE = PARTITION_SIZE(factory_partition);
 
         static_assert(EMUEEPROM_PAGE1_PARTITION_SIZE == EMUEEPROM_PAGE2_PARTITION_SIZE,

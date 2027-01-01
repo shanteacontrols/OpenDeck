@@ -12,6 +12,13 @@
 
 namespace mdns_test
 {
+    /**
+     * @brief Builds a DNS question for the shared device hostname.
+     *
+     * @param type DNS record type to request.
+     *
+     * @return Encoded mDNS query.
+     */
     inline std::vector<uint8_t> lookup(uint8_t type = DNS_QUERY_TYPE_A)
     {
         // clang-format off
@@ -23,6 +30,11 @@ namespace mdns_test
         // clang-format on
     }
 
+    /**
+     * @brief Builds a short-lived IPv4 announcement for the shared hostname.
+     *
+     * @return Encoded mDNS announcement.
+     */
     inline std::vector<uint8_t> announcement()
     {
         // One A record for opendeck.local with a three-second lifetime.
@@ -36,6 +48,15 @@ namespace mdns_test
     }
 
     // One question at offset 12. Records share its service and local suffixes.
+    /**
+     * @brief Builds a test mDNS reply for a configurable peer.
+     *
+     * @param host Character identifying the simulated host.
+     * @param address Final octet of the simulated IPv4 address.
+     * @param ttl Record lifetime in seconds, or zero to withdraw it.
+     *
+     * @return Encoded response datagram.
+     */
     inline std::vector<uint8_t> response(uint8_t host = 'a', uint8_t address = 2, uint8_t ttl = 10)
     {
         // clang-format off

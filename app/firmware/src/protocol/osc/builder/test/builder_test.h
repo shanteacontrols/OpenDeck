@@ -17,6 +17,7 @@ namespace opendeck::firmware::protocol::osc
     class Builder
     {
         public:
+        /** @brief Builds an OSC test instance with its own database. */
         Builder()
             : _database(_default_database_builder.instance())
             , _instance(_hwa, _database)
@@ -24,6 +25,8 @@ namespace opendeck::firmware::protocol::osc
 
         /**
          * @brief Constructs the OSC test builder with the same signature as the hardware builder.
+         *
+         * @param database Database that supplies the component settings.
          */
         explicit Builder(database::Admin& database)
             : _database(database)

@@ -109,6 +109,8 @@ namespace opendeck::firmware::io::inputs::digital::drivers
 
         /**
          * @brief Samples all native GPIO inputs and returns one frame.
+         *
+         * @return Switch states sampled from the native input pins.
          */
         Frame scan()
         {

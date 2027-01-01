@@ -45,7 +45,18 @@ namespace opendeck::firmware::protocol::osc
         Osc(Hwa& hwa, Database& database);
         ~Osc() override = default;
 
+        /**
+         * @brief Starts the OSC transport and its event handling.
+         *
+         * @return `true` if OSC initialized successfully.
+         */
         bool init() override;
+
+        /**
+         * @brief Stops the OSC transport and releases its resources.
+         *
+         * @return `true` if shutdown succeeded.
+         */
         bool deinit() override;
 
         private:

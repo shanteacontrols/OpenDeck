@@ -60,6 +60,7 @@ namespace
     class RawIoCollector
     {
         public:
+        /** @brief Subscribes to raw I/O events emitted during OSC processing. */
         RawIoCollector()
         {
             signaling::subscribe<signaling::OscIoSignal>(
@@ -71,6 +72,11 @@ namespace
                 });
         }
 
+        /**
+         * @brief Retrieves raw I/O signals received by the collector.
+         *
+         * @return Snapshot of the recorded signals.
+         */
         std::vector<signaling::OscIoSignal> signals() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -78,6 +84,11 @@ namespace
             return _signals;
         }
 
+        /**
+         * @brief Counts captured raw I/O signals.
+         *
+         * @return Number of recorded signals.
+         */
         size_t count() const
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

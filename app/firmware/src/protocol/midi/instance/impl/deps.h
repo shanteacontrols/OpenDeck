@@ -302,6 +302,11 @@ namespace opendeck::firmware::protocol::midi
     class UsbMidi : public Usb, public OpenDeckTransport
     {
         public:
+        /**
+         * @brief Connects the USB MIDI transport to its receive signal.
+         *
+         * @param hwa Hardware backend used by this transport.
+         */
         explicit UsbMidi(HwaUsb& hwa)
             : Usb(hwa)
             , _hwa(hwa)
@@ -309,11 +314,23 @@ namespace opendeck::firmware::protocol::midi
             init_poll_event(_hwa.data_available_signal());
         }
 
+        /**
+         * @brief Checks USB MIDI readiness.
+         *
+         * @return `true` when the USB backend can exchange packets.
+         */
         bool ready() const override
         {
             return _hwa.ready();
         }
 
+        /**
+         * @brief Forwards a batch of Universal MIDI Packets to the USB backend.
+         *
+         * @param packets Universal MIDI Packets to transmit.
+         *
+         * @return `true` if the backend accepted the batch.
+         */
         bool write(std::span<const midi_ump> packets)
         {
             return _hwa.write(packets);
@@ -329,6 +346,11 @@ namespace opendeck::firmware::protocol::midi
     class SerialMidi : public Serial, public OpenDeckTransport
     {
         public:
+        /**
+         * @brief Connects the serial MIDI transport to its receive signal.
+         *
+         * @param hwa Hardware backend used by this transport.
+         */
         explicit SerialMidi(HwaSerial& hwa)
             : Serial(hwa)
             , _hwa(hwa)
@@ -336,6 +358,13 @@ namespace opendeck::firmware::protocol::midi
             init_poll_event(_hwa.data_available_signal());
         }
 
+        /**
+         * @brief Checks whether the serial backend owns a hardware interface.
+         *
+         * @param interface Hardware interface to check.
+         *
+         * @return `true` if the interface is already allocated.
+         */
         bool allocated(io::common::Allocatable::Interface interface) const
         {
             return _hwa.allocated(interface);
@@ -409,6 +438,11 @@ namespace opendeck::firmware::protocol::midi
     class BleMidi : public Ble, public OpenDeckTransport
     {
         public:
+        /**
+         * @brief Connects the Bluetooth MIDI transport to its receive signal.
+         *
+         * @param hwa Hardware backend used by this transport.
+         */
         explicit BleMidi(HwaBle& hwa)
             : Ble(hwa)
             , _hwa(hwa)
@@ -416,6 +450,11 @@ namespace opendeck::firmware::protocol::midi
             init_poll_event(_hwa.data_available_signal());
         }
 
+        /**
+         * @brief Checks Bluetooth MIDI readiness.
+         *
+         * @return `true` when the Bluetooth backend is ready.
+         */
         bool ready() const override
         {
             return _hwa.ready();

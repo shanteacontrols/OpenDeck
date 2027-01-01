@@ -21,42 +21,112 @@ namespace opendeck::firmware::io::i2c::display
          * @brief String table used by the display subsystem for board labels, activity indicators,
          * note names, and human-readable MIDI event names.
          */
-        static constexpr auto TARGET_NAME_STRING          = CONFIG_BOARD;
-        static constexpr auto IN_EVENT_STRING             = "<";
-        static constexpr auto OUT_EVENT_STRING            = ">";
-        static constexpr auto NOTE_C_STRING               = "C";
-        static constexpr auto NOTE_C_SHARP_STRING         = "C#";
-        static constexpr auto NOTE_D_STRING               = "D";
-        static constexpr auto NOTE_D_SHARP_STRING         = "D#";
-        static constexpr auto NOTE_E_STRING               = "E";
-        static constexpr auto NOTE_F_STRING               = "F";
-        static constexpr auto NOTE_F_SHARP_STRING         = "F#";
-        static constexpr auto NOTE_G_STRING               = "G";
-        static constexpr auto NOTE_G_SHARP_STRING         = "G#";
-        static constexpr auto NOTE_A_STRING               = "A";
-        static constexpr auto NOTE_A_SHARP_STRING         = "A#";
-        static constexpr auto NOTE_B_STRIG                = "B";
-        static constexpr auto EVENT_NOTE_OFF_STRING       = "Note Off";
-        static constexpr auto EVENT_NOTE_ON_STRING        = "Note On";
-        static constexpr auto EVENT_CC_STRING             = "CC";
-        static constexpr auto EVENT_PC_STRING             = "PC";
-        static constexpr auto EVENT_CH_AT_STRING          = "CH AT";
-        static constexpr auto EVENT_AT_STRING             = "AT";
-        static constexpr auto EVENT_PB_STRING             = "Pitch Bend";
-        static constexpr auto EVENT_SYS_EX_CONFIG_STRING  = "SysEx Conf";
-        static constexpr auto EVENT_RT_CLOCK_STRING       = "RT Clock";
-        static constexpr auto EVENT_RT_START_STRING       = "RT Start";
-        static constexpr auto EVENT_RT_CONTINUE_STRING    = "RT Continue";
-        static constexpr auto EVENT_RT_STOP_STRING        = "RT Stop";
-        static constexpr auto EVENT_RT_ASENS_STRING       = "RT ASens";
-        static constexpr auto EVENT_RT_SYSRST_STRING      = "RT SysRst";
-        static constexpr auto EVENT_MMC_PLAY_STRING       = "MMC Play";
-        static constexpr auto EVENT_MMC_STOP_STRING       = "MMC Stop";
-        static constexpr auto EVENT_MMC_PAUSE_STRING      = "MMC Pause";
-        static constexpr auto EVENT_MMC_RECORD_ON_STRING  = "MMC Rec On";
+        static constexpr auto TARGET_NAME_STRING = CONFIG_BOARD;
+
+        /** @brief Label for incoming MIDI events. */
+        static constexpr auto IN_EVENT_STRING = "<";
+
+        /** @brief Label for outgoing MIDI events. */
+        static constexpr auto OUT_EVENT_STRING = ">";
+
+        /** @brief Display label for the pitch class C. */
+        static constexpr auto NOTE_C_STRING = "C";
+
+        /** @brief Display label for the pitch class C sharp. */
+        static constexpr auto NOTE_C_SHARP_STRING = "C#";
+
+        /** @brief Display label for the pitch class D. */
+        static constexpr auto NOTE_D_STRING = "D";
+
+        /** @brief Display label for the pitch class D sharp. */
+        static constexpr auto NOTE_D_SHARP_STRING = "D#";
+
+        /** @brief Display label for the pitch class E. */
+        static constexpr auto NOTE_E_STRING = "E";
+
+        /** @brief Display label for the pitch class F. */
+        static constexpr auto NOTE_F_STRING = "F";
+
+        /** @brief Display label for the pitch class F sharp. */
+        static constexpr auto NOTE_F_SHARP_STRING = "F#";
+
+        /** @brief Display label for the pitch class G. */
+        static constexpr auto NOTE_G_STRING = "G";
+
+        /** @brief Display label for the pitch class G sharp. */
+        static constexpr auto NOTE_G_SHARP_STRING = "G#";
+
+        /** @brief Display label for the pitch class A. */
+        static constexpr auto NOTE_A_STRING = "A";
+
+        /** @brief Display label for the pitch class A sharp. */
+        static constexpr auto NOTE_A_SHARP_STRING = "A#";
+
+        /** @brief Display label for the pitch class B. */
+        static constexpr auto NOTE_B_STRIG = "B";
+
+        /** @brief Display label for note off. */
+        static constexpr auto EVENT_NOTE_OFF_STRING = "Note Off";
+
+        /** @brief Display label for note on. */
+        static constexpr auto EVENT_NOTE_ON_STRING = "Note On";
+
+        /** @brief Display label for control change. */
+        static constexpr auto EVENT_CC_STRING = "CC";
+
+        /** @brief Display label for program change. */
+        static constexpr auto EVENT_PC_STRING = "PC";
+
+        /** @brief Display label for channel pressure. */
+        static constexpr auto EVENT_CH_AT_STRING = "CH AT";
+
+        /** @brief Display label for polyphonic aftertouch. */
+        static constexpr auto EVENT_AT_STRING = "AT";
+
+        /** @brief Display label for pitch bend. */
+        static constexpr auto EVENT_PB_STRING = "Pitch Bend";
+
+        /** @brief Display label for SysEx configuration. */
+        static constexpr auto EVENT_SYS_EX_CONFIG_STRING = "SysEx Conf";
+
+        /** @brief Display label for timing clock. */
+        static constexpr auto EVENT_RT_CLOCK_STRING = "RT Clock";
+
+        /** @brief Display label for transport start. */
+        static constexpr auto EVENT_RT_START_STRING = "RT Start";
+
+        /** @brief Display label for transport continue. */
+        static constexpr auto EVENT_RT_CONTINUE_STRING = "RT Continue";
+
+        /** @brief Display label for transport stop. */
+        static constexpr auto EVENT_RT_STOP_STRING = "RT Stop";
+
+        /** @brief Display label for active sensing. */
+        static constexpr auto EVENT_RT_ASENS_STRING = "RT ASens";
+
+        /** @brief Display label for system reset. */
+        static constexpr auto EVENT_RT_SYSRST_STRING = "RT SysRst";
+
+        /** @brief Display label for MMC play. */
+        static constexpr auto EVENT_MMC_PLAY_STRING = "MMC Play";
+
+        /** @brief Display label for MMC stop. */
+        static constexpr auto EVENT_MMC_STOP_STRING = "MMC Stop";
+
+        /** @brief Display label for MMC pause. */
+        static constexpr auto EVENT_MMC_PAUSE_STRING = "MMC Pause";
+
+        /** @brief Display label for MMC record start. */
+        static constexpr auto EVENT_MMC_RECORD_ON_STRING = "MMC Rec On";
+
+        /** @brief Display label for MMC record stop. */
         static constexpr auto EVENT_MMC_RECORD_OFF_STRING = "MMC Rec Off";
-        static constexpr auto EVENT_NRPN_STRING           = "NRPN";
-        static constexpr auto EVENT_INVALID_STRING        = "";
+
+        /** @brief Display label for non-registered parameter changes. */
+        static constexpr auto EVENT_NRPN_STRING = "NRPN";
+
+        /** @brief Display label for unrecognized events. */
+        static constexpr auto EVENT_INVALID_STRING = "";
 
         /**
          * @brief Returns the display label for one MIDI message type.

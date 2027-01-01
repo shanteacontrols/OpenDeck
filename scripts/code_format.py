@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Format OpenDeck C/C++ sources with clang-format and project spacing rules."""
+"""Format OpenDeck C/C++ sources and check Doxygen documentation."""
 
 import argparse
 import difflib
+import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 
 
@@ -303,6 +306,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="show differences without writing")
     args = parser.parse_args()
+    if not shutil.which("doxygen"):
+        parser.error("Doxygen is required to check C/C++ documentation. Install doxygen and retry.")
+
     style = ROOT / ".clang-format"
     if not style.is_file():
         workspace = Path(os.environ.get("ZEPHYR_WS", ROOT.parent))
@@ -351,7 +357,15 @@ def main():
         print(
             f"{len(files)} source files, {count} {'need formatting' if args.check else 'formatted'}"
         )
-        return int(args.check and count > 0)
+
+        print("Checking Doxygen comments", flush=True)
+        result = subprocess.run(
+            [sys.executable, ROOT / "scripts/check_doxygen.py"],
+            cwd=ROOT,
+            input=json.dumps([str(path.relative_to(ROOT)) for path in files.values()]),
+            text=True,
+        )
+        return int(result.returncode != 0 or (args.check and count > 0))
 
 
 if __name__ == "__main__":

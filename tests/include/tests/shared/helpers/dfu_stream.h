@@ -14,6 +14,12 @@
 
 namespace opendeck::tests::dfu_stream_parser
 {
+    /**
+     * @brief Appends a 32-bit field to the simulated firmware stream.
+     *
+     * @param data Destination stream.
+     * @param value Field value to append.
+     */
     inline void append_u32(std::vector<uint8_t>& data, const uint32_t value)
     {
         constexpr uint32_t BYTE_MASK      = 0xFF;
@@ -25,6 +31,16 @@ namespace opendeck::tests::dfu_stream_parser
         }
     }
 
+    /**
+     * @brief Builds a firmware update stream for parser tests.
+     *
+     * @param payload Firmware bytes to include.
+     * @param target_uid Device identifier encoded in the update header.
+     * @param format_version Format version stored in the update header.
+     * @param end_command Marker placed after the encoded payload.
+     *
+     * @return Encoded stream containing the supplied payload.
+     */
     inline std::vector<uint8_t> make_stream(std::span<const uint8_t> payload,
                                             const uint32_t           target_uid     = OPENDECK_TARGET_UID,
                                             const uint32_t           format_version = opendeck::common::dfu::dfu_stream_parser::FORMAT_VERSION,
@@ -42,6 +58,16 @@ namespace opendeck::tests::dfu_stream_parser
         return stream;
     }
 
+    /**
+     * @brief Builds a firmware update stream for parser tests.
+     *
+     * @param payload Firmware bytes to include.
+     * @param target_uid Device identifier encoded in the update header.
+     * @param format_version Format version stored in the update header.
+     * @param end_command Marker placed after the encoded payload.
+     *
+     * @return Encoded stream containing the supplied payload.
+     */
     inline std::vector<uint8_t> make_stream(std::initializer_list<uint8_t> payload,
                                             const uint32_t                 target_uid     = OPENDECK_TARGET_UID,
                                             const uint32_t                 format_version = opendeck::common::dfu::dfu_stream_parser::FORMAT_VERSION,

@@ -48,12 +48,17 @@ namespace opendeck::firmware::protocol::mdns::internal
     /** @brief Decoded DNS name with room for one instance label followed by the service name. */
     struct Name
     {
+        /** @brief Maximum byte length of a single DNS label. */
         static constexpr size_t MAX_LABEL_SIZE = 63;
 
         std::array<char, MAX_LABEL_SIZE + 1 + SERVICE.size()> data   = {};
         size_t                                                length = 0;
 
-        /** @brief Returns the decoded name until the next read. */
+        /**
+         * @brief Returns the decoded name until the next read.
+         *
+         * @return View into the current decoded name buffer.
+         */
         std::string_view view() const
         {
             return { data.data(), length };
@@ -198,7 +203,14 @@ namespace opendeck::firmware::protocol::mdns::internal
             return true;
         }
 
-        /** @brief Checks whether this record describes the expected name. */
+        /**
+         * @brief Checks whether this record describes the expected name.
+         *
+         * @param packet Raw mDNS datagram.
+         * @param expected Expected record owner name.
+         *
+         * @return `true` if the record owner matches the expected name.
+         */
         bool matches(Packet packet, std::string_view expected) const
         {
             Name name;
@@ -207,7 +219,15 @@ namespace opendeck::firmware::protocol::mdns::internal
             return name.read(packet, pos) && name.view() == expected;
         }
 
-        /** @brief Reads the name stored in the record's value, skipping the numeric fields for SRV. */
+        /**
+         * @brief Reads the name stored in the record's value, skipping the numeric fields for SRV.
+         *
+         * @param packet Raw mDNS datagram.
+         * @param name Receives the decoded target name.
+         * @param skip Number of leading bytes to skip in the record data.
+         *
+         * @return `true` if the target name was decoded successfully.
+         */
         bool target(Packet packet, Name& name, size_t skip = 0) const
         {
             auto pos = data + skip;

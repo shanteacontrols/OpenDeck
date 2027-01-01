@@ -43,6 +43,7 @@ namespace opendeck::firmware::io::inputs::digital::encoders
     class Filter
     {
         public:
+        /** @brief Quadrature transitions in a complete encoder step. */
         static constexpr uint8_t PULSES_PER_STEP = 4;
 
         virtual ~Filter() = default;

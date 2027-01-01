@@ -24,6 +24,11 @@ namespace
     class WebUsbHwaTest : public bootloader::protocols::webusb::Hwa
     {
         public:
+        /**
+         * @brief Simulates WebUSB transport initialization.
+         *
+         * @return Configured initialization result.
+         */
         bool init() override
         {
             initialized = true;
@@ -31,6 +36,11 @@ namespace
             return init_result;
         }
 
+        /**
+         * @brief Simulates WebUSB transport shutdown.
+         *
+         * @return Configured shutdown result.
+         */
         bool deinit() override
         {
             deinitialized             = true;
@@ -40,21 +50,43 @@ namespace
             return deinit_result;
         }
 
+        /**
+         * @brief Records the latest firmware update status message.
+         *
+         * @param message Firmware update status text.
+         */
         void status(std::string_view message) override
         {
             statuses.emplace_back(message);
         }
 
+        /**
+         * @brief Registers the handler for incoming WebUSB data.
+         *
+         * @param callback Handler to install.
+         */
         void register_rx_callback(RxCallback callback) override
         {
             rx_callback = std::move(callback);
         }
 
+        /**
+         * @brief Registers the handler for connection state changes.
+         *
+         * @param callback Handler to install.
+         */
         void register_connection_state_callback(ConnectionStateCallback callback) override
         {
             connection_state_callback = std::move(callback);
         }
 
+        /**
+         * @brief Delivers incoming bytes through the registered receive callback.
+         *
+         * @param data Bytes to deliver to the receiver.
+         *
+         * @return `true` if the chunk was accepted.
+         */
         bool push_rx(std::span<const uint8_t> data)
         {
             if (!rx_callback)
@@ -78,6 +110,11 @@ namespace
             return accepted;
         }
 
+        /**
+         * @brief Releases the storage associated with a received chunk.
+         *
+         * @param chunk Previously delivered receive buffer.
+         */
         void release_rx_buffer(bootloader::protocols::webusb::DfuRxChunk chunk) override
         {
             release_after_deinit = release_after_deinit || deinitialized;
@@ -91,6 +128,7 @@ namespace
             released_buffers.push_back(chunk.data.data());
         }
 
+        /** @brief Simulates a WebUSB connection event. */
         void connect()
         {
             if (connection_state_callback)
@@ -99,6 +137,7 @@ namespace
             }
         }
 
+        /** @brief Simulates a WebUSB disconnection event. */
         void disconnect()
         {
             if (connection_state_callback)
@@ -123,6 +162,14 @@ namespace
     class BlockingDfuWriterTest : public common::dfu::dfu_stream_parser::DfuWriterTest
     {
         public:
+        /**
+         * @brief Records the proposed image and attempts to begin a transfer.
+         *
+         * @param header Firmware update header.
+         * @param size Expected payload length in bytes.
+         *
+         * @return `true` if the writer accepted the transfer.
+         */
         bool begin(const common::dfu::dfu_stream_parser::Header& header, const uint32_t size) override
         {
             k_sem_give(&entered);

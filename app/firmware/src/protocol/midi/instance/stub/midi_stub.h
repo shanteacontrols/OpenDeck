@@ -18,11 +18,21 @@ namespace opendeck::firmware::protocol::midi
         Midi()           = default;
         ~Midi() override = default;
 
+        /**
+         * @brief Reports that MIDI is unavailable.
+         *
+         * @return Always `false`.
+         */
         bool init() override
         {
             return false;
         }
 
+        /**
+         * @brief Completes shutdown of the inactive MIDI stub.
+         *
+         * @return Always `true`.
+         */
         bool deinit() override
         {
             return true;

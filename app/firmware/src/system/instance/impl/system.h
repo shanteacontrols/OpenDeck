@@ -422,6 +422,8 @@ namespace opendeck::firmware::sys
 
         /**
          * @brief Emits a configuration-session state change.
+         *
+         * @param event Session state change to publish.
          */
         void publish_configuration_session_state(opendeck::firmware::signaling::SystemEvent event);
 

@@ -219,6 +219,8 @@ namespace opendeck::firmware::io::i2c::sensor_apds9960
         /**
          * @brief Reads and publishes one proximity value when ready.
          *
+         * @param status Sensor status register value indicating which samples are ready.
+         *
          * @return `true` if the sensor is still usable.
          */
         bool read_proximity(uint8_t status);
@@ -232,6 +234,8 @@ namespace opendeck::firmware::io::i2c::sensor_apds9960
 
         /**
          * @brief Reads and publishes ambient light and RGB values when ready.
+         *
+         * @param status Sensor status register value indicating which samples are ready.
          *
          * @return `true` if the sensor is still usable.
          */

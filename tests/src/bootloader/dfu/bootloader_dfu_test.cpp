@@ -42,6 +42,7 @@ namespace
     class SignalCapture
     {
         public:
+        /** @brief Subscribes to bootloader DFU status notifications for the test. */
         SignalCapture()
         {
             bootloader::signaling::subscribe<common::signaling::DfuStatusSignal>(

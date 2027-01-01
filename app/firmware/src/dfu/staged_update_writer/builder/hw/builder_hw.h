@@ -22,12 +22,18 @@ namespace opendeck::firmware::dfu::staged_update_writer
     class Builder
     {
         public:
+        /** @brief Connects the firmware writer to the board's staging partition. */
         Builder()
             : _flash_area(DT_PARTITION_ID(OPENDECK_STAGED_DFU_NODE))
             , _hwa(_flash_area)
             , _instance(_hwa)
         {}
 
+        /**
+         * @brief Provides access to the staged update writer.
+         *
+         * @return Writer owned by this builder.
+         */
         StagedUpdateWriter& instance()
         {
             return _instance;

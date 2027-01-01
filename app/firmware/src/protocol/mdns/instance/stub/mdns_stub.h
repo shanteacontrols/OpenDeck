@@ -18,11 +18,21 @@ namespace opendeck::firmware::protocol::mdns
         Mdns()           = default;
         ~Mdns() override = default;
 
+        /**
+         * @brief Leaves the mDNS stub idle.
+         *
+         * @return Always `true`.
+         */
         bool init() override
         {
             return true;
         }
 
+        /**
+         * @brief Completes shutdown without network activity.
+         *
+         * @return Always `true`.
+         */
         bool deinit() override
         {
             return true;

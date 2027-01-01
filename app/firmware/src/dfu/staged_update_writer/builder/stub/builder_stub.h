@@ -17,6 +17,11 @@ namespace opendeck::firmware::dfu::staged_update_writer
         public:
         Builder() = default;
 
+        /**
+         * @brief Provides access to the staged update writer.
+         *
+         * @return Writer owned by this builder.
+         */
         StagedUpdateWriter& instance()
         {
             return _instance;

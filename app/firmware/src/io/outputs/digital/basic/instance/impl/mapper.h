@@ -39,6 +39,11 @@ namespace opendeck::firmware::io::outputs::digital::basic
 
         using Result = std::array<Action, Collection::size()>;
 
+        /**
+         * @brief Binds the digital output mapper to its configuration database.
+         *
+         * @param database Database that supplies the component settings.
+         */
         explicit Mapper(Database& database)
             : _database(database)
         {}

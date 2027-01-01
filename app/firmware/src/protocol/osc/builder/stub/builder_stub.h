@@ -20,6 +20,8 @@ namespace opendeck::firmware::protocol::osc
 
         /**
          * @brief Constructs the OSC stub builder with the same signature as the hardware builder.
+         *
+         * @param database Database that supplies the component settings.
          */
         explicit Builder([[maybe_unused]] database::Admin& database)
         {}

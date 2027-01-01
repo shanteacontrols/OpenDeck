@@ -38,7 +38,15 @@ namespace
         Probe
     };
 
-    /** @brief Checks the query and advances pos past all questions to the first record. */
+    /**
+     * @brief Checks the query and advances pos past all questions to the first record.
+     *
+     * @param packet Raw mDNS datagram.
+     * @param expected Expected DNS query kind.
+     * @param pos Packet cursor advanced past the question section.
+     *
+     * @return `true` if the packet contains a matching query.
+     */
     bool read_query(Packet packet, Query expected, size_t& pos)
     {
         if (packet.size() < HEADER || (sys_get_be16(&packet[FLAGS_OFFSET]) & (RESPONSE | OPCODE_TRUNCATION_RCODE)) != 0)
@@ -85,7 +93,15 @@ namespace
         return found;
     }
 
-    /** @brief Checks for a live IPv4 address belonging to the shared hostname. */
+    /**
+     * @brief Checks for a live IPv4 address belonging to the shared hostname.
+     *
+     * @param packet Raw mDNS datagram.
+     * @param name Decoded record name.
+     * @param record Resource record to inspect.
+     *
+     * @return `true` if the record describes the shared alias address.
+     */
     bool is_alias_address(Packet packet, const Name& name, const Record& record)
     {
         if (name.view() != HOSTNAME || record.type != DNS_QUERY_TYPE_A || !record.ttl || record.end - record.data != sizeof(uint32_t))
@@ -98,7 +114,11 @@ namespace
         return prefix && prefix != LOOPBACK_PREFIX && prefix < MULTICAST_PREFIX;
     }
 
-    /** @brief Writes the two DNS labels and the terminating root label. */
+    /**
+     * @brief Writes the two DNS labels and the terminating root label.
+     *
+     * @param name Destination for the wire-encoded hostname.
+     */
     void write_name(std::span<uint8_t, NAME_SIZE> name)
     {
         size_t pos = 0;
@@ -115,7 +135,14 @@ namespace
         name[pos] = 0;
     }
 
-    /** @brief Writes the A record fields following the full name or a compression pointer. */
+    /**
+     * @brief Writes the A record fields following the full name or a compression pointer.
+     *
+     * @param fields Destination for the encoded resource record fields.
+     * @param local Local IPv4 address in network byte order.
+     * @param record_class DNS class field including any cache-flush flag.
+     * @param ttl Record lifetime in seconds, or zero to withdraw it.
+     */
     void write_address(std::span<uint8_t, ADDRESS_FIELDS_SIZE> fields, std::array<uint8_t, 4> local, uint16_t record_class, uint32_t ttl)
     {
         sys_put_be16(DNS_QUERY_TYPE_A, fields.data());
@@ -172,14 +199,14 @@ alias::Announcement alias::make_announcement(std::array<uint8_t, 4> local, uint3
     return packet;
 }
 
-bool alias::is_lookup(Packet packet)
+bool alias::is_lookup(std::span<const uint8_t> packet)
 {
     size_t pos = HEADER;
 
     return read_query(packet, Query::Lookup, pos);
 }
 
-bool alias::should_defer(Packet packet, std::array<uint8_t, 4> local)
+bool alias::should_defer(std::span<const uint8_t> packet, std::array<uint8_t, 4> local)
 {
     size_t pos = HEADER;
 
@@ -230,7 +257,7 @@ bool alias::should_defer(Packet packet, std::array<uint8_t, 4> local)
     return defer;
 }
 
-bool alias::has_other_owner(Packet packet, std::array<uint8_t, 4> local)
+bool alias::has_other_owner(std::span<const uint8_t> packet, std::array<uint8_t, 4> local)
 {
     // Questions can contain cached answers or proposed addresses. Only a
     // response tells us that a device is advertising the name.

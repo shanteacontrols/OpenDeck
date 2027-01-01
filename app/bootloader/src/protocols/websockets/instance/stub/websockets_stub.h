@@ -30,6 +30,13 @@ namespace opendeck::bootloader::protocols::websockets
             return true;
         }
 
+        /**
+         * @brief Rejects client connections when WebSockets are unavailable.
+         *
+         * @param socket WebSocket descriptor.
+         *
+         * @return `-ENOTSUP` for every socket.
+         */
         int accept_client([[maybe_unused]] int socket) override
         {
             return -ENOTSUP;

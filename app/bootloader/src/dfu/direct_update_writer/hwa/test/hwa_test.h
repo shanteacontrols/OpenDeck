@@ -21,6 +21,13 @@ namespace opendeck::bootloader::dfu::direct_update_writer
     class HwaTest : public opendeck::common::dfu::flash_area::Hwa, public Hwa
     {
         public:
+        /**
+         * @brief Builds an in-memory flash area with the requested geometry.
+         *
+         * @param write_block_size Required flash write alignment in bytes.
+         * @param sector_size Size of each erase sector in bytes.
+         * @param sector_count Number of sectors in the simulated flash area.
+         */
         explicit HwaTest(size_t write_block_size = sizeof(uint32_t),
                          size_t sector_size      = BOOTLOADER_TEST_FLASH_SECTOR_SIZE,
                          size_t sector_count     = 1)
@@ -42,21 +49,44 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             return true;
         }
 
+        /**
+         * @brief Checks whether the simulated flash area is open.
+         *
+         * @return `true` after a successful open.
+         */
         bool opened() const override
         {
             return _opened;
         }
 
+        /**
+         * @brief Reports the usable flash area size.
+         *
+         * @return Capacity in bytes.
+         */
         uint32_t size() const override
         {
             return static_cast<uint32_t>(_sector_size * _sectors.size());
         }
 
+        /**
+         * @brief Reports the alignment required for writes.
+         *
+         * @return Size of a write block in bytes.
+         */
         size_t write_block_size() const override
         {
             return _write_block_size;
         }
 
+        /**
+         * @brief Copies bytes from simulated flash into the caller's buffer.
+         *
+         * @param offset Byte offset from the start of the flash area.
+         * @param data Destination for the bytes read from flash.
+         *
+         * @return `true` if the requested bytes were read.
+         */
         bool read(uint32_t offset, std::span<uint8_t> data) const override
         {
             if (!range_valid(offset, data.size()))
@@ -79,6 +109,14 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             return true;
         }
 
+        /**
+         * @brief Writes a block to simulated flash.
+         *
+         * @param offset Byte offset from the start of the flash area.
+         * @param data Bytes to write to flash.
+         *
+         * @return `true` if the backend accepted the write.
+         */
         bool write(uint32_t offset, std::span<const uint8_t> data) const override
         {
             if (fail_write ||
@@ -108,6 +146,14 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             return true;
         }
 
+        /**
+         * @brief Restores the selected range to its erased state.
+         *
+         * @param offset Byte offset from the start of the flash area.
+         * @param size Length of the range in bytes.
+         *
+         * @return `true` if the range was erased.
+         */
         bool erase(uint32_t offset, uint32_t size) const override
         {
             if (fail_erase || !range_valid(offset, size) || ((offset % _sector_size) != 0) || ((size % _sector_size) != 0))
@@ -139,6 +185,13 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             return true;
         }
 
+        /**
+         * @brief Looks up a sector by its position in the flash area.
+         *
+         * @param index Zero-based flash sector index.
+         *
+         * @return Sector offset and size, or no value for an invalid index.
+         */
         std::optional<opendeck::common::dfu::flash_area::Sector> sector(size_t index) const override
         {
             if (index >= _sectors.size())
@@ -152,6 +205,14 @@ namespace opendeck::bootloader::dfu::direct_update_writer
             };
         }
 
+        /**
+         * @brief Lists the sectors in the simulated flash area.
+         *
+         * @param sectors Destination for the sector descriptors.
+         * @param sector_count Receives the number of descriptors written.
+         *
+         * @return `true` if the complete list fits in the supplied buffer.
+         */
         bool sectors(std::span<opendeck::common::dfu::flash_area::Sector> sectors, size_t& sector_count) const override
         {
             if (sectors.size() < _sectors.size())

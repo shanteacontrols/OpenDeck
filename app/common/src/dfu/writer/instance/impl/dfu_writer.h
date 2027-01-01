@@ -25,6 +25,8 @@ namespace opendeck::common::dfu::writer
         public:
         /**
          * @brief Constructs a writer around a flash area backend.
+         *
+         * @param hwa Flash backend that receives the firmware image.
          */
         explicit DfuWriter(opendeck::common::dfu::flash_area::Hwa& hwa);
 
@@ -70,16 +72,22 @@ namespace opendeck::common::dfu::writer
 
         /**
          * @brief Reports whether this writer can accept DFU payloads.
+         *
+         * @return `true` if this backend supports firmware updates.
          */
         virtual bool supported() const;
 
         /**
          * @brief Returns the selected buffered write block size.
+         *
+         * @return Number of bytes buffered per flash write.
          */
         size_t write_block_size() const;
 
         /**
          * @brief Returns writable payload capacity after the configured payload offset.
+         *
+         * @return Maximum payload length in bytes.
          */
         uint32_t capacity() const;
 
@@ -105,6 +113,11 @@ namespace opendeck::common::dfu::writer
 
         /**
          * @brief Hook called after all payload bytes have been flushed.
+         *
+         * @param header Firmware update header.
+         * @param expected_size Expected firmware payload size in bytes.
+         *
+         * @return `true` if the backend finalized the transfer.
          */
         virtual bool commit(const opendeck::common::dfu::dfu_stream_parser::Header& header, uint32_t expected_size);
 
@@ -115,6 +128,8 @@ namespace opendeck::common::dfu::writer
 
         /**
          * @brief Returns the storage offset assigned to the first payload byte.
+         *
+         * @return Byte offset of the first payload byte in the flash area.
          */
         virtual uint32_t payload_offset() const;
 
@@ -135,16 +150,30 @@ namespace opendeck::common::dfu::writer
 
         /**
          * @brief Erases sectors overlapping the pending write range.
+         *
+         * @param offset Byte offset from the start of the flash area.
+         * @param size Length of the range in bytes.
+         *
+         * @return `true` if all affected sectors are ready for writing.
          */
         bool erase_range(uint32_t offset, size_t size);
 
         /**
          * @brief Appends one byte to the pending write block.
+         *
+         * @param data Next firmware payload byte.
+         *
+         * @return `true` if the byte was buffered and any required flush succeeded.
          */
         bool write_byte(uint8_t data);
 
         /**
          * @brief Writes one aligned block into the backend.
+         *
+         * @param offset Byte offset from the start of the flash area.
+         * @param data Bytes to write to flash.
+         *
+         * @return `true` if the flash backend accepted the block.
          */
         bool write_block(uint32_t offset, std::span<const uint8_t> data);
     };

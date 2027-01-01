@@ -27,6 +27,8 @@ namespace opendeck::firmware::io::indicators
          * @param hwa Hardware abstraction used to drive indicator outputs.
          */
         explicit Indicators(opendeck::common::io::indicators::Hwa& hwa);
+
+        /** @brief Releases the indicator subsystem's resources. */
         ~Indicators() override;
 
         /**

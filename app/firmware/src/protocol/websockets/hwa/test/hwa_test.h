@@ -43,11 +43,19 @@ namespace opendeck::firmware::protocol::websockets
             std::vector<uint8_t> data   = {};
         };
 
+        /** @brief Initializes the simulated WebSocket transport. */
         HwaTest()
         {
             k_sem_init(&_receive_wakeup, 0, 1);
         }
 
+        /**
+         * @brief Records the endpoint for simulated server requests.
+         *
+         * @param endpoint Handler for upgraded WebSocket connections.
+         *
+         * @return Configured server startup status.
+         */
         int start_server(opendeck::common::protocols::websockets::Endpoint& endpoint) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -56,12 +64,22 @@ namespace opendeck::firmware::protocol::websockets
             return _start_result;
         }
 
+        /** @brief Marks the simulated WebSocket server as stopped. */
         void stop_server() override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
             _server_stopped = true;
         }
 
+        /**
+         * @brief Takes the next queued frame from the simulated socket.
+         *
+         * @param socket WebSocket descriptor.
+         * @param buffer Buffer for the received data.
+         * @param info Receives the frame type and remaining length.
+         *
+         * @return Bytes copied or a negative error result.
+         */
         int receive(int socket, std::span<uint8_t> buffer, opendeck::common::protocols::websockets::FrameInfo& info) override
         {
             while (true)
@@ -99,6 +117,14 @@ namespace opendeck::firmware::protocol::websockets
             }
         }
 
+        /**
+         * @brief Records a binary message sent through the simulated socket.
+         *
+         * @param socket WebSocket descriptor.
+         * @param data Bytes to transmit.
+         *
+         * @return Bytes accepted or a negative error result.
+         */
         int send(int socket, std::span<const uint8_t> data) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);
@@ -116,6 +142,11 @@ namespace opendeck::firmware::protocol::websockets
             return static_cast<int>(data.size());
         }
 
+        /**
+         * @brief Records removal of a simulated WebSocket.
+         *
+         * @param socket WebSocket descriptor.
+         */
         void unregister(int socket) override
         {
             const zlibs::utils::misc::LockGuard lock(_mutex);

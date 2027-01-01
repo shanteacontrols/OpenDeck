@@ -28,7 +28,7 @@ namespace opendeck::firmware::io::inputs::digital
         /**
          * @brief Constructs the digital subsystem around its driver and child components.
          *
-         * @param driver Low-level digital scan driver.
+         * @param hwa Low-level digital scan driver.
          * @param frame_store Shared frame cache populated from the driver.
          * @param basic_inputs Switch subsystem instance.
          * @param encoders Encoder subsystem instance.
@@ -37,6 +37,8 @@ namespace opendeck::firmware::io::inputs::digital
                 FrameStore&         frame_store,
                 basic::BasicInputs& basic_inputs,
                 encoders::Encoders& encoders);
+
+        /** @brief Releases the digital input subsystem's resources. */
         ~Digital() override;
 
         /**
@@ -53,6 +55,8 @@ namespace opendeck::firmware::io::inputs::digital
 
         /**
          * @brief Returns the number of refreshable digital components.
+         *
+         * @return Total number of digital input components available for refresh.
          */
         size_t refreshable_components() const override;
 
