@@ -41,9 +41,17 @@ bool Microphone::init()
         return false;
     }
 
-    if (!_amplitude.configure({}, _hwa.sample_rate()))
+    const auto sample_rate = _hwa.sample_rate();
+
+    if (!_amplitude.configure({}, sample_rate))
     {
         LOG_ERR("Microphone amplitude configuration failed");
+        return false;
+    }
+
+    if (!_frequency.configure(sample_rate))
+    {
+        LOG_ERR("Microphone frequency configuration failed");
         return false;
     }
 
@@ -106,6 +114,7 @@ void Microphone::capture()
             }
 
             _amplitude.reset();
+            _frequency.reset();
         }
 
         const auto block = _hwa.read(READ_TIMEOUT_MS);
@@ -113,6 +122,7 @@ void Microphone::capture()
         if (block.status == Hwa::ReadStatus::Ok)
         {
             _amplitude.process(block.samples);
+            _frequency.process(block.samples);
         }
         else if (block.status == Hwa::ReadStatus::Error)
         {

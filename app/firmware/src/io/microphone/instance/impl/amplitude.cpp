@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/io/microphone/instance/impl/amplitude.h"
+#include "firmware/src/io/microphone/instance/impl/rms.h"
 
 #include <algorithm>
 
@@ -17,25 +18,6 @@ namespace
     constexpr uint16_t FLOOR_RISE_MS    = 1000;
     constexpr uint16_t FLOOR_FALL_MS    = 100;
     constexpr uint32_t MS_PER_SECOND    = 1000;
-
-    uint16_t integer_sqrt(uint32_t mean_square)
-    {
-        // Test one bit at a time, including the magnitude of INT16_MIN.
-        constexpr uint32_t MAX_MAGNITUDE = 1U << 15;
-        uint32_t           root          = 0;
-
-        for (uint32_t bit = MAX_MAGNITUDE; bit != 0; bit >>= 1)
-        {
-            const uint32_t candidate = root | bit;
-
-            if (candidate * candidate <= mean_square)
-            {
-                root = candidate;
-            }
-        }
-
-        return static_cast<uint16_t>(root);
-    }
 
     int32_t smooth(int32_t current, int32_t target, uint16_t time_ms, uint32_t rate, size_t count)
     {
@@ -79,7 +61,7 @@ Amplitude::Result Amplitude::process(std::span<const int16_t> samples)
         peak = std::max(peak, static_cast<uint16_t>(sample < 0 ? -sample : sample));
     }
 
-    const uint16_t rms      = integer_sqrt(static_cast<uint32_t>(squares / samples.size()));
+    const uint16_t rms      = rms_level(squares, samples.size());
     const int32_t  target   = rms * SCALE;
     const auto     response = target > _envelope ? _config.attack_ms : _config.release_ms;
     _envelope               = smooth(_envelope, target, response, _sample_rate, samples.size());

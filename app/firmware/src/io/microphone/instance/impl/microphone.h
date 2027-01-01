@@ -7,6 +7,7 @@
 
 #include "firmware/src/io/microphone/instance/impl/amplitude.h"
 #include "firmware/src/io/microphone/instance/impl/deps.h"
+#include "firmware/src/io/microphone/instance/impl/frequency.h"
 #include "firmware/src/io/base.h"
 #include "firmware/src/threads.h"
 
@@ -54,6 +55,7 @@ namespace opendeck::firmware::io::microphone
 
         Hwa&                      _hwa;
         Amplitude                 _amplitude;
+        Frequency                 _frequency;
         std::atomic<State>        _state = State::Idle;
         threads::MicrophoneThread _thread;
 

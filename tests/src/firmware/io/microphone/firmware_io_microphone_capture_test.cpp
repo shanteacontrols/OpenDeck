@@ -64,6 +64,14 @@ TEST_F(MicrophoneCaptureTest, RejectsInvalidSampleRateBeforeStart)
     EXPECT_FALSE(_mic.init());
 }
 
+TEST_F(MicrophoneCaptureTest, RejectsUnsupportedFrequencyFilterRateBeforeStart)
+{
+    EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, sample_rate()).WillOnce(Return(4000));
+    EXPECT_CALL(_hwa, start()).Times(0);
+    EXPECT_FALSE(_mic.init());
+}
+
 TEST_F(MicrophoneCaptureTest, RetriesStartFailureOnTheWorker)
 {
     InSequence sequence;

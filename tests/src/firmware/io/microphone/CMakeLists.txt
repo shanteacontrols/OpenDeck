@@ -11,6 +11,7 @@ opendeck_test_add_modules(
 target_sources(app
     PRIVATE
     amplitude_test.cpp
+    frequency_test.cpp
     firmware_io_microphone_test.cpp
     firmware_io_microphone_capture_test.cpp
 )
