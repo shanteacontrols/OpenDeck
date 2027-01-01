@@ -328,6 +328,8 @@ config PROJECT_TARGET_MICROPHONE_DMIC
     bool
     depends on PROJECT_TARGET_SUPPORT_MICROPHONE
     default y if $(dt_node_has_prop,$(OPENDECK_MICROPHONE_NODE),dmic)
+    select AUDIO
+    select AUDIO_DMIC
 
 config PROJECT_TARGET_MICROPHONE_I2S
     bool

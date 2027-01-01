@@ -1,0 +1,10 @@
+/ {
+    mock_mic: mock-mic {
+        compatible = "opendeck,mock-dmic";
+    };
+
+    opendeck_microphone: opendeck-microphone {
+        compatible = "opendeck,microphone";
+        dmic = <&mock_mic>;
+    };
+};
