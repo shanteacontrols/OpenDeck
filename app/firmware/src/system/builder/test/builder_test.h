@@ -13,6 +13,7 @@
 #include "firmware/src/io/inputs/digital/builder/builder.h"
 #include "firmware/src/io/touchscreen/builder/builder.h"
 #include "firmware/src/io/i2c/builder/builder.h"
+#include "firmware/src/io/microphone/builder/builder.h"
 #include "firmware/src/io/indicators/builder/builder.h"
 #include "firmware/src/io/outputs/digital/basic/builder/builder.h"
 

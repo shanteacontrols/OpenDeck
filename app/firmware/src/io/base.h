@@ -26,6 +26,7 @@ namespace opendeck::firmware::io
         Touchscreen,
         Indicators,
         Strips,
+        Microphone,
         Count
     };
 

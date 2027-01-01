@@ -36,7 +36,7 @@ namespace
         bool        short_block;
     };
 
-    FakeDmic fake{};
+    FakeDmic fake = {};
 
     int configure(const device*, dmic_cfg* cfg)
     {

@@ -50,6 +50,10 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_I2C)
     target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_i2c)
 endif()
 
+if(CONFIG_PROJECT_TARGET_SUPPORT_MICROPHONE)
+    target_link_libraries(opendeck_firmware_system PUBLIC opendeck_firmware_io_microphone)
+endif()
+
 if(CONFIG_PROJECT_TARGET_SUPPORT_MDNS)
     target_link_libraries(opendeck_firmware_system
         PUBLIC

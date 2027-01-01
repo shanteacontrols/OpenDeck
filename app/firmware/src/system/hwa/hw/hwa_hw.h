@@ -16,6 +16,7 @@
 #include "firmware/src/io/inputs/digital/builder/builder.h"
 #include "firmware/src/io/touchscreen/builder/builder.h"
 #include "firmware/src/io/i2c/builder/builder.h"
+#include "firmware/src/io/microphone/builder/builder.h"
 #include "firmware/src/io/indicators/builder/builder.h"
 #include "firmware/src/io/outputs/digital/basic/builder/builder.h"
 #include "firmware/src/io/outputs/strips/builder/builder.h"
@@ -100,9 +101,10 @@ namespace opendeck::firmware::sys
         io::outputs::strips::Builder         _builder_strips        = io::outputs::strips::Builder(_database);
         io::touchscreen::Builder             _builder_touchscreen   = io::touchscreen::Builder(_database);
         io::i2c::Builder                     _builder_i2c           = io::i2c::Builder(_database);
-        io::indicators::Builder              _builder_indicators    = io::indicators::Builder(_database);
-        protocol::midi::Builder              _builder_midi          = protocol::midi::Builder(_database);
-        protocol::osc::Builder               _builder_osc           = protocol::osc::Builder(_database);
+        io::microphone::Builder              _builder_microphone;
+        io::indicators::Builder              _builder_indicators = io::indicators::Builder(_database);
+        protocol::midi::Builder              _builder_midi       = protocol::midi::Builder(_database);
+        protocol::osc::Builder               _builder_osc        = protocol::osc::Builder(_database);
         protocol::websockets::Builder        _builder_websockets;
         protocol::mdns::Builder              _builder_mdns = protocol::mdns::Builder(_database, _mcu);
         IoCollection                         _io           = {
@@ -113,6 +115,7 @@ namespace opendeck::firmware::sys
             &_builder_touchscreen.instance(),
             &_builder_indicators.instance(),
             &_builder_strips.instance(),
+            &_builder_microphone.instance(),
         };
         ProtocolCollection _protocol = {
             &_builder_midi.instance(),

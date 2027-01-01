@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 Igor Petrovic
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#pragma once
+
+#include "firmware/src/io/microphone/instance/impl/deps.h"
+#include "firmware/src/io/base.h"
+#include "firmware/src/threads.h"
+
+#include <atomic>
+
+namespace opendeck::firmware::io::microphone
+{
+    /**
+     * @brief Owns the capture worker for a single microphone.
+     */
+    class Microphone : public io::Base
+    {
+        public:
+        /**
+         * @brief Binds the subsystem to a microphone backend.
+         *
+         * @param hwa Backend that outlives the capture worker.
+         */
+        explicit Microphone(Hwa& hwa);
+
+        /** @brief Stops capture before releasing the worker storage. */
+        ~Microphone() override;
+
+        /**
+         * @brief Configures the microphone and defers capture while I/O is frozen.
+         *
+         * @return `true` if configuration succeeded and the worker is running.
+         *         The worker retries capture start failures asynchronously.
+         */
+        bool init() override;
+
+        /** @brief Stops capture permanently for this instance. */
+        void deinit() override;
+
+        private:
+        static constexpr uint16_t READ_TIMEOUT_MS = 50;
+        static constexpr uint16_t RETRY_DELAY_MS  = 100;
+
+        enum class State : uint8_t
+        {
+            Idle,
+            Running,
+            Stopped
+        };
+
+        Hwa&                      _hwa;
+        std::atomic<State>        _state = State::Idle;
+        threads::MicrophoneThread _thread;
+
+        /** @brief Serializes backend operations and restarts capture after a read failure. */
+        void capture();
+
+        /** @brief Stops the worker before releasing the last PCM block and stopping the hardware. */
+        void shutdown();
+    };
+}    // namespace opendeck::firmware::io::microphone

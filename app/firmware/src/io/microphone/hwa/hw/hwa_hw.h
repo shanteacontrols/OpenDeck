@@ -74,13 +74,13 @@ namespace opendeck::firmware::io::microphone
                 return false;
             }
 
-            pcm_stream_cfg stream{};
-            stream.pcm_rate   = SAMPLE_RATE_HZ;
-            stream.pcm_width  = sizeof(int16_t) * CHAR_BIT;
-            stream.block_size = BLOCK_BYTES;
-            stream.mem_slab   = &pcm_slab;
+            pcm_stream_cfg stream = {};
+            stream.pcm_rate       = SAMPLE_RATE_HZ;
+            stream.pcm_width      = sizeof(int16_t) * CHAR_BIT;
+            stream.block_size     = BLOCK_BYTES;
+            stream.mem_slab       = &pcm_slab;
 
-            dmic_cfg cfg{};
+            dmic_cfg cfg                = {};
             cfg.io.min_pdm_clk_freq     = MIN_PDM_CLOCK_HZ;
             cfg.io.max_pdm_clk_freq     = MAX_PDM_CLOCK_HZ;
             cfg.io.min_pdm_clk_dc       = MIN_DUTY_PERCENT;
@@ -192,7 +192,7 @@ namespace opendeck::firmware::io::microphone
         static constexpr size_t   BLOCK_BYTES      = BLOCK_SAMPLES * sizeof(int16_t);
 
         // Keep the slab alive while the driver finishes returning DMA buffers.
-        inline static k_mem_slab pcm_slab{};
+        inline static k_mem_slab pcm_slab = {};
 
         /**
          * @brief Returns the outstanding PCM block to the slab, if one is held.

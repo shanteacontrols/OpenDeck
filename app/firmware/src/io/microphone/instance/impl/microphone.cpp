@@ -1,0 +1,114 @@
+/*
+ * Copyright (c) 2026 Igor Petrovic
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include "firmware/src/io/microphone/instance/impl/microphone.h"
+#include "firmware/src/util/thread_sleep.h"
+
+#include <zephyr/logging/log.h>
+
+using namespace opendeck::firmware::io::microphone;
+
+namespace
+{
+    LOG_MODULE_REGISTER(microphone, CONFIG_OPENDECK_LOG_LEVEL);    // NOLINT
+}    // namespace
+
+Microphone::Microphone(Hwa& hwa)
+    : _hwa(hwa)
+    , _thread([this]()
+              {
+                  capture();
+              })
+{}
+
+Microphone::~Microphone()
+{
+    shutdown();
+}
+
+bool Microphone::init()
+{
+    if (_state != State::Idle)
+    {
+        return _state == State::Running;
+    }
+
+    if (!_hwa.init())
+    {
+        LOG_ERR("Microphone configuration failed");
+        return false;
+    }
+
+    if (!_thread.run())
+    {
+        return false;
+    }
+
+    _state = State::Running;
+
+    return true;
+}
+
+void Microphone::deinit()
+{
+    shutdown();
+}
+
+void Microphone::shutdown()
+{
+    const auto previous = _state.exchange(State::Stopped);
+
+    _thread.destroy();
+
+    if (previous == State::Running && !_hwa.stop())
+    {
+        LOG_ERR("Microphone stop failed");
+    }
+}
+
+void Microphone::capture()
+{
+    bool running = false;
+
+    while (_state != State::Stopped)
+    {
+        if (is_frozen())
+        {
+            if (running && !_hwa.stop())
+            {
+                util::thread_sleep(RETRY_DELAY_MS);
+                continue;
+            }
+
+            running = false;
+
+            wait_until_running();
+            continue;
+        }
+
+        if (!running)
+        {
+            running = _hwa.start();
+
+            if (!running)
+            {
+                LOG_WRN("Microphone start failed");
+                util::thread_sleep(RETRY_DELAY_MS);
+                continue;
+            }
+        }
+
+        const auto block = _hwa.read(READ_TIMEOUT_MS);
+
+        if (block.status == Hwa::ReadStatus::Error)
+        {
+            LOG_WRN("Microphone read failed");
+
+            running = !_hwa.stop();
+
+            util::thread_sleep(RETRY_DELAY_MS);
+        }
+    }
+}

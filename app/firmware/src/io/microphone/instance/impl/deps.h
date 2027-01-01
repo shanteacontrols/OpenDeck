@@ -13,7 +13,8 @@ namespace opendeck::firmware::io::microphone
     /**
      * @brief Captures signed 16-bit mono PCM for a single reader.
      *
-     * Call init() and start() before reading. Serialize all calls on one thread.
+     * Complete init() before starting capture. Calls may run on different threads
+     * but must never overlap. Use a single reader and call start() before reading.
      * After a successful stop(), call start() to resume capture.
      */
     class Hwa
@@ -34,8 +35,8 @@ namespace opendeck::firmware::io::microphone
          */
         struct ReadResult
         {
-            ReadStatus               status = ReadStatus::Error;    ///< Outcome of the read.
-            std::span<const int16_t> samples{};                     ///< Empty unless the status is ReadStatus::Ok.
+            ReadStatus               status  = ReadStatus::Error;    ///< Outcome of the read.
+            std::span<const int16_t> samples = {};                   ///< Empty unless the status is ReadStatus::Ok.
         };
 
         virtual ~Hwa() = default;

@@ -23,6 +23,9 @@ namespace opendeck::firmware::threads
     /** @brief Stack size, in bytes, assigned to I2C peripheral processing. */
     constexpr inline size_t I2C_THREAD_STACK_SIZE = 2048;
 
+    /** @brief Stack size in bytes for the microphone capture worker. */
+    constexpr inline size_t MICROPHONE_THREAD_STACK_SIZE = 2048;
+
     /** @brief Stack size, in bytes, assigned to MIDI protocol processing. */
     constexpr inline size_t MIDI_THREAD_STACK_SIZE = 2048;
 
@@ -62,6 +65,11 @@ namespace opendeck::firmware::threads
     using I2cThread = zlibs::utils::threads::UserThread<zlibs::utils::misc::StringLiteral{ "io_i2c" },
                                                         K_PRIO_PREEMPT(1),
                                                         I2C_THREAD_STACK_SIZE>;
+
+    /** @brief Thread that owns microphone capture and the borrowed PCM block. */
+    using MicrophoneThread = zlibs::utils::threads::UserThread<zlibs::utils::misc::StringLiteral{ "io_microphone" },
+                                                               K_PRIO_PREEMPT(1),
+                                                               MICROPHONE_THREAD_STACK_SIZE>;
 
     /**
      * @brief Thread type used for MIDI protocol processing.

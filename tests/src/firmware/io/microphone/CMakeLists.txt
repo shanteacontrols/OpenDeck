@@ -4,4 +4,12 @@ list(APPEND DTS_ROOT $ENV{ZENV_PROJECT_ROOT}/app)
 opendeck_test_bootstrap()
 project(test)
 
-target_sources(app PRIVATE firmware_io_microphone_test.cpp)
+opendeck_test_add_modules(
+    opendeck_firmware_io_microphone "app/firmware/src/io/microphone"
+)
+
+target_sources(app
+    PRIVATE
+    firmware_io_microphone_test.cpp
+    firmware_io_microphone_capture_test.cpp
+)

@@ -66,6 +66,12 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_I2C)
     )
 endif()
 
+if(CONFIG_PROJECT_TARGET_SUPPORT_MICROPHONE)
+    opendeck_test_add_modules(
+        opendeck_firmware_io_microphone "app/firmware/src/io/microphone"
+    )
+endif()
+
 if(CONFIG_PROJECT_TARGET_SUPPORT_TRAFFIC_INDICATORS)
     opendeck_test_add_modules(
         opendeck_firmware_io_indicators "app/firmware/src/io/indicators"

@@ -1,0 +1,8 @@
+mainmenu "Project-specific configuration"
+
+source "Kconfig.zephyr"
+rsource "$ZENV_PROJECT_ROOT/app/Kconfig.logging"
+
+config PROJECT_TARGET_SUPPORT_MICROPHONE
+    bool
+    default y

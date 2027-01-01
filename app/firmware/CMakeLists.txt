@@ -56,6 +56,11 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_I2C)
     list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_i2c)
 endif()
 
+if(CONFIG_PROJECT_TARGET_SUPPORT_MICROPHONE)
+    add_subdirectory(src/io/microphone)
+    list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_microphone)
+endif()
+
 if(CONFIG_PROJECT_TARGET_SUPPORT_TRAFFIC_INDICATORS)
     add_subdirectory(src/io/indicators)
     list(APPEND OPENDECK_FIRMWARE_LIBS opendeck_firmware_io_indicators)
