@@ -115,14 +115,17 @@ void Microphone::capture()
 
             _amplitude.reset();
             _frequency.reset();
+            _events.reset();
         }
 
         const auto block = _hwa.read(READ_TIMEOUT_MS);
 
         if (block.status == Hwa::ReadStatus::Ok)
         {
-            _amplitude.process(block.samples);
+            const auto amplitude = _amplitude.process(block.samples);
+
             _frequency.process(block.samples);
+            _events.process(amplitude);
         }
         else if (block.status == Hwa::ReadStatus::Error)
         {
