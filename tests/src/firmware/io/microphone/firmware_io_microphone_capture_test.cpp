@@ -27,6 +27,7 @@ namespace
             k_sem_init(&_reading, 0, 1);
             k_sem_init(&_release, 0, 1);
             k_sem_init(&_stopped, 0, 1);
+            EXPECT_CALL(_hwa, sample_rate()).Times(AnyNumber()).WillRepeatedly(Return(16000));
             Microphone::resume();
         }
 
@@ -52,6 +53,14 @@ TEST_F(MicrophoneCaptureTest, RejectsBackendFailureBeforeStart)
     EXPECT_CALL(_hwa, init()).WillOnce(Return(false));
     EXPECT_CALL(_hwa, start()).Times(0);
     EXPECT_CALL(_hwa, read(_)).Times(0);
+    EXPECT_FALSE(_mic.init());
+}
+
+TEST_F(MicrophoneCaptureTest, RejectsInvalidSampleRateBeforeStart)
+{
+    EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, sample_rate()).WillOnce(Return(0));
+    EXPECT_CALL(_hwa, start()).Times(0);
     EXPECT_FALSE(_mic.init());
 }
 

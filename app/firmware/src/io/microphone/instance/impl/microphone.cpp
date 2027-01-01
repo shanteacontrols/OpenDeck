@@ -37,7 +37,13 @@ bool Microphone::init()
 
     if (!_hwa.init())
     {
-        LOG_ERR("Microphone configuration failed");
+        LOG_ERR("Microphone backend initialization failed");
+        return false;
+    }
+
+    if (!_amplitude.configure({}, _hwa.sample_rate()))
+    {
+        LOG_ERR("Microphone amplitude configuration failed");
         return false;
     }
 
@@ -98,11 +104,17 @@ void Microphone::capture()
                 util::thread_sleep(RETRY_DELAY_MS);
                 continue;
             }
+
+            _amplitude.reset();
         }
 
         const auto block = _hwa.read(READ_TIMEOUT_MS);
 
-        if (block.status == Hwa::ReadStatus::Error)
+        if (block.status == Hwa::ReadStatus::Ok)
+        {
+            _amplitude.process(block.samples);
+        }
+        else if (block.status == Hwa::ReadStatus::Error)
         {
             LOG_WRN("Microphone read failed");
 
