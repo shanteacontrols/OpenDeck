@@ -7,129 +7,115 @@
 
 #include "firmware/src/io/microphone/instance/impl/events.h"
 
+#include <array>
+
 using namespace opendeck::firmware::io::microphone;
 
-namespace
-{
-    constexpr uint16_t THRESHOLD  = 100;
-    constexpr uint16_t ONSET_RISE = 100;
-}    // namespace
-
-TEST(MicrophoneEvents, GateUsesEnvelopeWithSeparateOpeningAndClosingLevels)
+TEST(MicrophoneEvents, SoundDetectionUsesEnvelopeWithTenPercentHysteresis)
 {
     Events events;
 
-    constexpr uint16_t OPEN_LEVEL  = 1000;
-    constexpr uint16_t CLOSE_LEVEL = 800;
-
-    events.configure({ .threshold = OPEN_LEVEL, .hysteresis = OPEN_LEVEL - CLOSE_LEVEL });
-
-    EXPECT_FALSE(events.process({ .rms = 2000, .envelope = OPEN_LEVEL - 1 }).threshold_active);
-    EXPECT_TRUE(events.process({ .envelope = OPEN_LEVEL }).threshold_active);
-    EXPECT_TRUE(events.process({ .envelope = CLOSE_LEVEL + 1 }).threshold_active);
-    EXPECT_FALSE(events.process({ .envelope = CLOSE_LEVEL }).threshold_active);
-    EXPECT_FALSE(events.process({ .envelope = OPEN_LEVEL - 1 }).threshold_active);
+    // The default 12.5% opens at 4096 and closes 409 PCM units lower.
+    EXPECT_FALSE(events.process({ .rms = 5000, .envelope = 4095 }, 0).sound_detected);
+    EXPECT_TRUE(events.process({ .envelope = 4096 }, 20).sound_detected);
+    EXPECT_TRUE(events.process({ .envelope = 3688 }, 40).sound_detected);
+    EXPECT_FALSE(events.process({ .envelope = 3687 }, 60).sound_detected);
+    EXPECT_FALSE(events.process({ .envelope = 4095 }, 80).sound_detected);
 }
 
-TEST(MicrophoneEvents, GateHandlesZeroAndOversizedHysteresis)
+TEST(MicrophoneEvents, SoundDetectionHandlesSilenceAndFullScale)
 {
     Events events;
 
-    events.configure({ .threshold = THRESHOLD, .hysteresis = 0 });
+    events.configure({ .detection_level = 0 });
 
-    EXPECT_TRUE(events.process({ .envelope = THRESHOLD }).threshold_active);
-    EXPECT_TRUE(events.process({ .envelope = THRESHOLD }).threshold_active);
-    EXPECT_FALSE(events.process({ .envelope = THRESHOLD - 1 }).threshold_active);
+    EXPECT_FALSE(events.process({}, 0).sound_detected);
+    EXPECT_TRUE(events.process({ .envelope = 1 }, 20).sound_detected);
+    EXPECT_FALSE(events.process({}, 40).sound_detected);
 
-    events.configure({ .threshold = THRESHOLD, .hysteresis = 2 * THRESHOLD });
-    EXPECT_TRUE(events.process({ .envelope = THRESHOLD }).threshold_active);
-    EXPECT_TRUE(events.process({ .envelope = 1 }).threshold_active);
-    EXPECT_FALSE(events.process({}).threshold_active);
+    events.configure({ .detection_level = LEVEL_MAX });
+    EXPECT_FALSE(events.process({ .envelope = 32767 }, 60).sound_detected);
+    EXPECT_TRUE(events.process({ .envelope = 32768 }, 80).sound_detected);
 }
 
-TEST(MicrophoneEvents, EmitsOnePulsePerRiseAndRearmsAfterAFall)
+TEST(MicrophoneEvents, SensitivitySetsMinimumTransientRise)
 {
-    Events events;
+    constexpr std::array<uint16_t, 5> RISE = { 8192, 2048, 512, 128, 32 };
+    constexpr uint16_t                STEP = 25;
 
-    events.configure({ .onset_rise = ONSET_RISE });
+    for (size_t i = 0; i < RISE.size(); i++)
+    {
+        Events events;
 
-    EXPECT_FALSE(events.process({ .rms = 500 }).onset);
-    EXPECT_FALSE(events.process({ .rms = 599 }).onset);
+        events.configure({ .transient_sensitivity = static_cast<uint16_t>(i * STEP) });
+        events.process({}, 0);
 
-    const auto first = events.process({ .rms = 699 });
+        EXPECT_FALSE(events.process({ .rms = static_cast<uint16_t>(RISE[i] - 1) }, 20).transient_detected);
+        EXPECT_FALSE(events.process({}, 40).transient_detected);
 
-    EXPECT_TRUE(first.onset);
-    EXPECT_EQ(first.onset_strength, ONSET_RISE);
+        const auto result = events.process({ .rms = RISE[i] }, 60);
 
-    const auto continued = events.process({ .rms = 1200 });
-
-    EXPECT_FALSE(continued.onset);
-    EXPECT_EQ(continued.onset_strength, 0);
-    EXPECT_FALSE(events.process({ .rms = 1200 }).onset);
-    EXPECT_FALSE(events.process({ .rms = 200 }).onset);
-
-    const auto next = events.process({ .rms = 700 });
-
-    EXPECT_TRUE(next.onset);
-    EXPECT_EQ(next.onset_strength, 500);
+        EXPECT_TRUE(result.transient_detected);
+        EXPECT_EQ(result.transient_strength, RISE[i]);
+    }
 }
 
-TEST(MicrophoneEvents, MeasuresRiseAboveTheHigherOfBackgroundAndPreviousRms)
+TEST(MicrophoneEvents, EmitsOnePulsePerRiseAndSuppressesEchoesForOneHundredMilliseconds)
 {
     Events events;
 
-    events.configure({ .onset_rise = ONSET_RISE });
-    events.process({});
+    EXPECT_FALSE(events.process({ .rms = 900 }, 0).transient_detected);
+    EXPECT_TRUE(events.process({ .rms = 1412 }, 20).transient_detected);
+    EXPECT_FALSE(events.process({}, 40).transient_detected);
 
-    EXPECT_FALSE(events.process({ .rms = 400, .noise_floor = 500 }).onset);
-    EXPECT_FALSE(events.process({ .rms = 550, .noise_floor = 500 }).onset);
+    const auto echo = events.process({ .rms = 2000 }, 80);
 
-    const auto onset = events.process({ .rms = 900, .noise_floor = 600 });
+    EXPECT_FALSE(echo.transient_detected);
+    EXPECT_EQ(echo.transient_strength, 0);
+    EXPECT_FALSE(events.process({}, 100).transient_detected);
 
-    EXPECT_TRUE(onset.onset);
-    EXPECT_EQ(onset.onset_strength, 300);
+    const auto next = events.process({ .rms = 700 }, 120);
+
+    EXPECT_TRUE(next.transient_detected);
+    EXPECT_EQ(next.transient_strength, 700);
+    EXPECT_FALSE(events.process({ .rms = 1400 }, 240).transient_detected);
+    EXPECT_FALSE(events.process({ .rms = 1400 }, 260).transient_detected);
 }
 
-TEST(MicrophoneEvents, ResetClearsGateAndSuppressesStartupOnset)
+TEST(MicrophoneEvents, MeasuresTransientRiseAboveBackgroundAndPreviousRms)
 {
     Events events;
 
-    events.configure({ .threshold = THRESHOLD, .hysteresis = THRESHOLD / 2, .onset_rise = 1 });
-    events.process({});
+    events.process({}, 0);
 
-    const auto active = events.process({ .rms = 32768, .envelope = THRESHOLD });
+    EXPECT_FALSE(events.process({ .rms = 400, .noise_floor = 500 }, 20).transient_detected);
+    EXPECT_FALSE(events.process({ .rms = 1000, .noise_floor = 500 }, 40).transient_detected);
 
-    EXPECT_TRUE(active.threshold_active);
-    EXPECT_TRUE(active.onset);
-    EXPECT_EQ(active.onset_strength, 32768);
+    const auto transient = events.process({ .rms = 1800, .noise_floor = 1200 }, 60);
+
+    EXPECT_TRUE(transient.transient_detected);
+    EXPECT_EQ(transient.transient_strength, 600);
+}
+
+TEST(MicrophoneEvents, ResetClearsSoundStateAndCooldownButPreservesSettings)
+{
+    Events             events;
+    constexpr uint16_t SENSITIVITY = 100;
+
+    events.configure({ .transient_sensitivity = SENSITIVITY });
+    events.process({}, 0);
+
+    const auto active = events.process({ .rms = 32768, .envelope = 4096 }, 20);
+
+    EXPECT_TRUE(active.sound_detected);
+    EXPECT_TRUE(active.transient_detected);
+    EXPECT_EQ(active.transient_strength, 32768);
 
     events.reset();
 
-    const auto restarted = events.process({ .rms = 900, .envelope = 75 });
+    const auto restarted = events.process({ .rms = 900, .envelope = 4000 }, 40);
 
-    EXPECT_FALSE(restarted.threshold_active);
-    EXPECT_FALSE(restarted.onset);
-    EXPECT_TRUE(events.process({ .rms = 901, .envelope = THRESHOLD }).onset);
-}
-
-TEST(MicrophoneEvents, ZeroSettingsDisableDetectorsIndependently)
-{
-    Events events;
-
-    events.configure({ .threshold = 0 });
-    events.process({});
-
-    const auto pulse = events.process({ .rms = 32768, .envelope = 32768 });
-
-    EXPECT_FALSE(pulse.threshold_active);
-    EXPECT_TRUE(pulse.onset);
-
-    events.configure({ .onset_rise = 0 });
-    events.process({});
-
-    const auto gate = events.process({ .rms = 32768, .envelope = 32768 });
-
-    EXPECT_TRUE(gate.threshold_active);
-    EXPECT_FALSE(gate.onset);
-    EXPECT_EQ(gate.onset_strength, 0);
+    EXPECT_FALSE(restarted.sound_detected);
+    EXPECT_FALSE(restarted.transient_detected);
+    EXPECT_TRUE(events.process({ .rms = 932 }, 60).transient_detected);
 }

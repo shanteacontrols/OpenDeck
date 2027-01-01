@@ -125,7 +125,7 @@ void Microphone::capture()
             const auto amplitude = _amplitude.process(block.samples);
 
             _frequency.process(block.samples);
-            _events.process(amplitude);
+            _events.process(amplitude, k_uptime_get());
         }
         else if (block.status == Hwa::ReadStatus::Error)
         {

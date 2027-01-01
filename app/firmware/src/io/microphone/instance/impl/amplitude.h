@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "firmware/src/io/microphone/shared/common.h"
+
 #include <cstdint>
 #include <span>
 
@@ -14,12 +16,6 @@ namespace opendeck::firmware::io::microphone
     class Amplitude
     {
         public:
-        /** @brief Default attack time in milliseconds. */
-        static constexpr uint16_t DEFAULT_ATTACK_MS = 10;
-
-        /** @brief Default release time in milliseconds. */
-        static constexpr uint16_t DEFAULT_RELEASE_MS = 200;
-
         /** @brief Envelope time constants. Zero follows the current block immediately. */
         struct Config
         {
