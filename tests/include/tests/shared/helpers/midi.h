@@ -819,6 +819,16 @@ namespace opendeck::tests
         }
 
         /**
+         * @brief Maps a microphone section enum to its SysEx configuration block.
+         *
+         * @return Configuration block for the `Microphone` section.
+         */
+        static constexpr opendeck::firmware::sys::Config::Block block(opendeck::firmware::sys::Config::Section::Microphone)
+        {
+            return opendeck::firmware::sys::Config::Block::Microphone;
+        }
+
+        /**
          * @brief Collects all complete SysEx responses currently emitted by the system stub.
          *
          * @return Parsed SysEx response frames.

@@ -5,6 +5,8 @@
 
 #include "firmware/src/io/microphone/instance/impl/microphone.h"
 #include "firmware/src/io/microphone/shared/common.h"
+#include "firmware/src/util/configurable/configurable.h"
+#include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/util/thread_sleep.h"
 
 #include <zephyr/logging/log.h>
@@ -19,12 +21,13 @@ namespace
 
 Microphone::Microphone(Hwa& hwa, Database& database)
     : _hwa(hwa)
+    , _database(database)
     , _thread([this]()
               {
                   capture();
               })
 {
-    database.register_layout_init_provider(
+    _database.register_layout_init_provider(
         database::Config::Section::Microphone::Setting,
         [](size_t index) -> std::optional<uint32_t>
         {
@@ -48,6 +51,20 @@ Microphone::Microphone(Hwa& hwa, Database& database)
             default:
                 return {};
             }
+        });
+
+    ConfigHandler.register_config(
+        sys::Config::Block::Microphone,
+        // read
+        [this](uint8_t section, size_t index, uint16_t& value)
+        {
+            return sys_config_get(static_cast<sys::Config::Section::Microphone>(section), index, value);
+        },
+
+        // write
+        [this](uint8_t section, size_t index, uint16_t value)
+        {
+            return sys_config_set(static_cast<sys::Config::Section::Microphone>(section), index, value);
         });
 }
 
@@ -164,4 +181,92 @@ void Microphone::capture()
             util::thread_sleep(RETRY_DELAY_MS);
         }
     }
+}
+
+std::optional<uint8_t> Microphone::sys_config_get(sys::Config::Section::Microphone section, size_t index, uint16_t& value)
+{
+    if (section != sys::Config::Section::Microphone::Setting)
+    {
+        return {};
+    }
+
+    uint32_t read_value = 0;
+
+    if (index >= static_cast<size_t>(Setting::Count) || !_database.read(util::Conversion::sys_2_db_section(section), index, read_value))
+    {
+        return sys::Config::Status::ErrorRead;
+    }
+
+    value = static_cast<uint16_t>(read_value);
+
+    return sys::Config::Status::Ack;
+}
+
+std::optional<uint8_t> Microphone::sys_config_set(sys::Config::Section::Microphone section, size_t index, uint16_t value)
+{
+    if (section != sys::Config::Section::Microphone::Setting)
+    {
+        return {};
+    }
+
+    if (index >= static_cast<size_t>(Setting::Count))
+    {
+        return sys::Config::Status::ErrorWrite;
+    }
+
+    bool valid = false;
+
+    switch (static_cast<Setting>(index))
+    {
+    case Setting::EnableAmplitude:
+    case Setting::EnableFrequency:
+    case Setting::EnableSoundDetection:
+    case Setting::EnableTransientDetection:
+    {
+        valid = value <= 1;
+    }
+    break;
+
+    case Setting::Gain:
+    {
+        valid = value <= MAX_GAIN_DB;
+    }
+    break;
+
+    case Setting::Attack:
+    {
+        valid = value <= MAX_ATTACK_MS;
+    }
+    break;
+
+    case Setting::Release:
+    {
+        valid = value <= MAX_RELEASE_MS;
+    }
+    break;
+
+    case Setting::NoiseGateLevel:
+    case Setting::DetectionLevel:
+    {
+        valid = value <= LEVEL_MAX;
+    }
+    break;
+
+    case Setting::TransientSensitivity:
+    {
+        valid = value <= MAX_SENSITIVITY;
+    }
+    break;
+
+    case Setting::ReportInterval:
+    {
+        valid = value >= MIN_REPORT_INTERVAL_MS && value <= MAX_REPORT_INTERVAL_MS;
+    }
+    break;
+
+    default:
+        return sys::Config::Status::ErrorWrite;
+    }
+
+    return valid && _database.update(util::Conversion::sys_2_db_section(section), index, value) ? sys::Config::Status::Ack : sys::Config::Status::ErrorWrite;
 }

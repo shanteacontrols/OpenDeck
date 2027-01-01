@@ -93,6 +93,79 @@ TEST_F(MicrophoneCaptureTest, RegistersFactoryDefaultsForEveryPreset)
     }
 }
 
+TEST_F(MicrophoneCaptureTest, ValidatesSettingsBeforeUpdatingTheActivePreset)
+{
+    ASSERT_TRUE(_database.instance().init(_handlers));
+
+    constexpr auto BLOCK   = sys::Config::Block::Microphone;
+    constexpr auto SECTION = static_cast<uint8_t>(sys::Config::Section::Microphone::Setting);
+
+    struct Range
+    {
+        Setting  setting;
+        uint16_t minimum;
+        uint16_t maximum;
+    };
+
+    constexpr Range RANGES[] = {
+        { Setting::EnableAmplitude, 0, 1 },
+        { Setting::EnableFrequency, 0, 1 },
+        { Setting::EnableSoundDetection, 0, 1 },
+        { Setting::EnableTransientDetection, 0, 1 },
+        { Setting::Gain, 0, MAX_GAIN_DB },
+        { Setting::Attack, 0, MAX_ATTACK_MS },
+        { Setting::Release, 0, MAX_RELEASE_MS },
+        { Setting::NoiseGateLevel, 0, LEVEL_MAX },
+        { Setting::DetectionLevel, 0, LEVEL_MAX },
+        { Setting::TransientSensitivity, 0, MAX_SENSITIVITY },
+        { Setting::ReportInterval, MIN_REPORT_INTERVAL_MS, MAX_REPORT_INTERVAL_MS },
+    };
+
+    static_assert(std::size(RANGES) == static_cast<size_t>(Setting::Count));
+
+    for (const auto& range : RANGES)
+    {
+        const auto index = static_cast<size_t>(range.setting);
+
+        SCOPED_TRACE(index);
+
+        uint16_t value = 0;
+
+        ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.set(BLOCK, SECTION, index, range.minimum));
+        ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.get(BLOCK, SECTION, index, value));
+        EXPECT_EQ(range.minimum, value);
+        ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.set(BLOCK, SECTION, index, range.maximum));
+        EXPECT_EQ(sys::Config::Status::ErrorWrite, ConfigHandler.set(BLOCK, SECTION, index, range.maximum + 1));
+
+        if (range.minimum > 0)
+        {
+            EXPECT_EQ(sys::Config::Status::ErrorWrite, ConfigHandler.set(BLOCK, SECTION, index, range.minimum - 1));
+        }
+
+        ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.get(BLOCK, SECTION, index, value));
+        EXPECT_EQ(range.maximum, value);
+    }
+}
+
+TEST_F(MicrophoneCaptureTest, RejectsUnknownSectionsAndSettingIndices)
+{
+    ASSERT_TRUE(_database.instance().init(_handlers));
+
+    constexpr auto BLOCK           = sys::Config::Block::Microphone;
+    constexpr auto SECTION         = static_cast<uint8_t>(sys::Config::Section::Microphone::Setting);
+    constexpr auto INVALID_SECTION = static_cast<uint8_t>(sys::Config::Section::Microphone::Count);
+    uint16_t       value           = 0;
+
+    EXPECT_EQ(sys::Config::Status::ErrorNotSupported, ConfigHandler.set(BLOCK, INVALID_SECTION, 0, 1));
+    EXPECT_EQ(sys::Config::Status::ErrorNotSupported, ConfigHandler.get(BLOCK, INVALID_SECTION, 0, value));
+
+    for (const auto index : { static_cast<size_t>(Setting::Count), size_t{ 256 } })
+    {
+        EXPECT_EQ(sys::Config::Status::ErrorWrite, ConfigHandler.set(BLOCK, SECTION, index, 1));
+        EXPECT_EQ(sys::Config::Status::ErrorRead, ConfigHandler.get(BLOCK, SECTION, index, value));
+    }
+}
+
 TEST_F(MicrophoneCaptureTest, RejectsBackendFailureBeforeStart)
 {
     EXPECT_CALL(_hwa, init()).WillOnce(Return(false));

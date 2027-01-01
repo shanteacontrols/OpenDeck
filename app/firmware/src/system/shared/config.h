@@ -51,6 +51,7 @@ namespace opendeck::firmware::sys
             I2c,
             Touchscreen,
             Strips,
+            Microphone,
             Count
         };
 
@@ -191,6 +192,15 @@ namespace opendeck::firmware::sys
                 OffScreen,
                 PageSwitchEnabled,
                 PageSwitchIndex,
+                Count
+            };
+
+            /**
+             * @brief Identifies microphone SysEx configuration sections.
+             */
+            enum class Microphone : uint8_t
+            {
+                Setting,
                 Count
             };
         };

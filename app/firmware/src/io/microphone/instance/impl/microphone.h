@@ -56,6 +56,7 @@ namespace opendeck::firmware::io::microphone
         };
 
         Hwa&                      _hwa;
+        Database&                 _database;
         Amplitude                 _amplitude;
         Frequency                 _frequency;
         Events                    _events;
@@ -67,5 +68,27 @@ namespace opendeck::firmware::io::microphone
 
         /** @brief Stops the worker before releasing the last PCM block and stopping the hardware. */
         void shutdown();
+
+        /**
+         * @brief Reads a microphone setting from the active preset.
+         *
+         * @param section Requested SysEx section.
+         * @param index Setting index.
+         * @param value Receives the stored value.
+         *
+         * @return SysEx status or no result for an unhandled section.
+         */
+        std::optional<uint8_t> sys_config_get(sys::Config::Section::Microphone section, size_t index, uint16_t& value);
+
+        /**
+         * @brief Validates and stores a microphone setting in the active preset.
+         *
+         * @param section Requested SysEx section.
+         * @param index Setting index.
+         * @param value New setting value.
+         *
+         * @return SysEx status or no result for an unhandled section.
+         */
+        std::optional<uint8_t> sys_config_set(sys::Config::Section::Microphone section, size_t index, uint16_t value);
     };
 }    // namespace opendeck::firmware::io::microphone

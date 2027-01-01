@@ -22,6 +22,7 @@
 #include "firmware/src/io/i2c/peripherals/sensor_cap1188/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l4cx/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l5cx/shared/common.h"
+#include "firmware/src/io/microphone/shared/common.h"
 #include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
@@ -1255,6 +1256,36 @@ TEST_F(SystemTest, StripBlockHasZeroPixelsOnTargetWithoutStrips)
     ASSERT_EQ(sys::Config::Status::ErrorIndex, response.at(static_cast<size_t>(zlibs::utils::sysex_conf::ByteOrder::StatusByte)));
 }
 #endif
+
+TEST_F(SystemTest, MicrophoneSettingsViaSysEx)
+{
+    init_initialized_system();
+
+    constexpr auto SECTION = sys::Config::Section::Microphone::Setting;
+    constexpr auto SETTING = io::microphone::Setting::Release;
+
+#ifdef CONFIG_PROJECT_TARGET_SUPPORT_MICROPHONE
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(SECTION, SETTING, 5000));
+    EXPECT_EQ(5000, _helper.database_read_from_system_via_sysex(SECTION, SETTING));
+    EXPECT_FALSE(_helper.database_write_to_system_via_sysex(SECTION, SETTING, 5001));
+    EXPECT_EQ(5000, _helper.database_read_from_system_via_sysex(SECTION, SETTING));
+
+    constexpr auto GATE     = io::microphone::Setting::NoiseGateLevel;
+    constexpr auto INTERVAL = io::microphone::Setting::ReportInterval;
+
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(SECTION, GATE, io::microphone::LEVEL_MAX));
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(SECTION, INTERVAL, io::microphone::MAX_REPORT_INTERVAL_MS));
+    EXPECT_EQ(io::microphone::LEVEL_MAX, _helper.database_read_from_system_via_sysex(SECTION, GATE));
+    ASSERT_TRUE(_helper.database_write_to_system_via_sysex(SECTION, GATE, 0));
+    EXPECT_EQ(0, _helper.database_read_from_system_via_sysex(SECTION, GATE));
+    EXPECT_EQ(io::microphone::MAX_REPORT_INTERVAL_MS, _helper.database_read_from_system_via_sysex(SECTION, INTERVAL));
+#else
+    const auto request  = _helper.generate_sysex_get_req(SECTION, SETTING);
+    const auto response = _helper.send_raw_sysex_to_stub(request);
+
+    EXPECT_EQ(sys::Config::Status::ErrorNotSupported, response.at(static_cast<size_t>(zlibs::utils::sysex_conf::ByteOrder::StatusByte)));
+#endif
+}
 
 TEST_F(SystemTest, MaxComponentsReportsSwitchesAndOptionalEncoderPairs)
 {

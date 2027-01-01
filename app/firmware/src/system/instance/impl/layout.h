@@ -18,6 +18,7 @@
 #include "firmware/src/io/i2c/peripherals/sensor_cap1188/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l4cx/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_vl53l5cx/shared/common.h"
+#include "firmware/src/io/microphone/shared/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
 #include "common/src/protocols/mdns/shared/common.h"
 #include "firmware/src/protocol/midi/shared/common.h"
@@ -42,7 +43,8 @@ namespace opendeck::firmware::sys
         static constexpr size_t I2C_SECTION_COUNT          = 6;
         static constexpr size_t TOUCHSCREEN_SECTION_COUNT  = 9;
         static constexpr size_t STRIP_SECTION_COUNT        = 6;
-        static constexpr size_t BLOCK_COUNT                = 8;
+        static constexpr size_t MICROPHONE_SECTION_COUNT   = 1;
+        static constexpr size_t BLOCK_COUNT                = 9;
         static constexpr size_t CUSTOM_REQUEST_COUNT       = 14;
         static constexpr size_t GLOBAL_BLOCK_INDEX         = 0;
         static constexpr size_t SWITCH_BLOCK_INDEX         = 1;
@@ -52,6 +54,7 @@ namespace opendeck::firmware::sys
         static constexpr size_t I2C_BLOCK_INDEX            = 5;
         static constexpr size_t TOUCHSCREEN_BLOCK_INDEX    = 6;
         static constexpr size_t STRIP_BLOCK_INDEX          = 7;
+        static constexpr size_t MICROPHONE_BLOCK_INDEX     = 8;
 
         static constexpr auto GLOBAL_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, GLOBAL_SECTION_COUNT>{
             // midi settings section
@@ -377,6 +380,11 @@ namespace opendeck::firmware::sys
                                               15),
         });
 
+        static constexpr auto MICROPHONE_SECTIONS = zlibs::utils::sysex_conf::make_block(std::array<zlibs::utils::sysex_conf::Section, MICROPHONE_SECTION_COUNT>{
+            // setting section
+            zlibs::utils::sysex_conf::Section(static_cast<uint16_t>(io::microphone::Setting::Count), 0, 0),
+        });
+
         static constexpr auto LAYOUT = zlibs::utils::sysex_conf::make_layout(std::array<zlibs::utils::sysex_conf::Block, BLOCK_COUNT>{
             zlibs::utils::sysex_conf::Block(GLOBAL_SECTIONS),
             zlibs::utils::sysex_conf::Block(SWITCH_SECTIONS),
@@ -386,6 +394,7 @@ namespace opendeck::firmware::sys
             zlibs::utils::sysex_conf::Block(I2C_SECTIONS),
             zlibs::utils::sysex_conf::Block(TOUCHSCREEN_SECTIONS),
             zlibs::utils::sysex_conf::Block(STRIP_SECTIONS),
+            zlibs::utils::sysex_conf::Block(MICROPHONE_SECTIONS),
         });
 
         static constexpr std::array<zlibs::utils::sysex_conf::CustomRequest, CUSTOM_REQUEST_COUNT> CUSTOM_REQUESTS = { {
@@ -507,6 +516,8 @@ namespace opendeck::firmware::sys
                 return TOUCHSCREEN_SECTIONS.size();
             case STRIP_BLOCK_INDEX:
                 return STRIP_SECTIONS.size();
+            case MICROPHONE_BLOCK_INDEX:
+                return MICROPHONE_SECTIONS.size();
             default:
                 return 0;
             }

@@ -29,6 +29,24 @@ namespace opendeck::firmware::io::microphone
     /** @brief Full-scale level in tenths of a percent. */
     constexpr inline uint16_t LEVEL_MAX = 1000;
 
+    /** @brief Maximum input gain in decibels. */
+    constexpr inline uint16_t MAX_GAIN_DB = 40;
+
+    /** @brief Maximum envelope attack in milliseconds. */
+    constexpr inline uint16_t MAX_ATTACK_MS = 1000;
+
+    /** @brief Maximum envelope release in milliseconds. */
+    constexpr inline uint16_t MAX_RELEASE_MS = 5000;
+
+    /** @brief Maximum transient sensitivity in percent. */
+    constexpr inline uint16_t MAX_SENSITIVITY = 100;
+
+    /** @brief Minimum continuous OSC report interval in milliseconds. */
+    constexpr inline uint16_t MIN_REPORT_INTERVAL_MS = 20;
+
+    /** @brief Maximum continuous OSC report interval in milliseconds. */
+    constexpr inline uint16_t MAX_REPORT_INTERVAL_MS = 1000;
+
     /** @brief Default envelope attack in milliseconds. */
     constexpr inline uint16_t DEFAULT_ATTACK_MS = 10;
 

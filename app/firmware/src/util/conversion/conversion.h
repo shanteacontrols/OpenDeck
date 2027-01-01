@@ -129,6 +129,18 @@ namespace opendeck::firmware::util
             return SYSEX_2_DB_TOUCHSCREEN[static_cast<uint8_t>(section)];
         }
 
+        /**
+         * @brief Converts a microphone system-config section into its database equivalent.
+         *
+         * @param section System-config microphone section.
+         *
+         * @return Matching database-config section.
+         */
+        static constexpr database::Config::Section::Microphone sys_2_db_section(sys::Config::Section::Microphone section)
+        {
+            return SYSEX_2_DB_MICROPHONE[static_cast<uint8_t>(section)];
+        }
+
         private:
         static constexpr database::Config::Section::Global SYSEX_2_DB_GLOBAL[static_cast<uint8_t>(sys::Config::Section::Global::Count)] = {
             database::Config::Section::Global::MidiSettings,
@@ -216,6 +228,10 @@ namespace opendeck::firmware::util
             database::Config::Section::Touchscreen::OffScreen,
             database::Config::Section::Touchscreen::PageSwitchEnabled,
             database::Config::Section::Touchscreen::PageSwitchIndex,
+        };
+
+        static constexpr database::Config::Section::Microphone SYSEX_2_DB_MICROPHONE[static_cast<uint8_t>(sys::Config::Section::Microphone::Count)] = {
+            database::Config::Section::Microphone::Setting,
         };
     };
 }    // namespace opendeck::firmware::util
