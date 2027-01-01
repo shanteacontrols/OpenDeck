@@ -326,6 +326,18 @@ namespace opendeck::firmware::database
             return Config::Block::Touchscreen;
         }
 
+        /**
+         * @brief Maps a microphone section to its preset database block.
+         *
+         * @param section Microphone section selector.
+         *
+         * @return Microphone database block.
+         */
+        static constexpr Config::Block block([[maybe_unused]] Config::Section::Microphone section)
+        {
+            return Config::Block::Microphone;
+        }
+
         private:
         /**
          * @brief Selects whether database operations target the common region or the active preset region.

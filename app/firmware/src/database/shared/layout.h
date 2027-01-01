@@ -13,6 +13,7 @@
 #include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/outputs/strips/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
+#include "firmware/src/io/microphone/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_apds9960/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_bno085/shared/common.h"
 #include "firmware/src/io/i2c/peripherals/sensor_cap1188/shared/common.h"
@@ -492,6 +493,15 @@ namespace opendeck::firmware::database
                     0),
         });
 
+        inline static constexpr auto MICROPHONE_SECTIONS = zlibs::utils::lessdb::make_block(std::array{
+            // Setting
+            Section(static_cast<size_t>(io::microphone::Setting::Count),
+                    SectionParameterType::Word,
+                    PreserveSetting::Disable,
+                    AutoIncrementSetting::Disable,
+                    0),
+        });
+
         inline static constexpr auto COMMON_LAYOUT = zlibs::utils::lessdb::make_layout(std::array{
             Block(COMMON_SECTIONS),
         });
@@ -505,6 +515,7 @@ namespace opendeck::firmware::database
             Block(I2C_SECTIONS),
             Block(TOUCHSCREEN_SECTIONS),
             Block(STRIP_SECTIONS),
+            Block(MICROPHONE_SECTIONS),
         });
     };
 }    // namespace opendeck::firmware::database

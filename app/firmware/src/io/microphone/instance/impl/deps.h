@@ -5,11 +5,16 @@
 
 #pragma once
 
+#include "firmware/src/database/instance/impl/database.h"
+
 #include <cstdint>
 #include <span>
 
 namespace opendeck::firmware::io::microphone
 {
+    /** @brief Database view restricted to the microphone preset block. */
+    using Database = database::User<database::Config::Section::Microphone>;
+
     /**
      * @brief Captures signed 16-bit mono PCM for a single reader.
      *

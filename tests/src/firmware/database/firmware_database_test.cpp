@@ -13,6 +13,7 @@
 #include "firmware/src/io/outputs/digital/basic/common.h"
 #include "firmware/src/io/i2c/peripherals/display/shared/common.h"
 #include "firmware/src/io/touchscreen/shared/common.h"
+#include "firmware/src/io/microphone/shared/common.h"
 #include "firmware/src/protocol/midi/instance/impl/midi.h"
 #include "common/src/protocols/mdns/shared/common.h"
 #include "firmware/src/protocol/osc/shared/common.h"
@@ -532,6 +533,39 @@ TEST_F(DatabaseTest, Presets)
     ASSERT_TRUE(_database.instance().factory_reset());
     ASSERT_TRUE(_database.instance().init(_handlers));
     ASSERT_FALSE(_database.instance().preset_preserve_state());
+}
+
+TEST_F(DatabaseTest, MicrophoneSettingsAreIndependentWordsPerPreset)
+{
+    using Setting = io::microphone::Setting;
+
+    constexpr auto     SECTION = database::Config::Section::Microphone::Setting;
+    constexpr auto     BLOCK   = static_cast<size_t>(database::Config::Block::Microphone);
+    constexpr size_t   COUNT   = static_cast<size_t>(Setting::Count);
+    constexpr uint16_t VALUE   = 5000;
+
+    static_assert(database::AppLayout::preset_layout()[BLOCK].byte_size() == COUNT * sizeof(uint16_t));
+
+    auto& admin = _database.instance();
+
+    for (size_t i = 0; i < COUNT; i++)
+    {
+        ASSERT_TRUE(admin.update(SECTION, i, VALUE + i));
+    }
+
+    if (admin.supported_presets() > 1)
+    {
+        ASSERT_TRUE(admin.set_preset(1));
+        ASSERT_TRUE(admin.update(SECTION, Setting::Release, 1));
+        ASSERT_TRUE(admin.set_preset(0));
+    }
+
+    ASSERT_TRUE(admin.init(_handlers));
+
+    for (size_t i = 0; i < COUNT; i++)
+    {
+        DB_READ_VERIFY(VALUE + i, SECTION, i);
+    }
 }
 
 TEST_F(DatabaseTest, FactoryReset)

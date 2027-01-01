@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "firmware/src/database/instance/impl/database.h"
+
 #include "firmware/src/io/microphone/instance/stub/microphone_stub.h"
 
 namespace opendeck::firmware::io::microphone
@@ -15,7 +17,13 @@ namespace opendeck::firmware::io::microphone
     class Builder
     {
         public:
-        Builder() = default;
+        /**
+         * @brief Constructs the stub microphone builder.
+         *
+         * @param database Unused database handle kept for builder-interface consistency.
+         */
+        explicit Builder([[maybe_unused]] database::Admin& database)
+        {}
 
         /**
          * @brief Provides access to the microphone subsystem.

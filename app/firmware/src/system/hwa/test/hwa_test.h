@@ -105,10 +105,10 @@ namespace opendeck::firmware::sys
         io::outputs::strips::Builder                                           _builder_strips        = io::outputs::strips::Builder(_database);
         io::touchscreen::Builder                                               _builder_touchscreen   = io::touchscreen::Builder(_database);
         io::i2c::Builder                                                       _builder_i2c           = io::i2c::Builder(_database);
-        io::microphone::Builder                                                _builder_microphone;
-        io::indicators::Builder                                                _builder_indicators = io::indicators::Builder(_database);
-        protocol::midi::Builder                                                _builder_midi       = protocol::midi::Builder(_database);
-        protocol::osc::Builder                                                 _builder_osc        = protocol::osc::Builder(_database);
+        io::microphone::Builder                                                _builder_microphone    = io::microphone::Builder(_database);
+        io::indicators::Builder                                                _builder_indicators    = io::indicators::Builder(_database);
+        protocol::midi::Builder                                                _builder_midi          = protocol::midi::Builder(_database);
+        protocol::osc::Builder                                                 _builder_osc           = protocol::osc::Builder(_database);
         protocol::websockets::Builder                                          _builder_websockets;
         protocol::mdns::Builder                                                _builder_mdns = protocol::mdns::Builder(_database);
         IoCollection                                                           _io           = {

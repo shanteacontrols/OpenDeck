@@ -37,6 +37,7 @@ namespace opendeck::firmware::database
             I2c,
             Touchscreen,
             Strips,
+            Microphone,
             Count
         };
 
@@ -174,6 +175,13 @@ namespace opendeck::firmware::database
                 OffScreen,
                 PageSwitchEnabled,
                 PageSwitchIndex,
+                Count
+            };
+
+            /** @brief Identifies sections stored in the microphone preset block. */
+            enum class Microphone : uint8_t
+            {
+                Setting,
                 Count
             };
         };

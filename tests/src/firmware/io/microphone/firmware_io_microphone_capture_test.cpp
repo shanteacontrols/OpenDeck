@@ -4,9 +4,13 @@
  */
 
 #include "tests/shared/common.h"
+#include "tests/shared/helpers/database.h"
 
+#include "firmware/src/database/builder/builder.h"
 #include "firmware/src/io/microphone/builder/builder.h"
+#include "firmware/src/util/configurable/configurable.h"
 
+using namespace opendeck::firmware;
 using namespace opendeck::firmware::io::microphone;
 
 namespace
@@ -14,13 +18,15 @@ namespace
     class MicrophoneCaptureTest : public ::testing::Test
     {
         protected:
-        Builder     _builder;
-        Microphone& _mic     = _builder.instance();
-        HwaTest&    _hwa     = _builder._hwa;
-        k_sem       _reading = {};
-        k_sem       _release = {};
-        k_sem       _stopped = {};
-        k_tid_t     _owner   = nullptr;
+        opendeck::tests::NoOpDatabaseHandlers _handlers;
+        database::Builder                     _database;
+        Builder                               _builder = Builder(_database.instance());
+        Microphone&                           _mic     = _builder.instance();
+        HwaTest&                              _hwa     = _builder._hwa;
+        k_sem                                 _reading = {};
+        k_sem                                 _release = {};
+        k_sem                                 _stopped = {};
+        k_tid_t                               _owner   = nullptr;
 
         void SetUp() override
         {
@@ -36,6 +42,7 @@ namespace
             k_sem_give(&_release);
             _mic.deinit();
             Microphone::freeze();
+            ConfigHandler.clear();
         }
 
         Hwa::ReadResult wait_for_release(uint16_t timeout_ms)
@@ -47,6 +54,44 @@ namespace
         }
     };
 }    // namespace
+
+TEST_F(MicrophoneCaptureTest, RegistersFactoryDefaultsForEveryPreset)
+{
+    constexpr auto SECTION  = database::Config::Section::Microphone::Setting;
+    auto&          admin    = _database.instance();
+    auto&          settings = _builder._database;
+
+    ASSERT_TRUE(admin.init(_handlers));
+
+    for (size_t preset = 0; preset < admin.supported_presets(); preset++)
+    {
+        ASSERT_TRUE(admin.set_preset(preset));
+        EXPECT_EQ(settings.read(SECTION, Setting::EnableAmplitude), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::EnableFrequency), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::EnableSoundDetection), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::EnableTransientDetection), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::Gain), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::Attack), DEFAULT_ATTACK_MS);
+        EXPECT_EQ(settings.read(SECTION, Setting::Release), DEFAULT_RELEASE_MS);
+        EXPECT_EQ(settings.read(SECTION, Setting::NoiseGateLevel), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::DetectionLevel), DEFAULT_DETECTION_LEVEL);
+        EXPECT_EQ(settings.read(SECTION, Setting::TransientSensitivity), DEFAULT_TRANSIENT_SENSITIVITY);
+        EXPECT_EQ(settings.read(SECTION, Setting::ReportInterval), DEFAULT_REPORT_INTERVAL_MS);
+        ASSERT_TRUE(settings.update(SECTION, Setting::EnableAmplitude, 1));
+        ASSERT_TRUE(settings.update(SECTION, Setting::Release, 5000));
+        ASSERT_TRUE(settings.update(SECTION, Setting::NoiseGateLevel, LEVEL_MAX));
+    }
+
+    ASSERT_TRUE(admin.factory_reset());
+
+    for (size_t preset = 0; preset < admin.supported_presets(); preset++)
+    {
+        ASSERT_TRUE(admin.set_preset(preset));
+        EXPECT_EQ(settings.read(SECTION, Setting::EnableAmplitude), 0);
+        EXPECT_EQ(settings.read(SECTION, Setting::Release), DEFAULT_RELEASE_MS);
+        EXPECT_EQ(settings.read(SECTION, Setting::NoiseGateLevel), 0);
+    }
+}
 
 TEST_F(MicrophoneCaptureTest, RejectsBackendFailureBeforeStart)
 {

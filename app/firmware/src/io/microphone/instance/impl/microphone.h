@@ -26,8 +26,9 @@ namespace opendeck::firmware::io::microphone
          * @brief Binds the subsystem to a microphone backend.
          *
          * @param hwa Backend that outlives the capture worker.
+         * @param database Microphone preset settings and factory defaults.
          */
-        explicit Microphone(Hwa& hwa);
+        Microphone(Hwa& hwa, Database& database);
 
         /** @brief Stops capture before releasing the worker storage. */
         ~Microphone() override;

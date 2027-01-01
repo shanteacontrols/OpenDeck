@@ -16,9 +16,14 @@ namespace opendeck::firmware::io::microphone
     class Builder
     {
         public:
-        /** @brief Connects the microphone to its test backend. */
-        Builder()
-            : _instance(_hwa)
+        /**
+         * @brief Connects the microphone to its test backend and preset settings.
+         *
+         * @param database Database administrator used for configuration access.
+         */
+        explicit Builder(database::Admin& database)
+            : _database(database)
+            , _instance(_hwa, _database)
         {}
 
         /**
@@ -31,7 +36,8 @@ namespace opendeck::firmware::io::microphone
             return _instance;
         }
 
-        HwaTest _hwa;
+        Database _database;
+        HwaTest  _hwa;
 
         private:
         Microphone _instance;
