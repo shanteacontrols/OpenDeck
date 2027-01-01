@@ -1,0 +1,16 @@
+description: |
+  OpenDeck microphone input. Label the node opendeck_microphone and
+  provide exactly one enabled acquisition device.
+
+compatible: "opendeck,microphone"
+
+include: base.yaml
+
+properties:
+  dmic:
+    type: phandle
+    description: Zephyr DMIC device supplying PCM samples.
+
+  i2s:
+    type: phandle
+    description: Zephyr I2S controller receiving microphone samples.

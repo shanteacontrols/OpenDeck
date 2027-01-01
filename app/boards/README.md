@@ -85,6 +85,28 @@ Examples:
 - `rpi_pico/rp2040` -> `app/boards/zephyr/rpi_pico_rp2040/`
 - `nrf54h20dk/nrf54h20/cpuapp` -> `app/boards/zephyr/nrf54h20dk_nrf54h20_cpuapp/`
 
+## Optional microphone input
+
+Declare one microphone in the OpenDeck target's `firmware.overlay`. The
+Zephyr board layer provides the enabled capture device and its pin setup.
+
+```dts
+/ {
+    opendeck_microphone: opendeck-microphone {
+        compatible = "opendeck,microphone";
+        dmic = <&pdm0>;
+    };
+};
+```
+
+For an I²S microphone, replace `dmic = <&pdm0>;` with `i2s = <&i2s0>;`.
+Specify only one property and point it at an enabled device on your board.
+
+The declaration sets `CONFIG_PROJECT_TARGET_SUPPORT_MICROPHONE` and either
+`CONFIG_PROJECT_TARGET_MICROPHONE_DMIC` or `CONFIG_PROJECT_TARGET_MICROPHONE_I2S`.
+Omitting or disabling the microphone leaves all three off. These flags
+describe the declaration. They do not validate or start the capture device.
+
 ## Optional Helper Metadata
 
 Targets can also define helper-only metadata nodes.
