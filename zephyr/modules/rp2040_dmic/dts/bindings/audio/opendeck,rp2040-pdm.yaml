@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  OpenDeck RP2040 PIO microphone with 64x decimation and mono 16 kHz PCM.
+  Define clk_gpio and din_gpio groups in the default pinctrl state, with
+  one PIO pin each. Enable input on din_gpio.
+
+compatible: "opendeck,rp2040-pdm"
+
+include: [base.yaml, "raspberrypi,pico-pio-device.yaml"]
+
+properties:
+  pinctrl-0:
+    required: true
+  pinctrl-names:
+    required: true
+  clocks:
+    required: true
+    description: System clock feeding the parent PIO.
+  dmas:
+    required: true
+    description: Dedicated RX channel. The state machine determines the request line.
+  dma-names:
+    required: true
+    description: Use "rx" for the microphone channel.
+  gain:
+    type: int
+    default: 16
+    enum: [4, 8, 16]
+    description: Gain applied to the decimated signal.

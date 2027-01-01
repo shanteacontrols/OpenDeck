@@ -1,0 +1,18 @@
+config OPENDECK_RP2040_DMIC
+    bool "OpenDeck RP2040 PIO microphone driver"
+    default y
+    depends on AUDIO_DMIC && PIO_RPI_PICO
+    depends on DT_HAS_OPENDECK_RP2040_PDM_ENABLED
+    select PICOSDK_USE_PIO
+    select PINCTRL
+    select DMA
+    help
+      Use a PIO state machine and DMA for the opendeck,rp2040-pdm
+      microphone. The reader thread decimates to 16 kHz mono PCM.
+
+config OPENDECK_RP2040_DMIC_DIAGNOSTICS
+    bool "OpenDeck RP2040 microphone capture diagnostics"
+    depends on OPENDECK_RP2040_DMIC
+    help
+      Measure decimation time and count decoded chunks, dropped buffers
+      and DMA errors. Enable the capture_snapshot() API for the reader.

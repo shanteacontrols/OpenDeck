@@ -1,0 +1,6 @@
+name: opendeck_rp2040_dmic
+build:
+  cmake: drivers/audio
+  kconfig: drivers/audio/Kconfig
+  settings:
+    dts_root: .
