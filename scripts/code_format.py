@@ -90,6 +90,13 @@ CASE = re.compile(r"(?:case\b.*|default\s*):")
 SIMPLE_CASE = re.compile(r"(?:break|return\b[^;]*);")
 CALL = re.compile(r"(?!(?:return|sizeof|static_assert)\b)\w+\s*\(")
 DOC = re.compile(r"\s*(?:/\*[*!]|//[/!])(?!<)")
+EMPTY_INITIALIZER = re.compile(
+    r"(?:\[\[.*?\]\]\s*)*"
+    r"(?:(?:inline|static|thread_local|mutable|const|constexpr|constinit|volatile|signed|unsigned|long)\s+)*"
+    r"(?!(?:class|struct|union|enum|return|co_return|co_yield|throw|new|delete|else|using|typedef)\b)"
+    r"[\w:]+(?:<[^;{}=]+>)?\**\s+(?:const\s+)?\w+(?:\[[^\]]*\])*"
+    r"\s*\{\s*\};"
+)
 
 
 def brace_cases(lines):
@@ -244,6 +251,10 @@ def space_code(text):
         if not raw.strip():
             result.append(raw)
             continue
+        # Match the entire declaration so temporaries such as return T{} stay intact.
+        if EMPTY_INITIALIZER.fullmatch(line) and raw.lstrip().startswith(line):
+            declaration = line[: line.rindex("{")].rstrip()
+            raw = raw.replace(line, declaration + " = {};", 1)
         if previous is not None:
             before = code[previous]
             after = starts.get(i)

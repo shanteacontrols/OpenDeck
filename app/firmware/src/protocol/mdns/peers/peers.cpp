@@ -92,8 +92,8 @@ void Peers::receive(Packet packet, std::string_view self, Address local, int64_t
 
     // Index the answer, authority and additional sections together. The address
     // can appear in a different section from the service that refers to it.
-    std::array<Record, MAX_RECORDS> records{};
-    const size_t                    count = sys_get_be16(&packet[6]) + sys_get_be16(&packet[8]) + sys_get_be16(&packet[10]);
+    std::array<Record, MAX_RECORDS> records = {};
+    const size_t                    count   = sys_get_be16(&packet[6]) + sys_get_be16(&packet[8]) + sys_get_be16(&packet[10]);
 
     if (count > records.size())
     {

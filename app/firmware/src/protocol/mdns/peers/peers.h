@@ -16,10 +16,10 @@ namespace opendeck::firmware::protocol::mdns
     struct Peer
     {
         /** @brief Null-terminated hostname including `.local`. */
-        std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> hostname{};
+        std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> hostname = {};
 
         /** @brief IPv4 address in network byte order. */
-        std::array<uint8_t, 4> address{};
+        std::array<uint8_t, 4> address = {};
 
         /** @brief WebSocket port in host byte order. */
         uint16_t port = 0;
@@ -69,8 +69,8 @@ namespace opendeck::firmware::protocol::mdns
         }
 
         private:
-        std::array<Peer, CAPACITY> _entries{};
-        size_t                     _size = 0;
+        std::array<Peer, CAPACITY> _entries = {};
+        size_t                     _size    = 0;
 
         /**
          * @brief Adds or refreshes a peer by hostname, or removes it on a goodbye.

@@ -71,8 +71,8 @@ namespace opendeck::firmware::protocol::mdns
 
         zlibs::utils::misc::Mutex                                              _discovery_mutex;
         Peers                                                                  _peers;
-        Peers::Address                                                         _local{};
-        std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> _name{};
+        Peers::Address                                                         _local          = {};
+        std::array<char, opendeck::common::protocols::mdns::NETWORK_NAME_SIZE> _name           = {};
         bool                                                                   _enabled        = false;
         int64_t                                                                _reply_deadline = 0;
 

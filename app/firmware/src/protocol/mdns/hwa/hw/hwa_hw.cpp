@@ -61,7 +61,7 @@ namespace
         constexpr uint16_t INTERNET_CLASS       = 1;
         constexpr size_t   PACKET_SIZE          = HEADER_SIZE + encoded_name_size() + QUESTION_FIELDS_SIZE;
 
-        std::array<uint8_t, PACKET_SIZE> packet{};
+        std::array<uint8_t, PACKET_SIZE> packet     = {};
         size_t                           pos        = 0;
         const auto                       append_u16 = [&](uint16_t value)
         {
