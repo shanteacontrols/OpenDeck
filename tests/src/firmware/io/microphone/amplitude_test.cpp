@@ -139,3 +139,25 @@ TEST(MicrophoneAmplitude, TracksQuietBackgroundAndLimitsTransientResponse)
     EXPECT_EQ(silence.noise_floor, 0);
     EXPECT_EQ(silence.envelope, 0);
 }
+
+TEST(MicrophoneAmplitude, ResponseChangesPreserveEnvelopeAndNoiseFloor)
+{
+    Amplitude amplitude;
+    Block     block = {};
+
+    block.fill(10000);
+    ASSERT_TRUE(amplitude.configure({ .attack_ms = 0 }, SAMPLE_RATE));
+
+    for (size_t i = 0; i < 20; i++)
+    {
+        amplitude.process(block);
+    }
+
+    amplitude.update_config({ .release_ms = 20 });
+    block.fill(0);
+
+    const auto result = amplitude.process(block);
+
+    EXPECT_EQ(result.envelope, 5000);
+    EXPECT_GT(result.noise_floor, 0);
+}

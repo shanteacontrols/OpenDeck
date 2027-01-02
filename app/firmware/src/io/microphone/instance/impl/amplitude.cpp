@@ -31,12 +31,18 @@ namespace
 
 bool Amplitude::configure(const Config& config, uint32_t sample_rate)
 {
-    _config      = config;
+    update_config(config);
+
     _sample_rate = sample_rate;
 
     reset();
 
     return _sample_rate != 0;
+}
+
+void Amplitude::update_config(const Config& config)
+{
+    _config = config;
 }
 
 void Amplitude::reset()

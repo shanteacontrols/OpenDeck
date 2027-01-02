@@ -55,16 +55,43 @@ namespace opendeck::firmware::io::microphone
             Stopped
         };
 
+        struct DatabaseInfo
+        {
+            bool              amplitude_enabled           = false;
+            bool              frequency_enabled           = false;
+            bool              sound_detection_enabled     = false;
+            bool              transient_detection_enabled = false;
+            uint16_t          report_interval_ms          = DEFAULT_REPORT_INTERVAL_MS;
+            Amplitude::Config amplitude                   = {};
+            Events::Config    events                      = {};
+        };
+
         Hwa&                      _hwa;
         Database&                 _database;
+        struct k_sem              _capture_wakeup = {};
         Amplitude                 _amplitude;
         Frequency                 _frequency;
         Events                    _events;
         std::atomic<State>        _state = State::Idle;
         threads::MicrophoneThread _thread;
 
+        /**
+         * @brief Reads the active preset for one capture block.
+         *
+         * @return Enabled outputs and analysis parameters.
+         */
+        DatabaseInfo read_database_info() const;
+
         /** @brief Serializes backend operations and restarts capture after a read failure. */
         void capture();
+
+        /**
+         * @brief Runs the enabled analyses on one PCM block.
+         *
+         * @param samples Borrowed mono samples.
+         * @param info Settings for this block.
+         */
+        void process(std::span<const int16_t> samples, const DatabaseInfo& info);
 
         /** @brief Stops the worker before releasing the last PCM block and stopping the hardware. */
         void shutdown();

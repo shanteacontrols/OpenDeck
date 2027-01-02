@@ -5,6 +5,7 @@
 
 #include "firmware/src/io/microphone/instance/impl/microphone.h"
 #include "firmware/src/io/microphone/shared/common.h"
+#include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 #include "firmware/src/util/conversion/conversion.h"
 #include "firmware/src/util/thread_sleep.h"
@@ -27,6 +28,8 @@ Microphone::Microphone(Hwa& hwa, Database& database)
                   capture();
               })
 {
+    k_sem_init(&_capture_wakeup, 0, 1);
+
     _database.register_layout_init_provider(
         database::Config::Section::Microphone::Setting,
         [](size_t index) -> std::optional<uint32_t>
@@ -65,6 +68,15 @@ Microphone::Microphone(Hwa& hwa, Database& database)
         [this](uint8_t section, size_t index, uint16_t value)
         {
             return sys_config_set(static_cast<sys::Config::Section::Microphone>(section), index, value);
+        });
+
+    signaling::subscribe<signaling::SystemSignal>(
+        [this](const signaling::SystemSignal& signal)
+        {
+            if (signal.system_event == signaling::SystemEvent::PresetChanged)
+            {
+                k_sem_give(&_capture_wakeup);
+            }
         });
 }
 
@@ -119,6 +131,7 @@ void Microphone::shutdown()
 {
     const auto previous = _state.exchange(State::Stopped);
 
+    k_sem_give(&_capture_wakeup);
     _thread.destroy();
 
     if (previous == State::Running && !_hwa.stop())
@@ -127,13 +140,39 @@ void Microphone::shutdown()
     }
 }
 
+Microphone::DatabaseInfo Microphone::read_database_info() const
+{
+    constexpr auto SECTION = database::Config::Section::Microphone::Setting;
+
+    return {
+        .amplitude_enabled           = _database.read(SECTION, Setting::EnableAmplitude) != 0,
+        .frequency_enabled           = _database.read(SECTION, Setting::EnableFrequency) != 0,
+        .sound_detection_enabled     = _database.read(SECTION, Setting::EnableSoundDetection) != 0,
+        .transient_detection_enabled = _database.read(SECTION, Setting::EnableTransientDetection) != 0,
+        .report_interval_ms          = static_cast<uint16_t>(_database.read(SECTION, Setting::ReportInterval)),
+        .amplitude                   = {
+            .attack_ms  = static_cast<uint16_t>(_database.read(SECTION, Setting::Attack)),
+            .release_ms = static_cast<uint16_t>(_database.read(SECTION, Setting::Release)),
+        },
+        .events = {
+            .detection_level       = static_cast<uint16_t>(_database.read(SECTION, Setting::DetectionLevel)),
+            .transient_sensitivity = static_cast<uint16_t>(_database.read(SECTION, Setting::TransientSensitivity)),
+        },
+    };
+}
+
 void Microphone::capture()
 {
     bool running = false;
+    auto preset  = _database.current_preset();
 
     while (_state != State::Stopped)
     {
-        if (is_frozen())
+        const auto current_preset = _database.current_preset();
+        const bool frozen         = is_frozen();
+        const auto info           = frozen ? DatabaseInfo{} : read_database_info();
+
+        if (!info.amplitude_enabled && !info.frequency_enabled && !info.sound_detection_enabled && !info.transient_detection_enabled)
         {
             if (running && !_hwa.stop())
             {
@@ -143,34 +182,43 @@ void Microphone::capture()
 
             running = false;
 
-            wait_until_running();
+            if (frozen)
+            {
+                wait_until_running();
+            }
+            else
+            {
+                k_sem_take(&_capture_wakeup, K_FOREVER);
+            }
+
             continue;
         }
 
-        if (!running)
+        if (!running && !_hwa.start())
         {
-            running = _hwa.start();
+            LOG_WRN("Microphone start failed");
+            util::thread_sleep(RETRY_DELAY_MS);
+            continue;
+        }
 
-            if (!running)
-            {
-                LOG_WRN("Microphone start failed");
-                util::thread_sleep(RETRY_DELAY_MS);
-                continue;
-            }
-
+        if (!running || preset != current_preset)
+        {
             _amplitude.reset();
             _frequency.reset();
             _events.reset();
         }
 
+        running = true;
+        preset  = current_preset;
+
         const auto block = _hwa.read(READ_TIMEOUT_MS);
 
         if (block.status == Hwa::ReadStatus::Ok)
         {
-            const auto amplitude = _amplitude.process(block.samples);
-
-            _frequency.process(block.samples);
-            _events.process(amplitude, k_uptime_get());
+            if (preset == _database.current_preset() && !is_frozen())
+            {
+                process(block.samples, info);
+            }
         }
         else if (block.status == Hwa::ReadStatus::Error)
         {
@@ -180,6 +228,42 @@ void Microphone::capture()
 
             util::thread_sleep(RETRY_DELAY_MS);
         }
+    }
+}
+
+void Microphone::process(std::span<const int16_t> samples, const DatabaseInfo& info)
+{
+    const bool detect = info.sound_detection_enabled || info.transient_detection_enabled;
+
+    if (info.amplitude_enabled || detect)
+    {
+        _amplitude.update_config(info.amplitude);
+
+        const auto amplitude = _amplitude.process(samples);
+
+        if (detect)
+        {
+            _events.update_config(info.events);
+            _events.process(amplitude, k_uptime_get());
+        }
+    }
+    else
+    {
+        _amplitude.reset();
+    }
+
+    if (!detect)
+    {
+        _events.reset();
+    }
+
+    if (info.frequency_enabled)
+    {
+        _frequency.process(samples);
+    }
+    else
+    {
+        _frequency.reset();
     }
 }
 
@@ -214,7 +298,8 @@ std::optional<uint8_t> Microphone::sys_config_set(sys::Config::Section::Micropho
         return sys::Config::Status::ErrorWrite;
     }
 
-    bool valid = false;
+    bool valid        = false;
+    bool wake_capture = false;
 
     switch (static_cast<Setting>(index))
     {
@@ -223,7 +308,8 @@ std::optional<uint8_t> Microphone::sys_config_set(sys::Config::Section::Micropho
     case Setting::EnableSoundDetection:
     case Setting::EnableTransientDetection:
     {
-        valid = value <= 1;
+        valid        = value <= 1;
+        wake_capture = value != 0;
     }
     break;
 
@@ -268,5 +354,15 @@ std::optional<uint8_t> Microphone::sys_config_set(sys::Config::Section::Micropho
         return sys::Config::Status::ErrorWrite;
     }
 
-    return valid && _database.update(util::Conversion::sys_2_db_section(section), index, value) ? sys::Config::Status::Ack : sys::Config::Status::ErrorWrite;
+    if (!valid || !_database.update(util::Conversion::sys_2_db_section(section), index, value))
+    {
+        return sys::Config::Status::ErrorWrite;
+    }
+
+    if (wake_capture)
+    {
+        k_sem_give(&_capture_wakeup);
+    }
+
+    return sys::Config::Status::Ack;
 }

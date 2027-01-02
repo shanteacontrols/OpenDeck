@@ -8,6 +8,7 @@
 
 #include "firmware/src/database/builder/builder.h"
 #include "firmware/src/io/microphone/builder/builder.h"
+#include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 
 using namespace opendeck::firmware;
@@ -30,6 +31,7 @@ namespace
 
         void SetUp() override
         {
+            ASSERT_TRUE(_database.instance().init(_handlers));
             k_sem_init(&_reading, 0, 1);
             k_sem_init(&_release, 0, 1);
             k_sem_init(&_stopped, 0, 1);
@@ -42,7 +44,15 @@ namespace
             k_sem_give(&_release);
             _mic.deinit();
             Microphone::freeze();
+            signaling::clear_registry();
             ConfigHandler.clear();
+        }
+
+        void set_setting(Setting setting, uint16_t value)
+        {
+            constexpr auto SECTION = static_cast<uint8_t>(sys::Config::Section::Microphone::Setting);
+
+            ASSERT_EQ(sys::Config::Status::Ack, ConfigHandler.set(sys::Config::Block::Microphone, SECTION, static_cast<size_t>(setting), value));
         }
 
         Hwa::ReadResult wait_for_release(uint16_t timeout_ms)
@@ -60,8 +70,6 @@ TEST_F(MicrophoneCaptureTest, RegistersFactoryDefaultsForEveryPreset)
     constexpr auto SECTION  = database::Config::Section::Microphone::Setting;
     auto&          admin    = _database.instance();
     auto&          settings = _builder._database;
-
-    ASSERT_TRUE(admin.init(_handlers));
 
     for (size_t preset = 0; preset < admin.supported_presets(); preset++)
     {
@@ -95,8 +103,6 @@ TEST_F(MicrophoneCaptureTest, RegistersFactoryDefaultsForEveryPreset)
 
 TEST_F(MicrophoneCaptureTest, ValidatesSettingsBeforeUpdatingTheActivePreset)
 {
-    ASSERT_TRUE(_database.instance().init(_handlers));
-
     constexpr auto BLOCK   = sys::Config::Block::Microphone;
     constexpr auto SECTION = static_cast<uint8_t>(sys::Config::Section::Microphone::Setting);
 
@@ -149,8 +155,6 @@ TEST_F(MicrophoneCaptureTest, ValidatesSettingsBeforeUpdatingTheActivePreset)
 
 TEST_F(MicrophoneCaptureTest, RejectsUnknownSectionsAndSettingIndices)
 {
-    ASSERT_TRUE(_database.instance().init(_handlers));
-
     constexpr auto BLOCK           = sys::Config::Block::Microphone;
     constexpr auto SECTION         = static_cast<uint8_t>(sys::Config::Section::Microphone::Setting);
     constexpr auto INVALID_SECTION = static_cast<uint8_t>(sys::Config::Section::Microphone::Count);
@@ -164,6 +168,86 @@ TEST_F(MicrophoneCaptureTest, RejectsUnknownSectionsAndSettingIndices)
         EXPECT_EQ(sys::Config::Status::ErrorWrite, ConfigHandler.set(BLOCK, SECTION, index, 1));
         EXPECT_EQ(sys::Config::Status::ErrorRead, ConfigHandler.get(BLOCK, SECTION, index, value));
     }
+}
+
+TEST_F(MicrophoneCaptureTest, StartsAndStopsCaptureWithTheFirstAndLastEnabledGroup)
+{
+    EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, start()).Times(1).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, read(_)).WillRepeatedly([this](uint16_t timeout_ms)
+                                              {
+                                                  return wait_for_release(timeout_ms);
+                                              });
+    EXPECT_CALL(_hwa, stop()).WillOnce([this]()
+                                       {
+                                           k_sem_give(&_stopped);
+
+                                           return true;
+                                       })
+        .WillOnce(Return(true));
+    ASSERT_TRUE(_mic.init());
+    EXPECT_NE(0, k_sem_take(&_reading, K_MSEC(100)));
+    set_setting(Setting::EnableSoundDetection, 1);
+    ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
+    set_setting(Setting::EnableFrequency, 1);
+    set_setting(Setting::EnableSoundDetection, 0);
+    k_sem_give(&_release);
+    ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
+    set_setting(Setting::EnableFrequency, 0);
+    k_sem_give(&_release);
+    ASSERT_EQ(0, k_sem_take(&_stopped, K_SECONDS(1)));
+}
+
+TEST_F(MicrophoneCaptureTest, ReadsOutputSwitchesBetweenBlocksWithoutASysExWrite)
+{
+    constexpr auto SECTION  = database::Config::Section::Microphone::Setting;
+    auto&          settings = _builder._database;
+
+    ASSERT_TRUE(settings.update(SECTION, Setting::EnableAmplitude, 1));
+    EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, start()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, read(_)).WillRepeatedly([this](uint16_t timeout_ms)
+                                              {
+                                                  return wait_for_release(timeout_ms);
+                                              });
+    EXPECT_CALL(_hwa, stop()).WillOnce([this]()
+                                       {
+                                           k_sem_give(&_stopped);
+
+                                           return true;
+                                       })
+        .WillOnce(Return(true));
+    ASSERT_TRUE(_mic.init());
+    ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
+    ASSERT_TRUE(settings.update(SECTION, Setting::EnableAmplitude, 0));
+    k_sem_give(&_release);
+    ASSERT_EQ(0, k_sem_take(&_stopped, K_SECONDS(1)));
+}
+
+TEST_F(MicrophoneCaptureTest, LoadsCaptureSettingsOnPresetChangeWithoutForcedRefresh)
+{
+    auto& admin = _database.instance();
+
+    ASSERT_GT(admin.supported_presets(), 1);
+    ASSERT_TRUE(admin.set_preset(1));
+    ASSERT_TRUE(_builder._database.update(database::Config::Section::Microphone::Setting, Setting::EnableTransientDetection, 1));
+    ASSERT_TRUE(admin.set_preset(0));
+    EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, start()).WillOnce(Return(true));
+    EXPECT_CALL(_hwa, read(_)).WillRepeatedly([this](uint16_t timeout_ms)
+                                              {
+                                                  return wait_for_release(timeout_ms);
+                                              });
+    EXPECT_CALL(_hwa, stop()).WillOnce(Return(true));
+    ASSERT_TRUE(_mic.init());
+    EXPECT_NE(0, k_sem_take(&_reading, K_MSEC(100)));
+    ASSERT_TRUE(admin.set_preset(1));
+    signaling::publish(signaling::SystemSignal{
+        .system_event = signaling::SystemEvent::PresetChanged,
+        .value        = 1,
+    });
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
 }
 
 TEST_F(MicrophoneCaptureTest, RejectsBackendFailureBeforeStart)
@@ -192,6 +276,8 @@ TEST_F(MicrophoneCaptureTest, RejectsUnsupportedFrequencyFilterRateBeforeStart)
 
 TEST_F(MicrophoneCaptureTest, RetriesStartFailureOnTheWorker)
 {
+    set_setting(Setting::EnableAmplitude, 1);
+
     InSequence sequence;
 
     EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
@@ -216,6 +302,8 @@ TEST_F(MicrophoneCaptureTest, ShutdownBeforeInitLeavesBackendIdle)
 
 TEST_F(MicrophoneCaptureTest, ReadsBlocksAndTimeoutsOnTheCaptureThread)
 {
+    set_setting(Setting::EnableAmplitude, 1);
+
     static constexpr int16_t SAMPLES[] = { -1, 1 };
     InSequence               sequence;
 
@@ -253,6 +341,8 @@ TEST_F(MicrophoneCaptureTest, ReadsBlocksAndTimeoutsOnTheCaptureThread)
 
 TEST_F(MicrophoneCaptureTest, StopsAndRestartsAfterReadFailure)
 {
+    set_setting(Setting::EnableAmplitude, 1);
+
     InSequence sequence;
 
     EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
@@ -272,6 +362,8 @@ TEST_F(MicrophoneCaptureTest, StopsAndRestartsAfterReadFailure)
 
 TEST_F(MicrophoneCaptureTest, PausesCaptureWhenFrozenAndCanShutdownWhileFrozen)
 {
+    set_setting(Setting::EnableAmplitude, 1);
+
     Microphone::freeze();
     EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
     EXPECT_CALL(_hwa, start()).WillOnce(Return(true));
@@ -298,6 +390,8 @@ TEST_F(MicrophoneCaptureTest, PausesCaptureWhenFrozenAndCanShutdownWhileFrozen)
 
 TEST_F(MicrophoneCaptureTest, CanShutdownBeforeFirstResume)
 {
+    set_setting(Setting::EnableAmplitude, 1);
+
     Microphone::freeze();
     EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
     EXPECT_CALL(_hwa, start()).Times(0);

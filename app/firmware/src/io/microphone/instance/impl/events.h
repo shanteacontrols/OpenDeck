@@ -40,6 +40,13 @@ namespace opendeck::firmware::io::microphone
         void configure(const Config& config);
 
         /**
+         * @brief Updates detection parameters while retaining sound state and transient history.
+         *
+         * @param config New sound level and transient sensitivity.
+         */
+        void update_config(const Config& config);
+
+        /**
          * @brief Detects sound from the envelope and transients from RMS increases.
          *
          * @param amplitude Measurements for the next block in capture order.

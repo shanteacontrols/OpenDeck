@@ -43,6 +43,13 @@ namespace opendeck::firmware::io::microphone
         bool configure(const Config& config, uint32_t sample_rate);
 
         /**
+         * @brief Changes the envelope response without clearing either tracker.
+         *
+         * @param config New attack and release times.
+         */
+        void update_config(const Config& config);
+
+        /**
          * @brief Measures a block and advances both trackers by its duration.
          *
          * @param samples Borrowed mono samples in capture order.

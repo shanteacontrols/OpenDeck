@@ -119,3 +119,18 @@ TEST(MicrophoneEvents, ResetClearsSoundStateAndCooldownButPreservesSettings)
     EXPECT_FALSE(restarted.transient_detected);
     EXPECT_TRUE(events.process({ .rms = 932 }, 60).transient_detected);
 }
+
+TEST(MicrophoneEvents, SensitivityChangesPreserveSoundStateAndTransientBaseline)
+{
+    Events events;
+
+    EXPECT_TRUE(events.process({ .rms = 4000, .envelope = 4096 }, 0).sound_detected);
+
+    events.update_config({ .transient_sensitivity = MAX_SENSITIVITY });
+
+    const auto result = events.process({ .rms = 4100, .envelope = 3900 }, 20);
+
+    EXPECT_TRUE(result.sound_detected);
+    EXPECT_TRUE(result.transient_detected);
+    EXPECT_EQ(result.transient_strength, 100);
+}
