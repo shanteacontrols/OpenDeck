@@ -94,9 +94,24 @@ std::optional<signaling::OscSensorSignal> Mapper::transient_result(const Events:
     };
 }
 
-void Mapper::reset()
+void Mapper::reset_amplitude()
 {
     _last_amplitude.reset();
+}
+
+void Mapper::reset_frequency()
+{
     _last_frequency.reset();
+}
+
+void Mapper::reset_sound()
+{
     _last_sound.reset();
+}
+
+void Mapper::reset()
+{
+    reset_amplitude();
+    reset_frequency();
+    reset_sound();
 }

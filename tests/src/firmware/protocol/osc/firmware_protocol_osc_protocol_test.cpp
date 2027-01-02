@@ -342,6 +342,41 @@ TEST_F(OscProtocolTest, SendsRawAnalogInputAsNormalizedFloatOscPacket)
     EXPECT_FLOAT_EQ(*message->arg<protocol::osc::OscFloat32>(0), 1.0F);
 }
 
+TEST_F(OscProtocolTest, SendsMicrophoneAmplitudeThroughTheSensorQueue)
+{
+    using namespace protocol::osc;
+    publish_network_identity();
+    ASSERT_TRUE(_osc.init());
+    ASSERT_TRUE(wait_for_sent_packets(1));
+    _hwa.clear_sent_packets();
+
+    signaling::publish(signaling::OscSensorSignal{
+        .payload = signaling::OscSensorMicrophoneAmplitudeSignal{
+            .rms         = 0.5F,
+            .peak        = 1.0F,
+            .envelope    = 0.25F,
+            .noise_floor = 0.125F,
+        },
+        .direction = signaling::SignalDirection::Out,
+    });
+
+    ASSERT_TRUE(wait_for_sent_packets(1));
+
+    const auto sent = _hwa.sent_packets();
+
+    ASSERT_EQ(sent.size(), 1U);
+
+    const auto message = parse_message(sent.front().data);
+
+    ASSERT_TRUE(message);
+    EXPECT_EQ(message->address(), paths::SENSOR_MICROPHONE_AMPLITUDE.c_str());
+    EXPECT_EQ(message->type_tags(), ",ffff");
+    EXPECT_EQ(message->arg<OscFloat32>(0), 0.5F);
+    EXPECT_EQ(message->arg<OscFloat32>(1), 1.0F);
+    EXPECT_EQ(message->arg<OscFloat32>(2), 0.25F);
+    EXPECT_EQ(message->arg<OscFloat32>(3), 0.125F);
+}
+
 TEST_F(OscProtocolTest, SendsOnlyOutgoingStripFeedback)
 {
     using namespace protocol::osc;

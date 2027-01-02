@@ -79,6 +79,13 @@ Microphone::Microphone(Hwa& hwa, Database& database)
                 k_sem_give(&_capture_wakeup);
             }
         });
+
+    signaling::subscribe<signaling::ForcedRefreshStart>(
+        [this](const signaling::ForcedRefreshStart&)
+        {
+            // Capture resumes with fresh measurements after the refresh freeze.
+            _refresh_requested = true;
+        });
 }
 
 Microphone::~Microphone()
@@ -209,6 +216,8 @@ void Microphone::capture()
             _amplitude.reset();
             _frequency.reset();
             _events.reset();
+
+            _refresh_requested = true;
         }
 
         running = true;
@@ -238,9 +247,12 @@ void Microphone::process(std::span<int16_t> samples, const DatabaseInfo& info)
 {
     apply_gain(samples, info.gain_db);
 
+    const auto now    = k_uptime_get();
     const bool detect = info.sound_detection_enabled || info.transient_detection_enabled;
 
     Amplitude::Result amplitude = {};
+    Frequency::Result frequency = {};
+    Events::Result    events    = {};
 
     if (info.amplitude_enabled || detect || info.amplitude.noise_gate_level != 0)
     {
@@ -256,7 +268,8 @@ void Microphone::process(std::span<int16_t> samples, const DatabaseInfo& info)
     if (detect)
     {
         _events.update_config(info.events);
-        _events.process(amplitude, k_uptime_get());
+
+        events = _events.process(amplitude, now);
     }
     else
     {
@@ -265,11 +278,83 @@ void Microphone::process(std::span<int16_t> samples, const DatabaseInfo& info)
 
     if (info.frequency_enabled && !amplitude.gated)
     {
-        _frequency.process(samples);
+        frequency = _frequency.process(samples);
     }
     else
     {
         _frequency.reset();
+    }
+
+    publish_result(info, amplitude, frequency, events, now);
+}
+
+void Microphone::publish_result(const DatabaseInfo& info, const Amplitude::Result& amplitude, const Frequency::Result& frequency, const Events::Result& events, int64_t now)
+{
+    if (_refresh_requested.exchange(false))
+    {
+        _mapper.reset();
+        _last_amplitude_ms.reset();
+        _last_frequency_ms.reset();
+    }
+
+    if (!info.amplitude_enabled)
+    {
+        _mapper.reset_amplitude();
+        _last_amplitude_ms.reset();
+    }
+    else if (!_last_amplitude_ms || now - *_last_amplitude_ms >= info.report_interval_ms)
+    {
+        if (const auto result = _mapper.amplitude_result(amplitude))
+        {
+            if (signaling::publish(*result))
+            {
+                _last_amplitude_ms = now;
+            }
+            else
+            {
+                _mapper.reset_amplitude();
+            }
+        }
+    }
+
+    if (!info.frequency_enabled)
+    {
+        _mapper.reset_frequency();
+        _last_frequency_ms.reset();
+    }
+    else if (!_last_frequency_ms || now - *_last_frequency_ms >= info.report_interval_ms)
+    {
+        if (const auto result = _mapper.frequency_result(frequency))
+        {
+            if (signaling::publish(*result))
+            {
+                _last_frequency_ms = now;
+            }
+            else
+            {
+                _mapper.reset_frequency();
+            }
+        }
+    }
+
+    if (info.sound_detection_enabled)
+    {
+        if (const auto result = _mapper.sound_result(events.sound_detected); result && !signaling::publish(*result))
+        {
+            _mapper.reset_sound();
+        }
+    }
+    else
+    {
+        _mapper.reset_sound();
+    }
+
+    if (info.transient_detection_enabled)
+    {
+        if (const auto result = Mapper::transient_result(events))
+        {
+            signaling::publish(*result);
+        }
     }
 }
 

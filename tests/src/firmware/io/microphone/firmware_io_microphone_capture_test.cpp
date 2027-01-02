@@ -11,6 +11,9 @@
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
 
+#include <array>
+#include <vector>
+
 using namespace opendeck::firmware;
 using namespace opendeck::firmware::io::microphone;
 
@@ -61,6 +64,58 @@ namespace
             k_sem_take(&_release, K_MSEC(timeout_ms));
 
             return { Hwa::ReadStatus::Timeout, {} };
+        }
+    };
+
+    class MicrophoneReportingTest : public MicrophoneCaptureTest
+    {
+        protected:
+        std::array<int16_t, 320>                _samples = {};
+        std::vector<signaling::OscSensorSignal> _signals = {};
+
+        void start_capture()
+        {
+            signaling::subscribe<signaling::OscSensorSignal>(
+                [this](const signaling::OscSensorSignal& signal)
+                {
+                    _signals.push_back(signal);
+                });
+
+            EXPECT_CALL(_hwa, init()).WillOnce(Return(true));
+            EXPECT_CALL(_hwa, start()).WillRepeatedly(Return(true));
+            EXPECT_CALL(_hwa, stop()).WillRepeatedly(Return(true));
+            EXPECT_CALL(_hwa, read(_)).WillRepeatedly([this](uint16_t)
+                                                      {
+                                                          k_sem_give(&_reading);
+                                                          k_sem_take(&_release, K_FOREVER);
+
+                                                          return Hwa::ReadResult{ Hwa::ReadStatus::Ok, _samples };
+                                                      });
+            ASSERT_TRUE(_mic.init());
+            ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
+        }
+
+        void send_block(int16_t sample)
+        {
+            _signals.clear();
+            _samples.fill(sample);
+            k_sem_give(&_release);
+            ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
+            ASSERT_TRUE(zlibs::utils::signaling::drain());
+        }
+
+        template<typename Payload>
+        const Payload* payload() const
+        {
+            for (const auto& signal : _signals)
+            {
+                if (const auto* value = std::get_if<Payload>(&signal.payload))
+                {
+                    return value;
+                }
+            }
+
+            return nullptr;
         }
     };
 }    // namespace
@@ -404,4 +459,128 @@ TEST_F(MicrophoneCaptureTest, CanShutdownBeforeFirstResume)
     ASSERT_TRUE(_mic.init());
     _mic.deinit();
     EXPECT_FALSE(_mic.init());
+}
+
+TEST_F(MicrophoneReportingTest, ReportsEventsImmediatelyBetweenContinuousReports)
+{
+    set_setting(Setting::EnableAmplitude, 1);
+    set_setting(Setting::EnableFrequency, 1);
+    set_setting(Setting::EnableSoundDetection, 1);
+    set_setting(Setting::EnableTransientDetection, 1);
+    set_setting(Setting::ReportInterval, MAX_REPORT_INTERVAL_MS);
+    set_setting(Setting::Attack, 0);
+    set_setting(Setting::Release, 0);
+    start_capture();
+    send_block(0);
+    ASSERT_EQ(_signals.size(), 3);
+    ASSERT_TRUE(payload<signaling::OscSensorMicrophoneAmplitudeSignal>());
+    ASSERT_TRUE(payload<signaling::OscSensorMicrophoneFrequencySignal>());
+
+    const auto* initial = payload<signaling::OscSensorMicrophoneSoundSignal>();
+
+    ASSERT_TRUE(initial);
+    EXPECT_FALSE(initial->detected);
+    send_block(16384);
+    ASSERT_EQ(_signals.size(), 2);
+
+    const auto* sound     = payload<signaling::OscSensorMicrophoneSoundSignal>();
+    const auto* transient = payload<signaling::OscSensorMicrophoneTransientSignal>();
+
+    ASSERT_TRUE(sound);
+    ASSERT_TRUE(transient);
+    EXPECT_TRUE(sound->detected);
+    // The first loud block raises the noise floor by one PCM unit.
+    EXPECT_FLOAT_EQ(transient->strength, (16384.0F - 1.0F) / 32768.0F);
+    send_block(16384);
+    EXPECT_TRUE(_signals.empty());
+    k_msleep(MAX_REPORT_INTERVAL_MS);
+    send_block(16384);
+    ASSERT_EQ(_signals.size(), 2);
+
+    const auto* amplitude = payload<signaling::OscSensorMicrophoneAmplitudeSignal>();
+    const auto* frequency = payload<signaling::OscSensorMicrophoneFrequencySignal>();
+
+    ASSERT_TRUE(amplitude);
+    ASSERT_TRUE(frequency);
+    EXPECT_FLOAT_EQ(amplitude->rms, 0.5F);
+    EXPECT_GT(frequency->bass, 0.0F);
+    send_block(0);
+    ASSERT_EQ(_signals.size(), 1);
+
+    const auto* silence = payload<signaling::OscSensorMicrophoneSoundSignal>();
+
+    ASSERT_TRUE(silence);
+    EXPECT_FALSE(silence->detected);
+}
+
+TEST_F(MicrophoneReportingTest, RefreshResendsCurrentStateWithoutReplayingTransient)
+{
+    set_setting(Setting::EnableAmplitude, 1);
+    set_setting(Setting::EnableFrequency, 1);
+    set_setting(Setting::EnableSoundDetection, 1);
+    set_setting(Setting::EnableTransientDetection, 1);
+    set_setting(Setting::ReportInterval, MAX_REPORT_INTERVAL_MS);
+    start_capture();
+    send_block(0);
+    send_block(8192);
+    ASSERT_TRUE(payload<signaling::OscSensorMicrophoneTransientSignal>());
+    ASSERT_TRUE(signaling::publish(signaling::ForcedRefreshStart{}));
+    ASSERT_TRUE(zlibs::utils::signaling::drain());
+    send_block(8192);
+    ASSERT_EQ(_signals.size(), 3);
+    EXPECT_TRUE(payload<signaling::OscSensorMicrophoneAmplitudeSignal>());
+    EXPECT_TRUE(payload<signaling::OscSensorMicrophoneFrequencySignal>());
+    EXPECT_TRUE(payload<signaling::OscSensorMicrophoneSoundSignal>());
+    EXPECT_FALSE(payload<signaling::OscSensorMicrophoneTransientSignal>());
+    send_block(8192);
+    EXPECT_TRUE(_signals.empty());
+}
+
+TEST_F(MicrophoneReportingTest, FrequencyOnlyReportsSilenceWhenGateCloses)
+{
+    set_setting(Setting::EnableFrequency, 1);
+    set_setting(Setting::NoiseGateLevel, 125);
+    set_setting(Setting::ReportInterval, MIN_REPORT_INTERVAL_MS);
+    start_capture();
+    send_block(8192);
+    ASSERT_EQ(_signals.size(), 1);
+
+    const auto* open = payload<signaling::OscSensorMicrophoneFrequencySignal>();
+
+    ASSERT_TRUE(open);
+    EXPECT_GT(open->bass, 0.0F);
+    k_msleep(MIN_REPORT_INTERVAL_MS);
+    send_block(1024);
+    ASSERT_EQ(_signals.size(), 1);
+
+    const auto* gated = payload<signaling::OscSensorMicrophoneFrequencySignal>();
+
+    ASSERT_TRUE(gated);
+    EXPECT_FLOAT_EQ(gated->bass, 0.0F);
+    EXPECT_FLOAT_EQ(gated->mid, 0.0F);
+    EXPECT_FLOAT_EQ(gated->treble, 0.0F);
+    k_msleep(MIN_REPORT_INTERVAL_MS);
+    send_block(1024);
+    EXPECT_TRUE(_signals.empty());
+}
+
+TEST_F(MicrophoneReportingTest, ReenabledGroupPublishesItsInitialStateIndependently)
+{
+    set_setting(Setting::EnableAmplitude, 1);
+    set_setting(Setting::EnableFrequency, 1);
+    set_setting(Setting::ReportInterval, MAX_REPORT_INTERVAL_MS);
+    start_capture();
+    send_block(0);
+    ASSERT_EQ(_signals.size(), 2);
+
+    // Settings for the pending read have already been loaded.
+    set_setting(Setting::EnableAmplitude, 0);
+    send_block(0);
+    send_block(0);
+    EXPECT_TRUE(_signals.empty());
+    set_setting(Setting::EnableAmplitude, 1);
+    send_block(0);
+    send_block(0);
+    ASSERT_EQ(_signals.size(), 1);
+    EXPECT_TRUE(payload<signaling::OscSensorMicrophoneAmplitudeSignal>());
 }

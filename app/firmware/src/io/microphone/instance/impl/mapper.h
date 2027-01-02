@@ -54,6 +54,15 @@ namespace opendeck::firmware::io::microphone
          */
         static std::optional<signaling::OscSensorSignal> transient_result(const Events::Result& events);
 
+        /** @brief Forgets the last amplitude report when the group is disabled. */
+        void reset_amplitude();
+
+        /** @brief Forgets the last frequency report when the group is disabled. */
+        void reset_frequency();
+
+        /** @brief Forgets the last sound state when detection is disabled. */
+        void reset_sound();
+
         /** @brief Clears duplicate suppression so the next report includes the current state. */
         void reset();
 

@@ -9,6 +9,7 @@
 #include "firmware/src/io/microphone/instance/impl/deps.h"
 #include "firmware/src/io/microphone/instance/impl/events.h"
 #include "firmware/src/io/microphone/instance/impl/frequency.h"
+#include "firmware/src/io/microphone/instance/impl/mapper.h"
 #include "firmware/src/io/base.h"
 #include "firmware/src/threads.h"
 
@@ -73,7 +74,11 @@ namespace opendeck::firmware::io::microphone
         Amplitude                 _amplitude;
         Frequency                 _frequency;
         Events                    _events;
-        std::atomic<State>        _state = State::Idle;
+        Mapper                    _mapper;
+        std::optional<int64_t>    _last_amplitude_ms = {};
+        std::optional<int64_t>    _last_frequency_ms = {};
+        std::atomic<bool>         _refresh_requested = false;
+        std::atomic<State>        _state             = State::Idle;
         threads::MicrophoneThread _thread;
 
         /**
@@ -93,6 +98,17 @@ namespace opendeck::firmware::io::microphone
          * @param info Settings for this block.
          */
         void process(std::span<int16_t> samples, const DatabaseInfo& info);
+
+        /**
+         * @brief Publishes changed levels at the configured interval and events immediately.
+         *
+         * @param info Enabled outputs and reporting interval.
+         * @param amplitude Amplitude measurements for the current block.
+         * @param frequency Band levels, or silence when gated.
+         * @param events Sound state and any transient from this block.
+         * @param now Current uptime in milliseconds.
+         */
+        void publish_result(const DatabaseInfo& info, const Amplitude::Result& amplitude, const Frequency::Result& frequency, const Events::Result& events, int64_t now);
 
         /** @brief Stops the worker before releasing the last PCM block and stopping the hardware. */
         void shutdown();
