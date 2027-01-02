@@ -295,6 +295,133 @@ TEST(OscPacketTest, BuildsRgbSensorFloatPacket)
     EXPECT_FLOAT_EQ(*blue, 0.75F);
 }
 
+TEST(OscPacketTest, BuildsMicrophoneAmplitudePacket)
+{
+    PacketBuffer packet = {};
+
+    const auto size = make_packet(packet,
+                                  firmware::signaling::OscSensorSignal{
+                                      .payload = firmware::signaling::OscSensorMicrophoneAmplitudeSignal{
+                                          .rms         = 0.5F,
+                                          .peak        = 1.0F,
+                                          .envelope    = 0.25F,
+                                          .noise_floor = 0.125F,
+                                      },
+                                      .direction = firmware::signaling::SignalDirection::Out,
+                                  });
+
+    ASSERT_TRUE(size);
+
+    const auto message = parse_message(packet_span(packet, *size));
+
+    ASSERT_TRUE(message);
+
+    const auto rms         = message->arg<OscFloat32>(0);
+    const auto peak        = message->arg<OscFloat32>(1);
+    const auto envelope    = message->arg<OscFloat32>(2);
+    const auto noise_floor = message->arg<OscFloat32>(3);
+
+    ASSERT_TRUE(rms);
+    ASSERT_TRUE(peak);
+    ASSERT_TRUE(envelope);
+    ASSERT_TRUE(noise_floor);
+    EXPECT_EQ(message->address(), "/opendeck/sensors/microphone/amplitude");
+    EXPECT_EQ(message->type_tags(), ",ffff");
+    EXPECT_FLOAT_EQ(*rms, 0.5F);
+    EXPECT_FLOAT_EQ(*peak, 1.0F);
+    EXPECT_FLOAT_EQ(*envelope, 0.25F);
+    EXPECT_FLOAT_EQ(*noise_floor, 0.125F);
+}
+
+TEST(OscPacketTest, BuildsMicrophoneFrequencyPacket)
+{
+    PacketBuffer packet = {};
+
+    const auto size = make_packet(packet,
+                                  firmware::signaling::OscSensorSignal{
+                                      .payload = firmware::signaling::OscSensorMicrophoneFrequencySignal{
+                                          .bass   = 0.0F,
+                                          .mid    = 0.5F,
+                                          .treble = 1.0F,
+                                      },
+                                      .direction = firmware::signaling::SignalDirection::Out,
+                                  });
+
+    ASSERT_TRUE(size);
+
+    const auto message = parse_message(packet_span(packet, *size));
+
+    ASSERT_TRUE(message);
+
+    const auto bass   = message->arg<OscFloat32>(0);
+    const auto mid    = message->arg<OscFloat32>(1);
+    const auto treble = message->arg<OscFloat32>(2);
+
+    ASSERT_TRUE(bass);
+    ASSERT_TRUE(mid);
+    ASSERT_TRUE(treble);
+    EXPECT_EQ(message->address(), "/opendeck/sensors/microphone/frequency");
+    EXPECT_EQ(message->type_tags(), ",fff");
+    EXPECT_FLOAT_EQ(*bass, 0.0F);
+    EXPECT_FLOAT_EQ(*mid, 0.5F);
+    EXPECT_FLOAT_EQ(*treble, 1.0F);
+}
+
+TEST(OscPacketTest, BuildsMicrophoneSoundPacket)
+{
+    PacketBuffer packet = {};
+
+    for (const bool detected : { false, true })
+    {
+        const auto size = make_packet(packet,
+                                      firmware::signaling::OscSensorSignal{
+                                          .payload = firmware::signaling::OscSensorMicrophoneSoundSignal{
+                                              .detected = detected,
+                                          },
+                                          .direction = firmware::signaling::SignalDirection::Out,
+                                      });
+
+        ASSERT_TRUE(size);
+
+        const auto message = parse_message(packet_span(packet, *size));
+
+        ASSERT_TRUE(message);
+
+        const auto value = message->arg<OscInt32>(0);
+
+        ASSERT_TRUE(value);
+        EXPECT_EQ(message->address(), "/opendeck/sensors/microphone/sound");
+        EXPECT_EQ(message->type_tags(), ",i");
+        EXPECT_EQ(*value, detected ? 1 : 0);
+    }
+}
+
+TEST(OscPacketTest, BuildsMicrophoneTransientPacket)
+{
+    PacketBuffer packet = {};
+
+    const auto size = make_packet(packet,
+                                  firmware::signaling::OscSensorSignal{
+                                      .payload = firmware::signaling::OscSensorMicrophoneTransientSignal{
+                                          .strength = 0.75F,
+                                      },
+                                      .direction = firmware::signaling::SignalDirection::Out,
+                                  });
+
+    ASSERT_TRUE(size);
+
+    const auto message = parse_message(packet_span(packet, *size));
+
+    ASSERT_TRUE(message);
+
+    const auto strength = message->arg<OscFloat32>(0);
+
+    ASSERT_TRUE(strength);
+    EXPECT_EQ(message->address(), "/opendeck/sensors/microphone/transient");
+    EXPECT_EQ(message->type_tags(), ",f");
+    EXPECT_FLOAT_EQ(*strength, 0.75F);
+}
+
 TEST(OscPacketTest, RejectsMalformedIntPacket)
 {
     constexpr std::array<uint8_t, 4> packet = {

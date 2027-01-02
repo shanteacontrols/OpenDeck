@@ -460,6 +460,31 @@ namespace opendeck::firmware::protocol::osc
                                        OscInt32{ payload.nearest_mm },
                                        OscFloat32{ payload.energy });
                 }
+                else if constexpr (std::is_same_v<Payload, opendeck::firmware::signaling::OscSensorMicrophoneAmplitudeSignal>)
+                {
+                    return make_packet(packet,
+                                       paths::SENSOR_MICROPHONE_AMPLITUDE.c_str(),
+                                       OscFloat32{ payload.rms },
+                                       OscFloat32{ payload.peak },
+                                       OscFloat32{ payload.envelope },
+                                       OscFloat32{ payload.noise_floor });
+                }
+                else if constexpr (std::is_same_v<Payload, opendeck::firmware::signaling::OscSensorMicrophoneFrequencySignal>)
+                {
+                    return make_packet(packet,
+                                       paths::SENSOR_MICROPHONE_FREQUENCY.c_str(),
+                                       OscFloat32{ payload.bass },
+                                       OscFloat32{ payload.mid },
+                                       OscFloat32{ payload.treble });
+                }
+                else if constexpr (std::is_same_v<Payload, opendeck::firmware::signaling::OscSensorMicrophoneSoundSignal>)
+                {
+                    return make_packet(packet, paths::SENSOR_MICROPHONE_SOUND.c_str(), OscInt32{ payload.detected ? 1 : 0 });
+                }
+                else if constexpr (std::is_same_v<Payload, opendeck::firmware::signaling::OscSensorMicrophoneTransientSignal>)
+                {
+                    return make_packet(packet, paths::SENSOR_MICROPHONE_TRANSIENT.c_str(), OscFloat32{ payload.strength });
+                }
 
                 return {};
             },

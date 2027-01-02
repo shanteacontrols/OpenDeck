@@ -299,6 +299,43 @@ namespace opendeck::firmware::signaling
         float   energy       = 0.0F;
     };
 
+    /**
+     * @brief Carries normalized RMS, peak, envelope and noise floor levels for OSC.
+     */
+    struct OscSensorMicrophoneAmplitudeSignal
+    {
+        float rms         = 0.0F;
+        float peak        = 0.0F;
+        float envelope    = 0.0F;
+        float noise_floor = 0.0F;
+    };
+
+    /**
+     * @brief Carries normalized bass, mid and treble levels for OSC.
+     */
+    struct OscSensorMicrophoneFrequencySignal
+    {
+        float bass   = 0.0F;
+        float mid    = 0.0F;
+        float treble = 0.0F;
+    };
+
+    /**
+     * @brief Carries the current sound detection state for OSC.
+     */
+    struct OscSensorMicrophoneSoundSignal
+    {
+        bool detected = false;
+    };
+
+    /**
+     * @brief Carries the normalized strength of a detected transient for OSC.
+     */
+    struct OscSensorMicrophoneTransientSignal
+    {
+        float strength = 0.0F;
+    };
+
     using OscSensorSignalPayload = std::variant<OscSensorApds9960ProximitySignal,
                                                 OscSensorApds9960AmbientLightSignal,
                                                 OscSensorVl53l4cxDistanceSignal,
@@ -314,7 +351,11 @@ namespace opendeck::firmware::signaling
                                                 OscSensorVl53l5cxRowSignal,
                                                 OscSensorVl53l5cxNearestSignal,
                                                 OscSensorVl53l5cxCentroidSignal,
-                                                OscSensorVl53l5cxPresenceSignal>;
+                                                OscSensorVl53l5cxPresenceSignal,
+                                                OscSensorMicrophoneAmplitudeSignal,
+                                                OscSensorMicrophoneFrequencySignal,
+                                                OscSensorMicrophoneSoundSignal,
+                                                OscSensorMicrophoneTransientSignal>;
 
     /**
      * @brief Requests OSC processing for one sensor event.

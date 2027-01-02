@@ -46,6 +46,9 @@ namespace opendeck::firmware::protocol::osc::paths
     /** @brief OSC path segment for the CAP1188 sensor. */
     constexpr inline auto CAP1188 = misc::StringLiteral{ "/cap1188" };
 
+    /** @brief OSC path segment for the microphone. */
+    constexpr inline auto MICROPHONE = misc::StringLiteral{ "/microphone" };
+
     /** @brief OSC path segment for the VL53L4CX sensor. */
     constexpr inline auto VL53L4CX = misc::StringLiteral{ "/vl53l4cx" };
 
@@ -99,6 +102,18 @@ namespace opendeck::firmware::protocol::osc::paths
 
     /** @brief OSC path segment for presence. */
     constexpr inline auto PRESENCE = misc::StringLiteral{ "/presence" };
+
+    /** @brief OSC path segment for microphone amplitude levels. */
+    constexpr inline auto AMPLITUDE = misc::StringLiteral{ "/amplitude" };
+
+    /** @brief OSC path segment for microphone frequency levels. */
+    constexpr inline auto FREQUENCY = misc::StringLiteral{ "/frequency" };
+
+    /** @brief OSC path segment for microphone sound detection. */
+    constexpr inline auto SOUND = misc::StringLiteral{ "/sound" };
+
+    /** @brief OSC path segment for microphone transient detection. */
+    constexpr inline auto TRANSIENT = misc::StringLiteral{ "/transient" };
 
     /** @brief OSC path segment for state refresh requests. */
     constexpr inline auto REFRESH = misc::StringLiteral{ "/refresh" };
@@ -165,6 +180,21 @@ namespace opendeck::firmware::protocol::osc::paths
 
     /** @brief OSC address `/opendeck/sensors/cap1188/touch`. */
     constexpr inline auto SENSOR_CAP1188_TOUCH = misc::string_join(SENSOR_CAP1188, TOUCH);
+
+    /** @brief OSC address prefix `/opendeck/sensors/microphone`. */
+    constexpr inline auto SENSOR_MICROPHONE = misc::string_join(SENSORS, MICROPHONE);
+
+    /** @brief OSC address `/opendeck/sensors/microphone/amplitude`. */
+    constexpr inline auto SENSOR_MICROPHONE_AMPLITUDE = misc::string_join(SENSOR_MICROPHONE, AMPLITUDE);
+
+    /** @brief OSC address `/opendeck/sensors/microphone/frequency`. */
+    constexpr inline auto SENSOR_MICROPHONE_FREQUENCY = misc::string_join(SENSOR_MICROPHONE, FREQUENCY);
+
+    /** @brief OSC address `/opendeck/sensors/microphone/sound`. */
+    constexpr inline auto SENSOR_MICROPHONE_SOUND = misc::string_join(SENSOR_MICROPHONE, SOUND);
+
+    /** @brief OSC address `/opendeck/sensors/microphone/transient`. */
+    constexpr inline auto SENSOR_MICROPHONE_TRANSIENT = misc::string_join(SENSOR_MICROPHONE, TRANSIENT);
 
     /** @brief OSC address prefix `/opendeck/sensors/vl53l4cx`. */
     constexpr inline auto SENSOR_VL53L4CX = misc::string_join(SENSORS, VL53L4CX);
