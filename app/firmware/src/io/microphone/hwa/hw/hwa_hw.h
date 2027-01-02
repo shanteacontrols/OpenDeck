@@ -179,7 +179,7 @@ namespace opendeck::firmware::io::microphone
             }
 
             return { ReadStatus::Ok,
-                     { static_cast<const int16_t*>(_block), BLOCK_SAMPLES } };
+                     { static_cast<int16_t*>(_block), BLOCK_SAMPLES } };
         }
 
         private:

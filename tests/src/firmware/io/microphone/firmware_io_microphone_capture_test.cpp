@@ -303,9 +303,11 @@ TEST_F(MicrophoneCaptureTest, ShutdownBeforeInitLeavesBackendIdle)
 TEST_F(MicrophoneCaptureTest, ReadsBlocksAndTimeoutsOnTheCaptureThread)
 {
     set_setting(Setting::EnableAmplitude, 1);
+    set_setting(Setting::EnableFrequency, 1);
+    set_setting(Setting::Gain, 20);
 
-    static constexpr int16_t SAMPLES[] = { -1, 1 };
-    InSequence               sequence;
+    int16_t    samples[] = { -100, 100 };
+    InSequence sequence;
 
     EXPECT_CALL(_hwa, init()).WillOnce([caller = k_current_get()]()
                                        {
@@ -317,7 +319,7 @@ TEST_F(MicrophoneCaptureTest, ReadsBlocksAndTimeoutsOnTheCaptureThread)
 
                                             return true;
                                         });
-    EXPECT_CALL(_hwa, read(Gt(0))).WillOnce(Return(Hwa::ReadResult{ Hwa::ReadStatus::Ok, SAMPLES }));
+    EXPECT_CALL(_hwa, read(Gt(0))).WillOnce(Return(Hwa::ReadResult{ Hwa::ReadStatus::Ok, samples }));
     EXPECT_CALL(_hwa, read(Gt(0))).WillOnce(Return(Hwa::ReadResult{ Hwa::ReadStatus::Timeout, {} }));
     EXPECT_CALL(_hwa, read(Gt(0))).WillRepeatedly([this](uint16_t timeout_ms)
                                                   {
@@ -335,6 +337,8 @@ TEST_F(MicrophoneCaptureTest, ReadsBlocksAndTimeoutsOnTheCaptureThread)
     ASSERT_TRUE(_mic.init());
     ASSERT_EQ(0, k_sem_take(&_reading, K_SECONDS(1)));
     EXPECT_NE(_owner, k_current_get());
+    EXPECT_EQ(samples[0], -1000);
+    EXPECT_EQ(samples[1], 1000);
     _mic.deinit();
     _mic.deinit();
 }

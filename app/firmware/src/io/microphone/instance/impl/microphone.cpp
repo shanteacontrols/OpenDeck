@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/io/microphone/instance/impl/microphone.h"
+#include "firmware/src/io/microphone/instance/impl/gain.h"
 #include "firmware/src/io/microphone/shared/common.h"
 #include "firmware/src/signaling/signaling.h"
 #include "firmware/src/util/configurable/configurable.h"
@@ -149,6 +150,7 @@ Microphone::DatabaseInfo Microphone::read_database_info() const
         .frequency_enabled           = _database.read(SECTION, Setting::EnableFrequency) != 0,
         .sound_detection_enabled     = _database.read(SECTION, Setting::EnableSoundDetection) != 0,
         .transient_detection_enabled = _database.read(SECTION, Setting::EnableTransientDetection) != 0,
+        .gain_db                     = static_cast<uint16_t>(_database.read(SECTION, Setting::Gain)),
         .report_interval_ms          = static_cast<uint16_t>(_database.read(SECTION, Setting::ReportInterval)),
         .amplitude                   = {
             .attack_ms  = static_cast<uint16_t>(_database.read(SECTION, Setting::Attack)),
@@ -231,8 +233,10 @@ void Microphone::capture()
     }
 }
 
-void Microphone::process(std::span<const int16_t> samples, const DatabaseInfo& info)
+void Microphone::process(std::span<int16_t> samples, const DatabaseInfo& info)
 {
+    apply_gain(samples, info.gain_db);
+
     const bool detect = info.sound_detection_enabled || info.transient_detection_enabled;
 
     if (info.amplitude_enabled || detect)

@@ -40,8 +40,8 @@ namespace opendeck::firmware::io::microphone
          */
         struct ReadResult
         {
-            ReadStatus               status  = ReadStatus::Error;    ///< Outcome of the read.
-            std::span<const int16_t> samples = {};                   ///< Empty unless the status is ReadStatus::Ok.
+            ReadStatus         status  = ReadStatus::Error;    ///< Outcome of the read.
+            std::span<int16_t> samples = {};                   ///< Empty unless the status is ReadStatus::Ok.
         };
 
         virtual ~Hwa() = default;
@@ -77,6 +77,7 @@ namespace opendeck::firmware::io::microphone
         /**
          * @brief Borrows the next complete block of PCM samples.
          *
+         * The reader may modify the samples in place.
          * The view expires on the next call to read() or stop(), even if that call
          * fails, or when the microphone is destroyed. Copy samples before then if
          * they need to outlive the view.

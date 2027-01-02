@@ -61,6 +61,7 @@ namespace opendeck::firmware::io::microphone
             bool              frequency_enabled           = false;
             bool              sound_detection_enabled     = false;
             bool              transient_detection_enabled = false;
+            uint16_t          gain_db                     = 0;
             uint16_t          report_interval_ms          = DEFAULT_REPORT_INTERVAL_MS;
             Amplitude::Config amplitude                   = {};
             Events::Config    events                      = {};
@@ -88,10 +89,10 @@ namespace opendeck::firmware::io::microphone
         /**
          * @brief Runs the enabled analyses on one PCM block.
          *
-         * @param samples Borrowed mono samples.
+         * @param samples Borrowed mono samples to amplify in place.
          * @param info Settings for this block.
          */
-        void process(std::span<const int16_t> samples, const DatabaseInfo& info);
+        void process(std::span<int16_t> samples, const DatabaseInfo& info);
 
         /** @brief Stops the worker before releasing the last PCM block and stopping the hardware. */
         void shutdown();

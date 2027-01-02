@@ -16,6 +16,7 @@ target_sources(app
     amplitude_test.cpp
     events_test.cpp
     frequency_test.cpp
+    gain_test.cpp
     firmware_io_microphone_test.cpp
     firmware_io_microphone_capture_test.cpp
 )
