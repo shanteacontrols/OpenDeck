@@ -3,6 +3,17 @@
 #include <zephyr/dt-bindings/pinctrl/rpi-pico-rp2040-pinctrl.h>
 
 &pinctrl {
+    pdm_default: pdm-default {
+        clk_gpio {
+            pinmux = <PIO1_P18>;
+        };
+
+        din_gpio {
+            pinmux = <PIO1_P19>;
+            input-enable;
+        };
+    };
+
     ws2812_default: ws2812-default {
         group1 {
             pinmux = <PIO1_P6>;
@@ -61,6 +72,16 @@
 /* PIO0 drives the W55RP20 internal Ethernet SPI bus. */
 &pio1 {
     status = "okay";
+
+    mic: pdm {
+        compatible = "opendeck,rp2040-pdm";
+        gain = <8>;
+        pinctrl-0 = <&pdm_default>;
+        pinctrl-names = "default";
+        clocks = <&clocks RPI_PICO_CLKID_CLK_SYS>;
+        dmas = <&dma 1 0 0>;
+        dma-names = "rx";
+    };
 
     pio1_ws2812: pio-ws2812 {
         compatible = "worldsemi,ws2812-rpi_pico-pio";

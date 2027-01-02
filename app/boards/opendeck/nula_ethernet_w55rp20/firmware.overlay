@@ -65,6 +65,11 @@
         compatible = "opendeck,i2c";
         bus = <&opendeck_i2c_bus>;
     };
+
+    opendeck_microphone: opendeck-microphone {
+        compatible = "opendeck,microphone";
+        dmic = <&mic>;
+    };
 };
 
 &i2c1 {
