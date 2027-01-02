@@ -4,6 +4,7 @@
  */
 
 #include "firmware/src/io/microphone/instance/impl/events.h"
+#include "firmware/src/io/microphone/instance/impl/rms.h"
 
 #include <algorithm>
 #include <array>
@@ -12,7 +13,6 @@ using namespace opendeck::firmware::io::microphone;
 
 namespace
 {
-    constexpr uint32_t FULL_SCALE            = 32768;
     constexpr uint16_t HYSTERESIS_DIVISOR    = 10;
     constexpr int64_t  TRANSIENT_COOLDOWN_MS = 100;
 
@@ -47,11 +47,8 @@ void Events::configure(const Config& config)
 
 void Events::update_config(const Config& config)
 {
-    const auto level = std::min(config.detection_level, LEVEL_MAX);
-    const auto pcm   = static_cast<uint16_t>((level * FULL_SCALE + LEVEL_MAX / 2) / LEVEL_MAX);
-
     // At 0% any nonzero envelope counts as sound. Silence always clears it.
-    _detection_level = std::max<uint16_t>(1, pcm);
+    _detection_level = std::max<uint16_t>(1, level_to_pcm(config.detection_level));
     _release_level   = _detection_level - std::max<uint16_t>(1, _detection_level / HYSTERESIS_DIVISOR);
     _transient_rise  = transient_rise(config.transient_sensitivity);
 }

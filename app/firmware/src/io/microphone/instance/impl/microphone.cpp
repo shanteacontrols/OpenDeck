@@ -153,8 +153,9 @@ Microphone::DatabaseInfo Microphone::read_database_info() const
         .gain_db                     = static_cast<uint16_t>(_database.read(SECTION, Setting::Gain)),
         .report_interval_ms          = static_cast<uint16_t>(_database.read(SECTION, Setting::ReportInterval)),
         .amplitude                   = {
-            .attack_ms  = static_cast<uint16_t>(_database.read(SECTION, Setting::Attack)),
-            .release_ms = static_cast<uint16_t>(_database.read(SECTION, Setting::Release)),
+            .attack_ms        = static_cast<uint16_t>(_database.read(SECTION, Setting::Attack)),
+            .release_ms       = static_cast<uint16_t>(_database.read(SECTION, Setting::Release)),
+            .noise_gate_level = static_cast<uint16_t>(_database.read(SECTION, Setting::NoiseGateLevel)),
         },
         .events = {
             .detection_level       = static_cast<uint16_t>(_database.read(SECTION, Setting::DetectionLevel)),
@@ -239,29 +240,30 @@ void Microphone::process(std::span<int16_t> samples, const DatabaseInfo& info)
 
     const bool detect = info.sound_detection_enabled || info.transient_detection_enabled;
 
-    if (info.amplitude_enabled || detect)
+    Amplitude::Result amplitude = {};
+
+    if (info.amplitude_enabled || detect || info.amplitude.noise_gate_level != 0)
     {
         _amplitude.update_config(info.amplitude);
 
-        const auto amplitude = _amplitude.process(samples);
-
-        if (detect)
-        {
-            _events.update_config(info.events);
-            _events.process(amplitude, k_uptime_get());
-        }
+        amplitude = _amplitude.process(samples);
     }
     else
     {
         _amplitude.reset();
     }
 
-    if (!detect)
+    if (detect)
+    {
+        _events.update_config(info.events);
+        _events.process(amplitude, k_uptime_get());
+    }
+    else
     {
         _events.reset();
     }
 
-    if (info.frequency_enabled)
+    if (info.frequency_enabled && !amplitude.gated)
     {
         _frequency.process(samples);
     }

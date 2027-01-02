@@ -134,3 +134,33 @@ TEST(MicrophoneEvents, SensitivityChangesPreserveSoundStateAndTransientBaseline)
     EXPECT_TRUE(result.transient_detected);
     EXPECT_EQ(result.transient_strength, 100);
 }
+
+TEST(MicrophoneEvents, ClosedGateReleasesSoundAndSuppressesTransients)
+{
+    Amplitude                amplitude;
+    Events                   events;
+    std::array<int16_t, 320> block = {};
+
+    ASSERT_TRUE(amplitude.configure({ .attack_ms = 0, .release_ms = 20, .noise_gate_level = 125 }, 16000));
+    events.configure({ .detection_level = 125, .transient_sensitivity = MAX_SENSITIVITY });
+
+    block.fill(8000);
+    EXPECT_TRUE(events.process(amplitude.process(block), 0).sound_detected);
+
+    block.fill(0);
+    EXPECT_TRUE(events.process(amplitude.process(block), 20).sound_detected);
+
+    block.fill(2000);
+
+    const auto quiet = events.process(amplitude.process(block), 40);
+
+    EXPECT_FALSE(quiet.sound_detected);
+    EXPECT_FALSE(quiet.transient_detected);
+
+    block.fill(8000);
+
+    const auto loud = events.process(amplitude.process(block), 60);
+
+    EXPECT_TRUE(loud.sound_detected);
+    EXPECT_TRUE(loud.transient_detected);
+}

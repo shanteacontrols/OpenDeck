@@ -5,11 +5,28 @@
 
 #pragma once
 
+#include "firmware/src/io/microphone/shared/common.h"
+
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
 namespace opendeck::firmware::io::microphone
 {
+    /**
+     * @brief Converts a microphone level to a linear PCM magnitude.
+     *
+     * @param level Tenths of a percent of full scale.
+     *
+     * @return Rounded PCM magnitude from 0 to 32768.
+     */
+    constexpr uint16_t level_to_pcm(uint16_t level)
+    {
+        constexpr uint32_t FULL_SCALE = 1U << 15;
+
+        return static_cast<uint16_t>((std::min(level, LEVEL_MAX) * FULL_SCALE + LEVEL_MAX / 2) / LEVEL_MAX);
+    }
+
     /**
      * @brief Computes the integer RMS level of a nonempty PCM block.
      *

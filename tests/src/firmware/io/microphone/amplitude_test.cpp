@@ -161,3 +161,92 @@ TEST(MicrophoneAmplitude, ResponseChangesPreserveEnvelopeAndNoiseFloor)
     EXPECT_EQ(result.envelope, 5000);
     EXPECT_GT(result.noise_floor, 0);
 }
+
+TEST(MicrophoneAmplitude, ManualGateUsesBlockRmsAndOpensAtTheConfiguredLevel)
+{
+    Amplitude amplitude;
+    Block     block = {};
+
+    ASSERT_TRUE(amplitude.configure({ .noise_gate_level = 125 }, SAMPLE_RATE));
+
+    block.fill(4096);
+
+    const auto open = amplitude.process(block);
+
+    EXPECT_FALSE(open.gated);
+    EXPECT_EQ(open.rms, 4096);
+    EXPECT_GT(open.envelope, 0);
+
+    block.fill(3600);
+
+    block.front()     = 4200;
+    const auto closed = amplitude.process(block);
+
+    EXPECT_TRUE(closed.gated);
+    EXPECT_EQ(closed.rms, 0);
+    EXPECT_EQ(closed.peak, 0);
+    EXPECT_GT(closed.envelope, 0);
+    EXPECT_LT(closed.envelope, open.envelope);
+    EXPECT_GT(closed.noise_floor, open.noise_floor);
+
+    amplitude.update_config({ .noise_gate_level = 0 });
+
+    const auto bypass = amplitude.process(block);
+
+    EXPECT_FALSE(bypass.gated);
+    EXPECT_EQ(bypass.peak, 4200);
+    EXPECT_EQ(bypass.rms, 3602);
+}
+
+TEST(MicrophoneAmplitude, ManualGateSupportsZeroAndFullScale)
+{
+    Amplitude amplitude;
+    Block     block = {};
+
+    ASSERT_TRUE(amplitude.configure({ .noise_gate_level = 0 }, SAMPLE_RATE));
+    EXPECT_FALSE(amplitude.process(block).gated);
+
+    amplitude.update_config({ .noise_gate_level = LEVEL_MAX });
+    block.fill(INT16_MAX);
+    EXPECT_TRUE(amplitude.process(block).gated);
+
+    block.fill(INT16_MIN);
+    EXPECT_FALSE(amplitude.process(block).gated);
+}
+
+TEST(MicrophoneAmplitude, ManualGateClosesBelowNinetyPercentAndRequiresFullLevelToReopen)
+{
+    Amplitude amplitude;
+    Block     block = {};
+
+    ASSERT_TRUE(amplitude.configure({ .noise_gate_level = 125 }, SAMPLE_RATE));
+
+    block.fill(4095);
+    EXPECT_TRUE(amplitude.process(block).gated);
+    block.fill(4096);
+    EXPECT_FALSE(amplitude.process(block).gated);
+    block.fill(3687);
+    EXPECT_FALSE(amplitude.process(block).gated);
+    block.fill(3686);
+    EXPECT_TRUE(amplitude.process(block).gated);
+    block.fill(4095);
+    EXPECT_TRUE(amplitude.process(block).gated);
+    block.fill(4096);
+    EXPECT_FALSE(amplitude.process(block).gated);
+}
+
+TEST(MicrophoneAmplitude, ClosedGateFeedsSilenceThroughConfiguredRelease)
+{
+    Amplitude amplitude;
+    Block     block = {};
+
+    ASSERT_TRUE(amplitude.configure({ .attack_ms = 0, .release_ms = 20, .noise_gate_level = 125 }, SAMPLE_RATE));
+    block.fill(8000);
+    EXPECT_EQ(amplitude.process(block).envelope, 8000);
+    block.fill(2000);
+    EXPECT_EQ(amplitude.process(block).envelope, 4000);
+    EXPECT_EQ(amplitude.process(block).envelope, 2000);
+
+    amplitude.update_config({ .release_ms = 0, .noise_gate_level = 125 });
+    EXPECT_EQ(amplitude.process(block).envelope, 0);
+}
