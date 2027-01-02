@@ -11,6 +11,7 @@ if(CONFIG_PROJECT_TARGET_SUPPORT_MICROPHONE)
         ${CMAKE_CURRENT_LIST_DIR}/instance/impl/amplitude.cpp
         ${CMAKE_CURRENT_LIST_DIR}/instance/impl/events.cpp
         ${CMAKE_CURRENT_LIST_DIR}/instance/impl/frequency.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/instance/impl/mapper.cpp
         ${CMAKE_CURRENT_LIST_DIR}/instance/impl/microphone.cpp
     )
 endif()
